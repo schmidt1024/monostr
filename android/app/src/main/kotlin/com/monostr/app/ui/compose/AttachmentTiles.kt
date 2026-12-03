@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -39,10 +40,11 @@ import com.monostr.app.ui.theme.Spacing
 /**
  * Spec 5.2: one tile per attached picture, in the order they will appear in the note - preview,
  * progress while it uploads, a mark when it failed, and a button to take it off. Failures are
- * spelled out below the row, each with "try again".
+ * spelled out below the row, each with "try again". A shared picture waits dimmed with an upload-off mark; one «Upload»
+ * under the row sends all that wait.
  */
 @Composable
-fun AttachmentTiles(attachments: List<Attachment>, enabled: Boolean, onRemove: (Long) -> Unit, onRetry: (Long) -> Unit) {
+fun AttachmentTiles(attachments: List<Attachment>, enabled: Boolean, onRemove: (Long) -> Unit, onRetry: (Long) -> Unit, onUpload: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             attachments.forEachIndexed { i, a ->
@@ -52,12 +54,6 @@ fun AttachmentTiles(attachments: List<Attachment>, enabled: Boolean, onRemove: (
                     // a video shows its poster once it is up; before that the tile stays plain (no frame is decoded here)
                     val model = a.uploaded?.posterUrl ?: a.source.takeUnless { a.video }
                     if (model != null) AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    if (a.video && !a.uploading) {
-                        Icon(
-                            Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.compose_video_tile), tint = Color.White,
-                            modifier = Modifier.align(Alignment.Center).size(36.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape).testTag("compose-attachment-video-$i"),
-                        )
-                    }
                     if (a.uploading) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(
@@ -79,6 +75,20 @@ fun AttachmentTiles(attachments: List<Attachment>, enabled: Boolean, onRemove: (
                             }
                         }
                     }
+                    if (a.waiting) {
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).testTag("compose-attachment-waiting-$i"), contentAlignment = Alignment.Center) {
+                            // a waiting video keeps the middle for its play mark: the «not uploaded» mark goes small into a corner
+                            val mark = if (a.video) Modifier.align(Alignment.BottomStart).padding(Spacing.xs).size(20.dp) else Modifier.size(28.dp)
+                            Icon(Icons.Filled.CloudOff, contentDescription = stringResource(R.string.compose_share_waiting_mark), tint = Color.White, modifier = mark)
+                        }
+                    }
+                    // after the waiting veil, so a waiting video's play mark stays as clear as an uploaded one's
+                    if (a.video && !a.uploading) {
+                        Icon(
+                            Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.compose_video_tile), tint = Color.White,
+                            modifier = Modifier.align(Alignment.Center).size(36.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape).testTag("compose-attachment-video-$i"),
+                        )
+                    }
                     if (a.error != null) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
@@ -94,6 +104,17 @@ fun AttachmentTiles(attachments: List<Attachment>, enabled: Boolean, onRemove: (
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.compose_attachment_remove), tint = Color.White, modifier = Modifier.size(16.dp))
                         }
                     }
+                }
+            }
+        }
+        if (attachments.any { it.waiting }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.compose_share_waiting), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onUpload, enabled = enabled, modifier = Modifier.testTag("compose-upload-waiting")) {
+                    Text(stringResource(R.string.compose_share_upload))
                 }
             }
         }

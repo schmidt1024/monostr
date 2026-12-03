@@ -102,6 +102,9 @@ func (s *server) admit(w http.ResponseWriter, r *http.Request, a admission) (str
 		reject(w, http.StatusForbidden, CodeBanned, "this pubkey may not upload here")
 		return "", none, false
 	}
+	if per := s.cfg.Abuse.ProbationPerDay; per > 0 && per < lim.PubkeyPerDay && s.onProbation(a.pubkey, a.now) {
+		lim.PubkeyPerDay = per
+	}
 	if a.length <= 0 {
 		reject(w, http.StatusLengthRequired, CodeLength, "Content-Length is required")
 		return "", none, false
@@ -322,6 +325,7 @@ func (s *server) upload(w http.ResponseWriter, r *http.Request) {
 		if err := s.store.LogRejected(auth.Pubkey, hash, int64(len(body)), info.Type, score, now.Unix()); err != nil {
 			s.log.Error("log rejected", "err", err.Error())
 		}
+		s.strike(auth.Pubkey, now)
 		s.ips.Add(address, now)
 		reject(w, http.StatusForbidden, CodeNSFW, "this server does not accept adult content")
 		return
@@ -386,10 +390,31 @@ func (s *server) duplicate(w http.ResponseWriter, auth blossom.Auth, hash, addre
 
 // record files a blob that is in the bucket now and answers 201.
 func (s *server) record(w http.ResponseWriter, auth blossom.Auth, blob store.Blob, score float64, address string, now time.Time) {
+	// The account may have been banned while this upload was read and checked.
+	// The ban made its review cases without this picture, so storing it now
+	// would leave it where nobody looks: it goes back out of the bucket.
+	banned, err := s.store.PubkeyBanned(auth.Pubkey)
+	if err != nil {
+		// the object stays behind without a row; "admin gc" removes it
+		s.internal(w, "pubkey ban lookup", err)
+		return
+	}
+	if banned {
+		ctx, cancel := context.WithTimeout(context.Background(), s.bucketTimeout)
+		if err := s.bucket.Delete(ctx, blob.SHA256); err != nil {
+			s.log.Error("bucket delete", "err", err.Error())
+		}
+		cancel()
+		reject(w, http.StatusForbidden, CodeBanned, "this pubkey may not upload here")
+		return
+	}
 	// a grey-zone upload is stored like any other, so the uploader sees no
 	// difference, and waits in the store for the reviewer
-	grey := score >= s.cfg.Threshold
-	var err error
+	threshold := s.cfg.Threshold
+	if t := s.cfg.Abuse.ProbationThreshold; t > 0 && t < threshold && s.onProbation(auth.Pubkey, now) {
+		threshold = t // a new account is looked at from a lower score on
+	}
+	grey := score >= threshold
 	if grey {
 		_, err = s.store.AddStoredReview(blob, auth.Pubkey, score, limits.DayStart(now), s.cfg.ReviewDMsPerDay)
 	} else {

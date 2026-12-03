@@ -28,6 +28,8 @@ const adminUsage = `usage: monostr-media admin <command>
                                    refuse uploads by this account; --purge also
                                    removes its pictures that nobody else owns
   unban-pubkey <npub|hex>
+  bans                             banned accounts, newest first: time, account, note
+                                   ("auto: N strikes" = banned by the strike rule)
   log <npub|hex> [n]               the account's last n uploads and refusals (default 50)
   stats                            totals, today's numbers, largest accounts
   near <score> [n]                 stored pictures scored between <score> and the
@@ -180,7 +182,7 @@ func (a admin) run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		was, err := a.store.UnbanPubkey(pubkey)
+		was, err := a.store.UnbanPubkey(pubkey, a.now().Unix())
 		if err != nil {
 			return err
 		}
@@ -209,6 +211,21 @@ func (a admin) run(ctx context.Context, args []string) error {
 			fmt.Fprintf(a.out, "%s  %-9s  %.4f  %8d  %s  %s\n", stamp(u.At), u.Outcome, u.Score, u.Size, u.Type, u.SHA256)
 		}
 		fmt.Fprintf(a.out, "%d lines\n", len(lines))
+		return nil
+	case "bans":
+		if len(rest) != 0 {
+			return errUsage
+		}
+		bans, err := a.store.BannedPubkeys()
+		if err != nil {
+			return err
+		}
+		if len(bans) == 0 {
+			fmt.Fprintln(a.out, "no banned accounts")
+		}
+		for _, b := range bans {
+			fmt.Fprintf(a.out, "%s  %s  %s\n", stamp(b.At), b.Pubkey, b.Note)
+		}
 		return nil
 	case "stats":
 		if len(rest) != 0 {

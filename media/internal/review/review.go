@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"monostr.com/media/internal/limits"
 	"monostr.com/media/internal/storage"
 	"monostr.com/media/internal/store"
 )
@@ -37,6 +38,10 @@ type Config struct {
 	// StorageAlertBytes: the operator hears once when all stored bytes pass
 	// it (spec 2026-10-27 video §6); 0 never.
 	StorageAlertBytes int64
+	// Abuse holds the strike rule: an operator's «weg» is a strike of the
+	// account (spec 2026-11-29 strikes and probation). Trusted accounts never get banned by it.
+	Abuse   limits.Abuse
+	Trusted map[string]bool // lowercase hex
 }
 
 // Deps are the collaborators of a Reviewer.
@@ -66,6 +71,9 @@ type Reviewer struct {
 	mu          sync.Mutex // Flush and Handle run on different goroutines
 	lastSummary time.Time
 	lastStorage time.Time
+	banDay      int64     // the UTC day banSingles counts for
+	banSingles  int       // single ban messages sent that day
+	lastBans    time.Time // the last collected ban message
 }
 
 // New returns a Reviewer; a nil Logger or Now get defaults.
@@ -104,6 +112,7 @@ func (r *Reviewer) Flush(ctx context.Context) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.flushNotices(ctx)
+	r.flushBans(ctx)
 	r.flushSummary(ctx)
 	r.flushStorage(ctx)
 }
@@ -132,6 +141,80 @@ func (r *Reviewer) flushStorage(ctx context.Context) {
 	}
 	if err := r.deps.Store.MarkStorageAlerted(now.Unix()); err != nil {
 		r.deps.Logger.Error("review: storage alert mark", "err", err)
+	}
+}
+
+// banDMsPerDay is how many automatic bans a UTC day get a message of their
+// own. Keys are free, so without a bound anybody could make the server write
+// to the operator without end; the rest comes collected, at most once in
+// banSummaryEvery. The count lives in memory: a restart starts the day anew.
+const (
+	banDMsPerDay    = 10
+	banSummaryEvery = time.Hour
+)
+
+// flushBans tells the operator of every automatic ban not yet reported. A
+// notice that cannot be sent stays and is tried at the next flush.
+func (r *Reviewer) flushBans(ctx context.Context) {
+	notices, err := r.deps.Store.BanNotices()
+	if err != nil {
+		r.deps.Logger.Error("review: ban notices", "err", err)
+		return
+	}
+	if len(notices) == 0 {
+		return
+	}
+	now := r.deps.Now()
+	if day := limits.DayStart(now); day != r.banDay {
+		r.banDay, r.banSingles = day, 0
+	}
+	days := int(r.cfg.Abuse.StrikeWindow.Hours() / 24)
+	for len(notices) > 0 && r.banSingles < banDMsPerDay {
+		n := notices[0]
+		if ctx.Err() != nil {
+			return
+		}
+		if err := r.deps.Messenger.Send(ctx, banText(n, days)); err != nil {
+			// the relay is down: the others would fail too
+			r.deps.Logger.Warn("review: ban notice not sent", "pubkey", n.Pubkey, "err", err)
+			return
+		}
+		r.banSingles++
+		notices = notices[1:]
+		if err := r.deps.Store.BanNoticeSent(n.Pubkey); err != nil {
+			r.deps.Logger.Error("review: ban notice mark", "err", err)
+		}
+	}
+	if len(notices) == 0 || (!r.lastBans.IsZero() && now.Sub(r.lastBans) < banSummaryEvery) {
+		return
+	}
+	if err := r.deps.Messenger.Send(ctx, bansText(notices)); err != nil {
+		r.deps.Logger.Warn("review: collected ban notice not sent", "err", err)
+		return
+	}
+	r.lastBans = now
+	for _, n := range notices {
+		if err := r.deps.Store.BanNoticeSent(n.Pubkey); err != nil {
+			r.deps.Logger.Error("review: ban notice mark", "err", err)
+		}
+	}
+}
+
+// strike counts the account's strikes after a «weg» and bans it when the
+// configured number is reached.
+func (r *Reviewer) strike(pubkey string) {
+	a := r.cfg.Abuse
+	if a.Strikes <= 0 || r.cfg.Trusted[pubkey] {
+		return
+	}
+	now := r.deps.Now()
+	banned, err := r.deps.Store.StrikeOut(pubkey, a.Strikes, now.Add(-a.StrikeWindow).Unix(), now.Unix())
+	if err != nil {
+		r.deps.Logger.Error("review: strike out", "err", err)
+		return
+	}
+	if banned {
+		r.deps.Logger.Warn("review: auto ban", "pubkey", pubkey)
 	}
 }
 
@@ -232,6 +315,8 @@ func (r *Reviewer) Handle(ctx context.Context, in Inbound) {
 	if err := r.deps.Messenger.Send(ctx, r.answer(in.Content, in.SentAt)); err != nil {
 		r.deps.Logger.Warn("review: reply not sent", "err", err)
 	}
+	// a «weg» may have been the account's last strike: say so right away
+	r.flushBans(ctx)
 }
 
 // answer runs the command in a message and returns the reply text. sentAt is
@@ -289,7 +374,7 @@ func (r *Reviewer) answer(content string, sentAt int64) string {
 		shas[i] = c.SHA256
 	}
 	code := Code(target.SHA256, shas) // before closing, while the case still counts
-	closed, err := r.remove(target.SHA256)
+	closed, err := r.remove(target.SHA256, target.Pubkey)
 	if err != nil {
 		r.deps.Logger.Error("review: remove", "sha256", target.SHA256, "err", err)
 		return fmt.Sprintf(failedFmt, code, code)
@@ -304,7 +389,7 @@ func (r *Reviewer) answer(content string, sentAt int64) string {
 // transaction, so an error leaves the case open and the answer can be sent
 // again. Only the bucket object is outside it; an error there is only logged
 // because "admin gc" finds the orphan.
-func (r *Reviewer) remove(sha256 string) (closed bool, err error) {
+func (r *Reviewer) remove(sha256, pubkey string) (closed bool, err error) {
 	closed, err = r.deps.Store.RemoveForReview(sha256, r.deps.Now().Unix())
 	if err != nil || !closed {
 		return closed, err
@@ -312,6 +397,7 @@ func (r *Reviewer) remove(sha256 string) (closed bool, err error) {
 	if err := r.deps.Bucket.Delete(context.Background(), sha256); err != nil {
 		r.deps.Logger.Error("review: delete object", "sha256", sha256, "err", err)
 	}
+	r.strike(pubkey)
 	return true, nil
 }
 

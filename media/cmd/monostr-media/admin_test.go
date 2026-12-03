@@ -273,3 +273,26 @@ func TestAdminGCPrunesWraps(t *testing.T) {
 		t.Error("a recent wrap was pruned")
 	}
 }
+
+// "bans" is where a collected ban message sends the operator: every banned
+// account with the time and the note, newest first.
+func TestBansListsBannedAccounts(t *testing.T) {
+	e := newAdminEnv(t)
+	if out := e.ok("bans"); out != "no banned accounts\n" {
+		t.Fatalf("empty list: %q", out)
+	}
+	if err := e.store.BanPubkey(h("1"), "by hand", 1000); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.BanPubkey(h("2"), "auto: 2 strikes", 2000); err != nil {
+		t.Fatal(err)
+	}
+	want := "1970-01-01 00:33:20  " + h("2") + "  auto: 2 strikes\n" +
+		"1970-01-01 00:16:40  " + h("1") + "  by hand\n"
+	if out := e.ok("bans"); out != want {
+		t.Fatalf("list:\n%q\nwant\n%q", out, want)
+	}
+	if _, err := e.run("bans", "extra"); err == nil {
+		t.Fatal("an argument was accepted")
+	}
+}

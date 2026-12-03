@@ -1,0 +1,5 @@
+- Monostr ile paylaş: diğer uygulamalardan resimler, videolar, metin ve bağlantılar yeni bir not açar
+- Paylaşılan resimler ve videolar, Yükle'ye dokunana kadar telefonunda kalır; paylaşılan bağlantı, metni düzenleyene kadar önizleme almaz
+- Gönderdikten veya kapattıktan sonra paylaştığın uygulamaya dönersin
+- Düzeltme: Tor, bellek etiketleme (MTE) olan telefonlarda başlarken çökebiliyordu
+- Düzeltmeler

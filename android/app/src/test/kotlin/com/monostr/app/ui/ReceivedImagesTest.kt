@@ -32,6 +32,20 @@ class ReceivedImagesTest {
         assertFalse(ReceivedImages.accept("content", "media", "video/mp4", own))
         assertFalse(ReceivedImages.accept("content", "media", null, own))
         assertFalse(ReceivedImages.accept("content", null, "image/png", own))
+        // the resolver reads «0@» as the user to ask: monostr's own provider behind another authority string
+        assertFalse(ReceivedImages.accept("content", "0@$own.files", "image/png", own))
+        assertFalse(ReceivedImages.accept("content", "${own.uppercase()}.FILES", "image/png", own))
+    }
+
+    @Test
+    fun `foreign content is another app's content authority only`() {
+        assertTrue(ReceivedImages.foreignContent("content", "com.other.files", own))
+        assertFalse(ReceivedImages.foreignContent("CONTENT", "com.other.files", own))
+        assertFalse(ReceivedImages.foreignContent("file", "com.other.files", own))
+        assertFalse(ReceivedImages.foreignContent("content", null, own))
+        assertFalse(ReceivedImages.foreignContent("content", "0@com.other.files", own))
+        assertFalse(ReceivedImages.foreignContent("content", "$own.files", own))
+        assertFalse(ReceivedImages.foreignContent("content", own.uppercase(), own))
     }
 
     @Test
@@ -63,6 +77,18 @@ class ReceivedImagesTest {
             override fun read(b: ByteArray, off: Int, len: Int): Int = throw IOException("gone")
         }
         assertNull(ReceivedImages.copy(broken, "image/png", dir))
+        assertEquals(0, dir.listFiles()!!.size)
+    }
+
+    @Test
+    fun `a stream that throws mid-read leaves nothing behind`(@TempDir tmp: File) {
+        val dir = File(tmp, "received")
+        val hostile = object : InputStream() {
+            private var calls = 0
+            override fun read(): Int = throw IllegalStateException("hostile")
+            override fun read(b: ByteArray, off: Int, len: Int): Int = if (calls++ == 0) len.also { b.fill(1, off, off + len) } else throw IllegalStateException("hostile")
+        }
+        assertNull(ReceivedImages.copy(hostile, "image/png", dir))
         assertEquals(0, dir.listFiles()!!.size)
     }
 

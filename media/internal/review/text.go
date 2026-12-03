@@ -23,6 +23,7 @@ const (
 	failedText  = "Fehler, nichts gelöscht. Bitte später nochmal."
 	manyNewText = "Mehrere neue Prüffälle, bitte «weg <code>»."
 	unknownText = "Ich verstehe nur «weg» oder «weg <code>»."
+	banFmt      = "Konto gesperrt: %[1]s\n%[2]d Strikes in %[3]d Tagen (abgelehnt oder «weg»). %[4]d gespeicherte Bilder sind jetzt Prüffälle, siehe admin review.\nAlles löschen: admin ban-pubkey %[1]s --purge\nAufheben: admin unban-pubkey %[1]s"
 )
 
 // zurich is the operator's clock; the fallback to UTC only matters if the
@@ -107,4 +108,34 @@ func summaryText(count int, oldest, now time.Time) string {
 func storageText(publicURL string, total, threshold int64) string {
 	host := strings.TrimPrefix(strings.TrimPrefix(publicURL, "https://"), "http://")
 	return fmt.Sprintf("%s speichert %d GB (Warnschwelle %d GB)", host, total/1_000_000_000, threshold/1_000_000_000)
+}
+
+// banText tells the operator of an automatic ban; days is the strike window.
+func banText(n store.BanNotice, days int) string {
+	npub, err := nip19.EncodePublicKey(n.Pubkey)
+	if err != nil {
+		npub = n.Pubkey
+	}
+	return fmt.Sprintf(banFmt, npub, n.Strikes, days, n.Pictures)
+}
+
+// bansNamed is how many accounts a collected ban message lists.
+const bansNamed = 20
+
+// bansText is the collected message for the bans beyond the day's single ones.
+func bansText(notices []store.BanNotice) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d weitere Konten automatisch gesperrt:", len(notices))
+	for i, n := range notices {
+		if i == bansNamed {
+			fmt.Fprintf(&b, "\nund %d weitere, siehe admin bans", len(notices)-bansNamed)
+			break
+		}
+		npub, err := nip19.EncodePublicKey(n.Pubkey)
+		if err != nil {
+			npub = n.Pubkey
+		}
+		fmt.Fprintf(&b, "\n%s · %d Strikes · %d Prüffälle", npub, n.Strikes, n.Pictures)
+	}
+	return b.String()
 }

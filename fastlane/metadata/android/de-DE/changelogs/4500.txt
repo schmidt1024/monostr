@@ -1,0 +1,5 @@
+- Mit Monostr teilen: Bilder, Videos, Text und Links aus anderen Apps öffnen eine neue Note
+- Geteilte Bilder und Videos bleiben auf dem Telefon, bis du auf Hochladen tippst; ein geteilter Link bekommt keine Vorschau, bis du den Text änderst
+- Nach dem Senden oder Schliessen bist du wieder in der App, aus der du geteilt hast
+- Korrektur: Tor konnte auf Telefonen mit Memory Tagging (MTE) beim Start abstürzen
+- Korrekturen

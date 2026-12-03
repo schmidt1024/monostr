@@ -78,6 +78,12 @@ Alles in `compose.yml` unter `media.environment`, ausser dem S3-Zugang, `MEDIA_R
 | `MEDIA_NOSTR_NSEC` | – | eigener Schlüssel des Servers für die Meldungen, nur in `.env`; Pflicht mit `MEDIA_REVIEW_NPUB` |
 | `MEDIA_NOSTR_RELAYS` | `wss://relay.monostr.com` | eigene Relays des Servers für DMs (kommagetrennte `wss://`-URLs) |
 | `MEDIA_REVIEW_DMS_PER_DAY` | 20 | einzelne Meldungen pro UTC-Tag; weitere Prüffälle kommen gesammelt, höchstens einmal pro Stunde |
+| `MEDIA_STRIKES` | 2 | so viele Strikes sperren ein Konto automatisch; 0 schaltet die Regel ab |
+| `MEDIA_STRIKE_DAYS` | 7 | Zeitraum in Tagen, in dem Strikes zählen |
+| `MEDIA_PROBATION_UPLOADS` | 5 | gespeicherte Uploads, bis ein Konto nicht mehr neu ist; 0 schaltet die Probezeit ab |
+| `MEDIA_PROBATION_DAYS` | 3 | Tage seit dem ersten Upload, bis ein Konto nicht mehr neu ist |
+| `MEDIA_PROBATION_THRESHOLD` | 0.40 | ab diesem Wert ist ein Bild eines neuen Kontos ein Prüffall (höchstens `MEDIA_NSFW_THRESHOLD`; ohne `MEDIA_REVIEW_NPUB` wirkungslos) |
+| `MEDIA_PROBATION_UPLOADS_PER_DAY` | 10 | Uploads pro UTC-Tag für ein neues Konto |
 | `MEDIA_CONTACT_NPUB` | Projekt-npub | Meldeadresse auf der Startseite |
 
 Nach einer Änderung `./deploy.sh up`.
@@ -100,6 +106,7 @@ Die Antwort gilt nur für den Aufrufer (Standard- oder Trusted-Werte, `used_byte
   - `ban-hash <sha256> [Notiz]` – entfernen und dauerhaft sperren. `unban-hash <sha256>`.
   - `ban-pubkey <npub|hex> [--purge] [Notiz]` – keine Uploads mehr; `--purge` entfernt seine Bilder,
     soweit kein anderer sie besitzt. `unban-pubkey <npub|hex>`.
+  - `bans` – gesperrte Konten, neueste zuerst: Zeit, Pubkey, Notiz (`auto: N strikes` = von der Strike-Regel).
   - `log <npub|hex> [n]` – die letzten Uploads und Ablehnungen eines Pubkeys.
   - `stats` – Anzahl, Belegung, Zahlen des Tages, größte Uploader, offene Prüffälle (`open reviews`).
   - `near <wert> [n]` – angenommene Bilder mit einem NSFW-Wert zwischen `<wert>` und der Schwelle
@@ -120,6 +127,18 @@ Die Antwort gilt nur für den Aufrufer (Standard- oder Trusted-Werte, `used_byte
   dem Host, `./deploy.sh up`. Der Server schreibt seine npub beim Start ins Log (`server_npub`) und
   veröffentlicht sein Profil und seine DM-Relays selbst. Probe: ein Bild im Graubereich hochladen, DM
   abwarten, `weg` antworten, dasselbe Bild erneut hochladen (abgelehnt).
+- Strikes und Probezeit (Spec `docs/superpowers/specs/2026-11-29-media-strikes-probation-design.md`):
+  Ein Strike ist ein abgelehnter Upload (pro Hash einmal) oder ein «weg» des Betreibers. Mit `MEDIA_STRIKES`
+  Strikes in `MEDIA_STRIKE_DAYS` Tagen sperrt der Server das Konto selbst (Notiz `auto: N strikes`), macht
+  jedes Bild, das das Konto selbst gespeichert hat, zum Prüffall und schickt dem Betreiber eine DM. Bilder,
+  die das Konto nur von anderen übernommen hat (gleiche Bytes nochmals hochgeladen), bleiben unberührt.
+  Alles löschen: `ban-pubkey <npub> --purge`. Aufheben: `unban-pubkey <npub>`; die alten Strikes zählen
+  danach nicht mehr. Ein neues Konto (weniger als `MEDIA_PROBATION_UPLOADS` gespeicherte Uploads, erster
+  Upload jünger als `MEDIA_PROBATION_DAYS` Tage oder ein Strike im Zeitraum) wird schon ab
+  `MEDIA_PROBATION_THRESHOLD` zum Prüffall und darf `MEDIA_PROBATION_UPLOADS_PER_DAY` Uploads am Tag; der
+  Uploader merkt davon nur das Tageslimit. Konten in `MEDIA_TRUSTED_PUBKEYS` sind von beidem ausgenommen.
+  Zehn Sperren pro UTC-Tag melden sich einzeln, weitere gesammelt und höchstens stündlich (`bans` zeigt alle).
+  Ein Upload, der beim Sperren noch läuft, wird nicht mehr gespeichert.
 - Schwelle prüfen: nach den ersten Wochen `near 0.40` ansehen. Stehen dort nur harmlose Bilder (Diagramme,
   Comics, einfarbige Flächen), passt die Schwelle; stehen dort bedenkliche, Schwelle senken.
 

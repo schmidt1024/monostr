@@ -20,10 +20,17 @@ import java.util.UUID
  * tile read the picture later: so it is copied at once into [dir], and the copy is the attachment.
  */
 internal object ReceivedImages {
+    /**
+     * The one rule for «another app's content», for a paste, a keyboard insert and a share alike. The resolver reads a
+     * `userId@` in front of an authority as the user to ask, so `0@<own package>.files` would reach monostr's own provider
+     * past the prefix check: any `@` is refused. Authorities are matched ignoring case, so the prefix check ignores it too.
+     */
+    fun foreignContent(scheme: String?, authority: String?, ownPackage: String): Boolean =
+        scheme == ContentResolver.SCHEME_CONTENT && authority != null && '@' !in authority &&
+            !authority.startsWith(ownPackage, ignoreCase = true)
+
     fun accept(scheme: String?, authority: String?, type: String?, ownPackage: String): Boolean =
-        scheme == ContentResolver.SCHEME_CONTENT &&
-            authority != null && !authority.startsWith(ownPackage) &&
-            type?.startsWith("image/") == true
+        foreignContent(scheme, authority, ownPackage) && type?.startsWith("image/") == true
 
     /**
      * Whether one received item is used up here. A picture is, when it was attached; one without room
@@ -49,7 +56,7 @@ internal object ReceivedImages {
         return copy?.let(::source) ?: uri.toString()
     }
 
-    /** Copies [input] into a new file in [dir]; null, and nothing left behind, past [maxBytes] or on a read error. */
+    /** Copies [input] into a new file in [dir]; null, and nothing left behind, past [maxBytes] or on any read error. */
     fun copy(input: InputStream, type: String, dir: File, maxBytes: Int = ImagePreparer.MAX_SOURCE_BYTES): File? {
         dir.mkdirs()
         val ext = type.substringAfter('/').substringBefore(';').filter { it.isLetterOrDigit() }.take(8).ifEmpty { "img" }
@@ -67,7 +74,7 @@ internal object ReceivedImages {
                 }
             }
             return file
-        } catch (e: IOException) {
+        } catch (e: Exception) { // a hostile stream may throw anything: no copy is left behind either way
             file.delete()
             return null
         }

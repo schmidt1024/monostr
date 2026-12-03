@@ -640,6 +640,7 @@
     <string name="compose_error_uploads">Warte, bis die Bilder hochgeladen sind, oder entferne die fehlgeschlagenen</string>
     <string name="compose_attach">Bilder hinzufügen</string>
     <string name="compose_attach_limit">Höchstens 20 Bilder pro Note</string>
+    <string name="compose_share_unreadable">Eine geteilte Datei konnte nicht gelesen werden</string>
     <string name="compose_attachment_remove">Bild entfernen</string>
     <string name="upload_retry">Erneut versuchen</string>
     <string name="compose_sensitive">Sensibler Inhalt</string>
@@ -1016,4 +1017,9 @@
     <string name="logout_keep_failed_title">Einstellungen nicht gesichert</string>
     <string name="logout_keep_failed_text">Dein Signer hat die Einstellungen nicht verschlüsselt, darum wurde nichts entfernt. Ohne Einstellungen abmelden?</string>
     <string name="accounts_keep_failed">Einstellungen nicht gesichert: Dein Signer hat nicht geantwortet. Das Konto wurde nicht entfernt.</string>
+    <string name="compose_share_waiting">Noch nicht hochgeladen</string>
+    <string name="compose_share_upload">Hochladen</string>
+    <string name="compose_share_waiting_mark">Nicht hochgeladen</string>
+    <string name="login_share_hint">Zum Teilen anmelden</string>
+    <string name="share_too_large">Diese Datei ist zu gross zum Teilen</string>
 </resources>

@@ -646,6 +646,7 @@
     <string name="compose_error_uploads">Espera a que se suban las imágenes o quita las que fallaron</string>
     <string name="compose_attach">Añadir imágenes</string>
     <string name="compose_attach_limit">Hasta 20 imágenes por nota</string>
+    <string name="compose_share_unreadable">No se pudo leer un archivo compartido</string>
     <string name="compose_attachment_remove">Quitar imagen</string>
     <string name="upload_retry">Reintentar</string>
     <string name="compose_sensitive">Contenido sensible</string>
@@ -1026,4 +1027,9 @@
     <string name="logout_keep_failed_title">Ajustes no guardados</string>
     <string name="logout_keep_failed_text">Tu firmador no cifró los ajustes, así que no se eliminó nada. ¿Cerrar sesión sin conservarlos?</string>
     <string name="accounts_keep_failed">Ajustes no guardados: tu firmador no respondió. La cuenta no se eliminó.</string>
+    <string name="compose_share_waiting">Aún no subido</string>
+    <string name="compose_share_upload">Subir</string>
+    <string name="compose_share_waiting_mark">No subido</string>
+    <string name="login_share_hint">Inicia sesión para compartir</string>
+    <string name="share_too_large">Este archivo es demasiado grande para compartir</string>
 </resources>

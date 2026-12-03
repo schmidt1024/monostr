@@ -1,0 +1,5 @@
+- Condividi con Monostr: immagini, video, testo e link da altre app aprono una nuova nota
+- Immagini e video condivisi restano sul telefono finché non tocchi Carica; un link condiviso non ha anteprima finché non modifichi il testo
+- Dopo l'invio o la chiusura torni all'app da cui hai condiviso
+- Correzione: Tor poteva bloccarsi all'avvio sui telefoni con memory tagging (MTE)
+- Correzioni

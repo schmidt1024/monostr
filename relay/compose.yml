@@ -11,6 +11,7 @@ services:
     volumes:
       - strfry-data:/app/strfry-db
       - ./strfry.conf:/etc/strfry.conf:ro
+      - ./policy:/app/policy:ro # write policy + the host-only ban list
 
   caddy:
     image: caddy@sha256:0c994536bddb66445885237f1a5dcc1916bccea922661c76b4e9fc24061f9b52 # caddy:2 as of 2026-09-25

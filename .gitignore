@@ -1,6 +1,7 @@
 .superpowers/
 .venv/
 watcher/.env
+relay/policy/banned-pubkeys.txt
 watcher/.env.stagenet
 watcher/strfry.stagenet.conf
 media/.env

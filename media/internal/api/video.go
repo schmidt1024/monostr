@@ -167,6 +167,7 @@ func (s *server) uploadVideo(w http.ResponseWriter, r *http.Request, auth blosso
 		if err := s.store.LogRejected(auth.Pubkey, hash, size, imagecheck.VideoMP4, info.Score, now.Unix()); err != nil {
 			s.log.Error("log rejected", "err", err.Error())
 		}
+		s.strike(auth.Pubkey, now)
 		s.ips.Add(address, now)
 		reject(w, http.StatusForbidden, CodeNSFW, "this server does not accept adult content")
 		return

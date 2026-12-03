@@ -44,6 +44,7 @@ type config struct {
 	threshold   float64
 	limits      limits.Limits
 	trusted     limits.Trusted
+	abuse       limits.Abuse // strikes and probation (spec 2026-11-29)
 	maxInFlight int
 	s3          storage.S3Config
 
@@ -119,6 +120,54 @@ func envInt(getenv func(string) string, key string, def int64) (int64, error) {
 		return 0, fmt.Errorf("%s must be a positive whole number", key)
 	}
 	return v, nil
+}
+
+// envCount is envInt for a setting whose 0 means "off".
+func envCount(getenv func(string) string, key string, def int64) (int64, error) {
+	v, err := strconv.ParseInt(env(getenv, key, strconv.FormatInt(def, 10)), 10, 64)
+	if err != nil || v < 0 {
+		return 0, fmt.Errorf("%s must be a whole number, 0 or more", key)
+	}
+	return v, nil
+}
+
+// loadAbuse reads the strike and probation settings (spec 2026-11-29). Without
+// a reviewer nobody would look at a lower review threshold, so it is left at
+// 0 (the ordinary one); the daily limit of a new account stays.
+func loadAbuse(getenv func(string) string, threshold float64, noReviewer bool) (limits.Abuse, error) {
+	var a limits.Abuse
+	day := 24 * time.Hour
+	strikes, err := envCount(getenv, "MEDIA_STRIKES", 2)
+	if err != nil {
+		return a, err
+	}
+	strikeDays, err := envInt(getenv, "MEDIA_STRIKE_DAYS", 7)
+	if err != nil {
+		return a, err
+	}
+	uploads, err := envCount(getenv, "MEDIA_PROBATION_UPLOADS", 5)
+	if err != nil {
+		return a, err
+	}
+	days, err := envCount(getenv, "MEDIA_PROBATION_DAYS", 3)
+	if err != nil {
+		return a, err
+	}
+	perDay, err := envInt(getenv, "MEDIA_PROBATION_UPLOADS_PER_DAY", 10)
+	if err != nil {
+		return a, err
+	}
+	// the default follows a review threshold that was set below it
+	low, err := strconv.ParseFloat(env(getenv, "MEDIA_PROBATION_THRESHOLD", strconv.FormatFloat(min(0.40, threshold), 'f', -1, 64)), 64)
+	if err != nil || math.IsNaN(low) || low <= 0 || low > threshold {
+		return a, errors.New("MEDIA_PROBATION_THRESHOLD must be a number above 0 and at most MEDIA_NSFW_THRESHOLD")
+	}
+	if noReviewer {
+		low = 0
+	}
+	return limits.Abuse{Strikes: int(strikes), StrikeWindow: time.Duration(strikeDays) * day,
+		ProbationUploads: int(uploads), ProbationAge: time.Duration(days) * day,
+		ProbationThreshold: low, ProbationPerDay: int(perDay)}, nil
 }
 
 // loadConfig reads the environment; every limit has the default of spec section 1.
@@ -227,6 +276,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return c, err
 	}
 	c.maxInFlight = int(inFlight)
+	if c.abuse, err = loadAbuse(getenv, c.threshold, c.noReviewer); err != nil {
+		return c, err
+	}
 	c.s3 = storage.S3Config{
 		Endpoint:  env(getenv, "S3_ENDPOINT", ""),
 		Region:    env(getenv, "S3_REGION", ""),
@@ -276,6 +328,23 @@ func run(logger *slog.Logger, args []string) error {
 	return serve(logger, cfg, st, bucket)
 }
 
+// apiConfig is what the upload server gets of the settings.
+func apiConfig(cfg config) api.Config {
+	return api.Config{
+		PublicURL: cfg.publicURL, Limits: cfg.limits, Trusted: cfg.trusted, Threshold: cfg.threshold, Reject: cfg.reject,
+		ReviewDMsPerDay: cfg.reviewDMsPerDay, Abuse: cfg.abuse,
+		ContactNpub: cfg.contactNpub, Version: version, MaxInFlight: cfg.maxInFlight,
+		// beside the database on the data volume: a video waits there while it is checked
+		TempDir: filepath.Join(filepath.Dir(cfg.dbPath), "tmp"),
+	}
+}
+
+// reviewConfig is what the reviewer gets of the settings.
+func reviewConfig(cfg config) review.Config {
+	return review.Config{PublicURL: cfg.publicURL, Operator: cfg.reviewer, StorageAlertBytes: cfg.limits.StorageAlertBytes,
+		Abuse: cfg.abuse, Trusted: cfg.trusted.Pubkeys}
+}
+
 func serve(logger *slog.Logger, cfg config, st *store.Store, bucket storage.Bucket) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -300,7 +369,7 @@ func serve(logger *slog.Logger, cfg config, st *store.Store, bucket storage.Buck
 		}
 		npub, _ := nip19.EncodePublicKey(client.PublicKey())
 		logger.Info("review messages on", "server_npub", npub, "relays", cfg.relays)
-		reviewer := review.New(review.Config{PublicURL: cfg.publicURL, Operator: cfg.reviewer, StorageAlertBytes: cfg.limits.StorageAlertBytes}, review.Deps{
+		reviewer := review.New(reviewConfig(cfg), review.Deps{
 			Store: st, Bucket: bucket, Messenger: client, Logger: logger,
 		})
 		lastWrap := func() int64 {
@@ -314,12 +383,7 @@ func serve(logger *slog.Logger, cfg config, st *store.Store, bucket storage.Buck
 		go client.Listen(ctx, lastWrap, reviewer.Handle)
 		go client.AnnounceUntilDone(ctx)
 	}
-	handler, err := api.New(api.Config{
-		PublicURL: cfg.publicURL, Limits: cfg.limits, Trusted: cfg.trusted, Threshold: cfg.threshold, Reject: cfg.reject, ReviewDMsPerDay: cfg.reviewDMsPerDay,
-		ContactNpub: cfg.contactNpub, Version: version, MaxInFlight: cfg.maxInFlight,
-		// beside the database on the data volume: a video waits there while it is checked
-		TempDir: filepath.Join(filepath.Dir(cfg.dbPath), "tmp"),
-	}, deps)
+	handler, err := api.New(apiConfig(cfg), deps)
 	if err != nil {
 		return err
 	}
@@ -328,7 +392,8 @@ func serve(logger *slog.Logger, cfg config, st *store.Store, bucket storage.Buck
 	srv := &http.Server{Addr: cfg.listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 5 * time.Minute, WriteTimeout: 5 * time.Minute}
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.ListenAndServe() }()
-	logger.Info("media server listening", "version", version, "addr", cfg.listen, "public", cfg.publicURL, "threshold", cfg.threshold, "reject", cfg.reject)
+	logger.Info("media server listening", "version", version, "addr", cfg.listen, "public", cfg.publicURL, "threshold", cfg.threshold, "reject", cfg.reject,
+		"strikes", cfg.abuse.Strikes, "probation_uploads", cfg.abuse.ProbationUploads)
 	select {
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

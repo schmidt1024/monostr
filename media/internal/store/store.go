@@ -70,6 +70,14 @@ CREATE INDEX IF NOT EXISTS review_open ON review(closed, at);
 CREATE UNIQUE INDEX IF NOT EXISTS review_open_sha256 ON review(sha256) WHERE closed = 0;
 CREATE TABLE IF NOT EXISTS seen_wraps (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts (name TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS review_pubkey ON review(pubkey);
+CREATE TABLE IF NOT EXISTS strike_resets (pubkey TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ban_notices (
+  pubkey   TEXT PRIMARY KEY,
+  at       INTEGER NOT NULL,
+  strikes  INTEGER NOT NULL,
+  pictures INTEGER NOT NULL
+);
 `
 
 // Upload outcomes in the log.

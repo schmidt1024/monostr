@@ -646,6 +646,7 @@
     <string name="compose_error_uploads">Attendez la fin de l\'envoi des images ou retirez celles qui ont échoué</string>
     <string name="compose_attach">Ajouter des images</string>
     <string name="compose_attach_limit">Jusqu\'à 20 images par note</string>
+    <string name="compose_share_unreadable">Un fichier partagé n\'a pas pu être lu</string>
     <string name="compose_attachment_remove">Retirer l\'image</string>
     <string name="upload_retry">Réessayer</string>
     <string name="compose_sensitive">Contenu sensible</string>
@@ -1026,4 +1027,9 @@
     <string name="logout_keep_failed_title">Réglages non conservés</string>
     <string name="logout_keep_failed_text">Ton signataire n\'a pas chiffré les réglages, rien n\'a donc été supprimé. Se déconnecter sans les conserver ?</string>
     <string name="accounts_keep_failed">Réglages non conservés : ton signataire n\'a pas répondu. Le compte n\'a pas été supprimé.</string>
+    <string name="compose_share_waiting">Pas encore envoyé</string>
+    <string name="compose_share_upload">Envoyer</string>
+    <string name="compose_share_waiting_mark">Non envoyé</string>
+    <string name="login_share_hint">Connecte-toi pour partager</string>
+    <string name="share_too_large">Ce fichier est trop volumineux pour être partagé</string>
 </resources>

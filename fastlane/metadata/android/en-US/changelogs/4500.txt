@@ -1,0 +1,5 @@
+- Share to Monostr: pictures, videos, text and links from other apps open a new note
+- Shared pictures and videos stay on your phone until you tap Upload; a shared link gets no preview until you edit the text
+- After Post or closing you are back in the app you shared from
+- Fix: Tor could crash at start on phones with memory tagging (MTE)
+- Fixes

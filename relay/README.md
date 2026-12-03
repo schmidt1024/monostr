@@ -23,6 +23,14 @@ die Stagenet-Kopie (nur `info.name` anders).
    (bis dahin Retries im Log, harmlos).
 5. Cron: `cp ops/relay.cron /etc/cron.d/monostr-relay` (Retention 04:00, Log `/var/log/monostr-retention.log`).
 
+## Konten sperren
+
+`policy/write-policy.awk` ist das strfry-Write-Policy-Plugin: Events gesperrter Konten werden
+abgelehnt. Die Liste liegt nur auf dem Host (`/opt/monostr/relay/policy/banned-pubkeys.txt`,
+ein Hex-Pubkey pro Zeile, Text dahinter ist eine Notiz), `deploy.sh` lässt sie stehen. Eine neue
+Zeile wirkt sofort, ohne Neustart. Vorhandene Events löschen:
+`docker compose exec -T relay /app/strfry delete --filter '{"authors":["<hex>"]}'`.
+
 ## Updates
 
 `./deploy.sh up` (rsync + `docker compose up -d`, danach `docker compose restart relay`).

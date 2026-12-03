@@ -666,6 +666,7 @@
     <string name="compose_error_uploads">Дождитесь загрузки изображений или уберите те, что не загрузились</string>
     <string name="compose_attach">Добавить изображения</string>
     <string name="compose_attach_limit">Не более 20 изображений в заметке</string>
+    <string name="compose_share_unreadable">Не удалось прочитать переданный файл</string>
     <string name="compose_attachment_remove">Убрать изображение</string>
     <string name="upload_retry">Повторить</string>
     <string name="compose_sensitive">Деликатный контент</string>
@@ -1056,4 +1057,9 @@
     <string name="logout_keep_failed_title">Настройки не сохранены</string>
     <string name="logout_keep_failed_text">Подписант не зашифровал настройки, поэтому ничего не удалено. Выйти без сохранения настроек?</string>
     <string name="accounts_keep_failed">Настройки не сохранены: подписант не ответил. Аккаунт не удалён.</string>
+    <string name="compose_share_waiting">Ещё не загружено</string>
+    <string name="compose_share_upload">Загрузить</string>
+    <string name="compose_share_waiting_mark">Не загружено</string>
+    <string name="login_share_hint">Войдите, чтобы поделиться</string>
+    <string name="share_too_large">Этот файл слишком большой, чтобы им поделиться</string>
 </resources>

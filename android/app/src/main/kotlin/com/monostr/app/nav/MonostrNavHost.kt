@@ -6,6 +6,7 @@ import com.monostr.app.ui.media.LocalPreviewImageLoader
 import com.monostr.app.data.linkpreview.LinkPreviews
 import com.monostr.app.ui.media.LinkPreviewLoader
 import com.monostr.app.ui.media.LocalLinkPreviewLoader
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +60,9 @@ import com.monostr.app.ui.common.StartScreen
 import com.monostr.app.ui.common.TorReturnEffect
 import com.monostr.app.ui.common.TorReturnForget
 import com.monostr.app.ui.compose.ComposeScreen
+import com.monostr.app.ui.compose.ReceivedImages
+import com.monostr.app.share.SharedIntake
+import kotlinx.coroutines.flow.filterNotNull
 import com.monostr.app.ui.dm.ChatScreen
 import com.monostr.app.ui.dm.ConversationsScreen
 import com.monostr.app.ui.feed.FeedScreen
@@ -125,6 +129,12 @@ object Routes {
     const val SHOW_KEY = "show-key"
     const val ADD_ACCOUNT_KEY = "add-account-key"
     const val ADD_ACCOUNT_CREATE = "add-account-create"
+    /** Every composer: a reply, a quote, a prefilled text, an article comment, or with none of these the plain new note. */
+    const val COMPOSE = "compose?replyTo={replyTo}&quote={quote}&text={text}&article={article}&parent={parent}"
+    /** The plain new note: [COMPOSE] without any of its arguments. */
+    fun isPlainCompose(route: String?, args: android.os.Bundle?): Boolean = route == COMPOSE && isPlainCompose { args?.getString(it) }
+    /** The same rule for a composer that knows only its arguments ([arg] gives each by name): none of them set. */
+    fun isPlainCompose(arg: (String) -> String?): Boolean = listOf("replyTo", "quote", "text", "article", "parent").all { arg(it) == null }
     const val LIST = "list/{address}"
     const val LIST_EDIT = "list-edit?address={address}&add={add}"
     /** Spec 2026-10-18 §2.3: the address is URL-encoded (a foreign `d` may hold any character). */
@@ -219,6 +229,9 @@ fun MonostrNavHost(session: NostrSession) {
             }
             // the login screen is the add flow here: «Add account» and «Sign in again» lead back to it
             if (switcher && offerSwitcher && !creating) AccountSwitcherSheet(hiltViewModel(), onAdd = { switcher = false }, onDismiss = { switcher = false })
+            // spec 2026-12-03 «Into the composer»: a share that meets no usable account is dropped, the login screen says so
+            val received = ReceivedImages.dir(LocalContext.current)
+            LaunchedEffect(Unit) { SharedIntake.pending.filterNotNull().collect { SharedIntake.dropForLogin { ReceivedImages.release(it, received) } } }
         }
         // spec «Switch flow» step 5: another account is shown only by a fresh activity (MainActivity replaces this one on
         // `switched`); until then this one shows the start screen, so it builds no screen (or takes no notification target) of it
@@ -308,6 +321,22 @@ private fun LoggedInNavHost(
         if (!MainActivity.pendingOpen.compareAndSet(target, null)) return@LaunchedEffect
         target!!.peer?.let { nav.navigate(Routes.dm(it)) }
         if (target.messages) nav.navigate(Routes.MESSAGES) { popUpTo(Routes.FEED); launchSingleTop = true }
+    }
+    // spec 2026-12-03 «Into the composer»: a share opens the plain new note, whose screen takes it while shown (this only
+    // navigates). A plain composer lower in the stack (a chat opened over it) comes back to the top instead of a second one.
+    // Every composer has one route pattern: getBackStackEntry(COMPOSE) gives the topmost of them, its arguments tell whether
+    // it is the plain one
+    val share by SharedIntake.pending.collectAsState()
+    LaunchedEffect(share) {
+        if (share == null) return@LaunchedEffect
+        val composer = runCatching { nav.getBackStackEntry(Routes.COMPOSE) }.getOrNull()
+        if (composer != null && Routes.isPlainCompose(composer.destination.route, composer.arguments)) {
+            while (nav.currentBackStackEntry !== composer && nav.previousBackStackEntry != null) {
+                if (!nav.popBackStack()) break
+            }
+        }
+        val top = nav.currentBackStackEntry
+        if (!Routes.isPlainCompose(top?.destination?.route, top?.arguments)) nav.navigate(Routes.compose())
     }
     val onOpenMedia: (String, Int) -> Unit = { id, i -> nav.navigate(Routes.media(id, i)) }
     val openArticle: (AddressRef, Boolean) -> Unit = { ref, foreign -> ref.toBech32OrNull()?.let { nav.navigate(Routes.article(it, foreign)) } }
@@ -489,7 +518,7 @@ private fun LoggedInNavHost(
                 ListEditScreen(onDone = { deleted -> if (deleted) nav.popBackStack(Routes.LIST, inclusive = true) else nav.back() })
             }
             composable(
-                "compose?replyTo={replyTo}&quote={quote}&text={text}&article={article}&parent={parent}",
+                Routes.COMPOSE,
                 arguments = listOf(
                     navArgument("replyTo") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("quote") { type = NavType.StringType; nullable = true; defaultValue = null },
@@ -498,7 +527,9 @@ private fun LoggedInNavHost(
                     navArgument("parent") { type = NavType.StringType; nullable = true; defaultValue = null },
                 ),
             ) {
-                ComposeScreen(onDone = { nav.back() })
+                // backlog 128: Monostr's task goes behind the app the share came from
+                val activity = LocalActivity.current
+                ComposeScreen(onDone = { nav.back() }, onBackToSharer = { activity?.moveTaskToBack(true) })
             }
             composable(
                 "media/{noteId}/{index}",

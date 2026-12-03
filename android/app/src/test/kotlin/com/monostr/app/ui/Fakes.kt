@@ -1078,7 +1078,15 @@ class FakeMediaUploader : MediaUploader {
         return videoLimits
     }
 
-    override suspend fun videoDurationMs(source: String): Long = videoDurationMs
+    /** Holds every duration read; [durationFailure] makes it throw once released. */
+    var durationGate: CompletableDeferred<Unit>? = null
+    var durationFailure: Throwable? = null
+
+    override suspend fun videoDurationMs(source: String): Long {
+        durationGate?.await()
+        durationFailure?.let { throw it }
+        return videoDurationMs
+    }
 
     override suspend fun uploadVideo(source: String, onPreparing: (Float) -> Unit, onProgress: (Float) -> Unit): UploadedMedia {
         videoUploads += source

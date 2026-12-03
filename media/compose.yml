@@ -46,6 +46,16 @@ services:
       MEDIA_TRUSTED_MAX_VIDEO_SECONDS: "900"
       MEDIA_TRUSTED_VIDEOS_PER_DAY: "20"
       MEDIA_TRUSTED_QUOTA_BYTES: "21474836480"
+      # spec 2026-11-29 strikes and probation: a refused upload (once per hash) or an operator's «weg» is a strike,
+      # 2 within 7 days ban the account and put its stored pictures into review (0 strikes = off). A new account
+      # (fewer than 5 stored uploads, first upload younger than 3 days, or a strike) goes to review from 0.40 on
+      # and may upload 10 times a day (0 uploads = no probation). Trusted pubkeys are exempt from both.
+      MEDIA_STRIKES: "2"
+      MEDIA_STRIKE_DAYS: "7"
+      MEDIA_PROBATION_UPLOADS: "5"
+      MEDIA_PROBATION_DAYS: "3"
+      MEDIA_PROBATION_THRESHOLD: "0.40"
+      MEDIA_PROBATION_UPLOADS_PER_DAY: "10"
       # every upload in flight holds its picture in memory (about 17 MB for a 10 MB file): 16 of them fit well
       # below mem_limit; GOMEMLIMIT makes the collector work before the container limit is reached
       MEDIA_MAX_UPLOADS_IN_FLIGHT: "16"

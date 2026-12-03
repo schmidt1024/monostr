@@ -164,7 +164,7 @@ func TestBans(t *testing.T) {
 	if b, _ := s.PubkeyBanned(h("2")); b {
 		t.Fatal("another pubkey banned")
 	}
-	if was, _ := s.UnbanPubkey(h("1")); !was {
+	if was, _ := s.UnbanPubkey(h("1"), 2000); !was {
 		t.Fatal("unban reported nothing")
 	}
 }

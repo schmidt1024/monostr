@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -13,6 +14,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/nbd-wtf/go-nostr/nip19"
+	"monostr.com/media/internal/limits"
 	"monostr.com/media/internal/storage/storagetest"
 	"monostr.com/media/internal/store"
 )
@@ -446,5 +449,209 @@ func TestStorageAlertRetriesWhenTheMessageFails(t *testing.T) {
 	e.r.Flush(context.Background())
 	if len(e.m.texts) != 1 {
 		t.Fatalf("texts: %q", e.m.texts)
+	}
+}
+
+// abuseEnv is newEnv with the strike rule of the spec (2 in 7 days).
+func abuseEnv(t *testing.T, trusted ...string) *env {
+	t.Helper()
+	e := newEnv(t)
+	cfg := Config{PublicURL: "https://media.example", Operator: operator,
+		Abuse: limits.Abuse{Strikes: 2, StrikeWindow: 7 * 24 * time.Hour}, Trusted: map[string]bool{}}
+	for _, pk := range trusted {
+		cfg.Trusted[pk] = true
+	}
+	e.r = New(cfg, Deps{Store: e.s, Bucket: e.bucket, Messenger: e.m,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Now: func() time.Time { return e.now }})
+	return e
+}
+
+func (e *env) stored(c string) {
+	e.t.Helper()
+	b := store.Blob{SHA256: h(c), Size: 10, Type: "image/jpeg", Width: 4, Height: 4, CreatedAt: e.now.Unix() - 50}
+	if err := e.s.AddStored(b, h("9"), 0.1); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+func TestWegCountsAsStrike(t *testing.T) {
+	e := abuseEnv(t)
+	e.add("a", e.now.Unix()-100, 10)
+	e.add("b", e.now.Unix()-99, 10)
+	e.stored("c")
+	e.sayOp("weg aaaa")
+	if b, _ := e.s.PubkeyBanned(h("9")); b {
+		t.Fatal("banned after one «weg»")
+	}
+	e.sayOp("weg bbbb")
+	if b, _ := e.s.PubkeyBanned(h("9")); !b {
+		t.Fatal("not banned after two")
+	}
+	if c := e.openCase("c"); c.Delivery != store.DeliverySummary {
+		t.Fatalf("case c: %+v", c)
+	}
+	// the operator hears of the ban right after the answer to «weg»
+	n := len(e.m.texts)
+	if n < 2 || e.m.texts[n-2] != "gelöscht #bbbb" || !strings.HasPrefix(e.m.texts[n-1], "Konto gesperrt: npub1") {
+		t.Fatalf("messages: %q", e.m.texts)
+	}
+	if notices, _ := e.s.BanNotices(); len(notices) != 0 {
+		t.Fatalf("notice still waits: %+v", notices)
+	}
+}
+
+func TestWegOfATrustedAccountNeverBans(t *testing.T) {
+	e := abuseEnv(t, h("9"))
+	e.add("a", e.now.Unix()-100, 10)
+	e.add("b", e.now.Unix()-99, 10)
+	e.sayOp("weg aaaa")
+	e.sayOp("weg bbbb")
+	if b, _ := e.s.PubkeyBanned(h("9")); b {
+		t.Fatal("a trusted account was banned")
+	}
+}
+
+func TestWegWithoutTheStrikeRuleNeverBans(t *testing.T) {
+	e := newEnv(t)
+	e.add("a", e.now.Unix()-100, 10)
+	e.add("b", e.now.Unix()-99, 10)
+	e.sayOp("weg aaaa")
+	e.sayOp("weg bbbb")
+	if b, _ := e.s.PubkeyBanned(h("9")); b {
+		t.Fatal("banned although the rule is off")
+	}
+}
+
+// strikeOut bans h("9") in the store, with three stored pictures.
+func (e *env) strikeOut() {
+	e.t.Helper()
+	for _, c := range []string{"a", "b", "c"} {
+		e.stored(c)
+	}
+	for _, c := range []string{"e", "f"} {
+		if err := e.s.LogRejected(h("9"), h(c), 10, "image/jpeg", 0.9, e.now.Unix()-10); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+	if banned, err := e.s.StrikeOut(h("9"), 2, 0, e.now.Unix()); err != nil || !banned {
+		e.t.Fatalf("strike out: %v %v", banned, err)
+	}
+}
+
+func TestBanNoticeIsSent(t *testing.T) {
+	e := abuseEnv(t)
+	e.strikeOut()
+	e.r.Flush(context.Background())
+	npub, err := nip19.EncodePublicKey(h("9"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Konto gesperrt: " + npub + "\n" +
+		"2 Strikes in 7 Tagen (abgelehnt oder «weg»). 3 gespeicherte Bilder sind jetzt Prüffälle, siehe admin review.\n" +
+		"Alles löschen: admin ban-pubkey " + npub + " --purge\n" +
+		"Aufheben: admin unban-pubkey " + npub
+	if len(e.m.texts) != 1 || e.m.texts[0] != want {
+		t.Fatalf("messages:\n%q\nwant\n%q", e.m.texts, want)
+	}
+	e.r.Flush(context.Background())
+	if len(e.m.texts) != 1 {
+		t.Fatalf("sent again: %q", e.m.texts)
+	}
+}
+
+func TestBanNoticeRetriedAfterAFailedSend(t *testing.T) {
+	e := abuseEnv(t)
+	e.strikeOut()
+	e.m.fail = true
+	e.r.Flush(context.Background())
+	if notices, _ := e.s.BanNotices(); len(notices) != 1 {
+		t.Fatalf("the unsent notice is gone: %+v", notices)
+	}
+	e.m.fail = false
+	e.r.Flush(context.Background())
+	if len(e.m.texts) != 1 || !strings.HasPrefix(e.m.texts[0], "Konto gesperrt: ") {
+		t.Fatalf("messages: %q", e.m.texts)
+	}
+	if notices, _ := e.s.BanNotices(); len(notices) != 0 {
+		t.Fatalf("notices: %+v", notices)
+	}
+}
+
+// banMany bans n accounts in the store, each with two refusals and no pictures.
+func (e *env) banMany(n int, from int) []string {
+	e.t.Helper()
+	var pubkeys []string
+	for i := from; i < from+n; i++ {
+		pk := fmt.Sprintf("%064x", i+1)
+		for j := 0; j < 2; j++ {
+			if err := e.s.LogRejected(pk, fmt.Sprintf("%063x%x", i+1, j), 10, "image/jpeg", 0.9, e.now.Unix()-10); err != nil {
+				e.t.Fatal(err)
+			}
+		}
+		if banned, err := e.s.StrikeOut(pk, 2, 0, e.now.Unix()+int64(i)); err != nil || !banned {
+			e.t.Fatalf("strike out %d: %v %v", i, banned, err)
+		}
+		pubkeys = append(pubkeys, pk)
+	}
+	return pubkeys
+}
+
+// Keys are free: two refused pictures per throwaway key must not become one
+// message each without end. Ten bans a day get a message of their own, the
+// rest comes collected, once an hour at most.
+func TestBanNoticesAreCappedPerDay(t *testing.T) {
+	e := abuseEnv(t)
+	pubkeys := e.banMany(12, 0)
+	e.r.Flush(context.Background())
+	if len(e.m.texts) != 11 {
+		t.Fatalf("%d messages, want 10 single and 1 collected: %q", len(e.m.texts), e.m.texts)
+	}
+	for i := 0; i < 10; i++ {
+		if !strings.HasPrefix(e.m.texts[i], "Konto gesperrt: ") {
+			t.Fatalf("message %d: %q", i, e.m.texts[i])
+		}
+	}
+	npub11, _ := nip19.EncodePublicKey(pubkeys[10])
+	npub12, _ := nip19.EncodePublicKey(pubkeys[11])
+	want := "2 weitere Konten automatisch gesperrt:\n" + npub11 + " · 2 Strikes · 0 Prüffälle\n" + npub12 + " · 2 Strikes · 0 Prüffälle"
+	if e.m.texts[10] != want {
+		t.Fatalf("collected:\n%q\nwant\n%q", e.m.texts[10], want)
+	}
+	if notices, _ := e.s.BanNotices(); len(notices) != 0 {
+		t.Fatalf("notices left: %+v", notices)
+	}
+
+	// more bans within the hour wait
+	e.banMany(3, 12)
+	e.now = e.now.Add(30 * time.Minute)
+	e.r.Flush(context.Background())
+	if len(e.m.texts) != 11 {
+		t.Fatalf("a message within the hour: %q", e.m.texts[11:])
+	}
+	e.now = e.now.Add(31 * time.Minute)
+	e.r.Flush(context.Background())
+	if len(e.m.texts) != 12 || !strings.HasPrefix(e.m.texts[11], "3 weitere Konten automatisch gesperrt:\n") {
+		t.Fatalf("after the hour: %q", e.m.texts[11:])
+	}
+
+	// the next day single messages come again
+	e.banMany(1, 15)
+	e.now = e.now.Add(24 * time.Hour)
+	e.r.Flush(context.Background())
+	if len(e.m.texts) != 13 || !strings.HasPrefix(e.m.texts[12], "Konto gesperrt: ") {
+		t.Fatalf("the next day: %q", e.m.texts[12:])
+	}
+}
+
+func TestCollectedBanNoticeNamesAtMostTwenty(t *testing.T) {
+	e := abuseEnv(t)
+	e.banMany(35, 0)
+	e.r.Flush(context.Background())
+	last := e.last()
+	if !strings.HasPrefix(last, "25 weitere Konten automatisch gesperrt:\n") || !strings.HasSuffix(last, "\nund 5 weitere, siehe admin bans") {
+		t.Fatalf("collected: %q", last)
+	}
+	if n := strings.Count(last, "npub1"); n != 20 {
+		t.Fatalf("%d npubs named, want 20", n)
 	}
 }

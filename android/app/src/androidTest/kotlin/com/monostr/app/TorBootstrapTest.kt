@@ -144,6 +144,21 @@ class TorBootstrapTest {
         assertFalse("libtor.so must stay out of the main process", libtorMappedHere())
     }
 
+    /**
+     * Backlog 126, no network needed: TorService's own control thread calls a native function whose error path reads a freed
+     * string, which kills `:tor` under memory tagging. Ours takes its place; the library's would leave its FileObserver thread.
+     */
+    @Test fun theLibrarysControlThreadNeverRuns() = runBlocking {
+        val c = controller(ports = freePorts())
+        c.acquire("test")
+        // a progress means tor's control socket answered, long after the library's thread would have started watching for it
+        withTimeout(three) { c.state.first { it == TorState.Connected || (it as? TorState.Connecting)?.progress != null } }
+        val threads = File("/proc/${torPid()!!}/task").listFiles()!!
+            .mapNotNull { runCatching { File(it, "comm").readText().trim() }.getOrNull() } // a thread may end meanwhile
+        assertTrue(threads.toString(), threads.isNotEmpty())
+        assertFalse(threads.toString(), "FileObserver" in threads)
+    }
+
     @Test fun stoppingEndsTheProcessAndClosesThePorts() = runBlocking {
         assumeNetwork()
         val ports = freePorts()

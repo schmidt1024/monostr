@@ -78,6 +78,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.monostr.app.nav.Routes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.monostr.app.R
@@ -92,6 +95,8 @@ import com.monostr.app.media.VideoLimits
 import com.monostr.app.media.VideoRules
 import com.monostr.app.session.AccountBusy
 import com.monostr.app.session.NostrSession
+import com.monostr.app.share.PendingShare
+import com.monostr.app.share.SharedIntake
 import com.monostr.app.ui.common.Avatar
 import com.monostr.app.ui.common.QuoteCard
 import com.monostr.app.ui.media.LinkPreviewCard
@@ -120,6 +125,7 @@ import com.monostr.nostr.repo.ThreadRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -129,6 +135,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -146,8 +153,10 @@ data class Attachment(
     val video: Boolean = false,
     /** The video's encode on the device, 0..1, while it runs; null otherwise. */
     val preparing: Float? = null,
+    /** Shared from another app: on the note, but nothing of it leaves the device until «Upload» (see [ComposeController.uploadWaiting]). */
+    val waiting: Boolean = false,
 ) {
-    val uploading: Boolean get() = uploaded == null && error == null
+    val uploading: Boolean get() = uploaded == null && error == null && !waiting
     /** The whole file is sent and the server still checks and stores it (owner 2026-11-19: a long video «hung at the end»). */
     val checking: Boolean get() = uploading && preparing == null && progress >= 1f
 }
@@ -180,7 +189,15 @@ data class ComposeUiState(
     val poll: PollDraft? = null,
     /** Polls task 6: only the plain new-note composer offers the poll tool; set by the controller. */
     val pollOffered: Boolean = false,
+    /** A shared text for the field, once; cleared by [ComposeController.sharedApplied]. */
+    val sharedText: String? = null,
+    /** True from a share's text until the first edit of it: no link preview meanwhile, so no request leaves before the user acted. */
+    val sharedTextHeld: Boolean = false,
+    /** Backlog 128: another app's share came into this composer, so Post and ✕ lead back to that app. */
+    val fromShare: Boolean = false,
 ) {
+    /** Shared pictures or a video wait for «Upload». */
+    val hasWaiting: Boolean get() = attachments.any { it.waiting }
     /** Every picture is on the server: nothing uploading, nothing failed. */
     val attachmentsReady: Boolean get() = attachments.all { it.uploaded != null }
     /** Room for another picture, and the note is not frozen. */
@@ -258,6 +275,10 @@ class ComposeController(
     private var text = ""
     /** False until the stored draft was read: before that nothing is written, so an early close cannot wipe it. */
     private var draftLoaded = false
+    /** Completes when the stored draft was read (at once without a draft store): a share joins the restored draft, not the other way round. */
+    private val draftRead = CompletableDeferred<Unit>().apply { if (drafts == null) complete(Unit) }
+    /** The text the field held when it took the shared text; the first different text is the user's edit. */
+    private var sharedField: String? = null
     private var saveJob: Job? = null
     /** The SHA-256s the stored draft names, as last read or written: a failed leave-save must not delete them. */
     @Volatile private var stored: Set<String> = emptySet()
@@ -364,6 +385,7 @@ class ComposeController(
             }
         }
         draftLoaded = true
+        draftRead.complete(Unit)
     }
 
     /** Names of the draft's mentions known locally; unknown pubkeys stay raw, a failing lookup restores without names. */
@@ -433,6 +455,7 @@ class ComposeController(
             this.text = text
             scheduleSave()
         }
+        if (_state.value.sharedTextHeld && sharedField != null && text != sharedField) _state.update { it.copy(sharedTextHeld = false) }
         val s = suggester ?: return
         suggestJob?.cancel()
         val active = MentionQuery.active(text, cursor)
@@ -518,15 +541,97 @@ class ComposeController(
             _state.update { it.copy(attachments = it.attachments + Attachment(id, source, video = true, preparing = 0f), error = null) }
             // the server is asked only for a source longer than every account gets: ordinary videos cost no signature and no round trip.
             // The tile shows its preparing state meanwhile (the signer may take a moment)
-            val limits = if (duration > VideoLimits.DEFAULT.maxSourceMs) up.videoLimits() else VideoLimits.DEFAULT
-            if (_state.value.attachments.none { it.id == id }) return@launch // removed while the limits were fetched: removeAttachment released it
-            if (VideoRules.tooLong(duration, limits.maxSourceMs)) {
-                uploads.remove(id)?.cancel()
-                _state.update { s -> s.copy(attachments = s.attachments.filterNot { it.id == id }, error = pluralText(R.plurals.compose_video_too_long, limits.minutes, limits.minutes)) }
-                release(source)
-                return@launch
+            vetAndUploadVideo(up, id, source, duration)
+        }
+    }
+
+    /** The limits check of a video's tile (shown as preparing), then its upload; a too long one loses its tile and its source. */
+    private suspend fun vetAndUploadVideo(up: MediaUploader, id: Long, source: String, duration: Long) {
+        val limits = if (duration > VideoLimits.DEFAULT.maxSourceMs) up.videoLimits() else VideoLimits.DEFAULT
+        if (_state.value.attachments.none { it.id == id }) return // removed while the limits were fetched: removeAttachment released it
+        if (VideoRules.tooLong(duration, limits.maxSourceMs)) {
+            uploads.remove(id)?.cancel()
+            _state.update { s -> s.copy(attachments = s.attachments.filterNot { it.id == id }, error = pluralText(R.plurals.compose_video_too_long, limits.minutes, limits.minutes)) }
+            release(source)
+            return
+        }
+        startVideoUpload(up, id, source)
+    }
+
+    /**
+     * What another app shared: its pictures or its video join the note as waiting tiles, as far as the room rules allow (the rest
+     * is released, and the user is told), and its text is handed to the field. Nothing is uploaded or fetched here. Waits for the
+     * stored draft, so a restored draft and the share end up together.
+     */
+    fun offerShared(share: PendingShare) {
+        scope.launch {
+            draftRead.await()
+            val up = uploader
+            var left = share.dropped
+            for (item in share.items) {
+                val s = _state.value
+                if (s.attachments.any { it.source == item.source }) continue // taken once: the tile already holds this copy
+                val room = up != null && if (item.video) s.canAttachVideo else s.canAttachPictures
+                if (!room) {
+                    left = true
+                    release(item.source)
+                    continue
+                }
+                val id = nextAttachmentId++
+                _state.update { it.copy(attachments = it.attachments + Attachment(id, item.source, video = item.video, waiting = true)) }
             }
-            startVideoUpload(up, id, source)
+            // the field is set to the new text later: until then no text the field reports is the user's edit
+            if (share.text != null) sharedField = null
+            _state.update { s ->
+                s.copy(
+                    // what could not be read is said before the limit: the user cannot guess it, while a full note shows itself
+                    error = when {
+                        share.unreadable -> uiText(R.string.compose_share_unreadable)
+                        left -> uiText(R.string.compose_attach_limit)
+                        else -> s.error
+                    },
+                    // a second text before the field took the first: both go in, the second below
+                    sharedText = share.text?.let { text -> s.sharedText?.let { SharedIntake.join(it, text) } ?: text } ?: s.sharedText,
+                    sharedTextHeld = s.sharedTextHeld || share.text != null,
+                    fromShare = true,
+                )
+            }
+        }
+    }
+
+    /** The field holds [fieldText] now: the shared text is taken, and the next different text is the user's own edit. */
+    fun sharedApplied(fieldText: String) {
+        sharedField = fieldText
+        _state.update { it.copy(sharedText = null) }
+    }
+
+    /** «Upload»: every waiting tile goes the way a picked one does. Refused as a whole while nothing may leave. */
+    fun uploadWaiting() {
+        val up = uploader ?: return
+        if (refusedUpload()) return
+        for (a in _state.value.attachments.filter { it.waiting }) {
+            if (a.video) {
+                patch(a.id) { it.copy(waiting = false, preparing = 0f) }
+                scope.launch {
+                    val duration = try {
+                        up.videoDurationMs(a.source)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        // removed while its length was read: removeAttachment released it, and a gone tile has no error
+                        if (_state.value.attachments.none { it.id == a.id }) return@launch
+                        _state.update { s -> s.copy(attachments = s.attachments.filterNot { it.id == a.id }, error = e.uploadMessage()) }
+                        release(a.source)
+                        return@launch
+                    }
+                    // the same for a length read in full: no limits asked for a gone tile
+                    if (_state.value.attachments.none { it.id == a.id }) return@launch
+                    vetAndUploadVideo(up, a.id, a.source, duration)
+                }
+            } else {
+                patch(a.id) { it.copy(waiting = false) }
+                startUpload(up, a.id, a.source)
+            }
         }
     }
 
@@ -786,6 +891,18 @@ class ComposeViewModel @Inject constructor(
         controller.start()
     }
 
+    /** Only the plain new note takes what another app shared (the nav host's rule, from the same arguments). */
+    val takesShares: Boolean = Routes.isPlainCompose { handle.get<String>(it) }
+
+    /**
+     * Takes each share while it runs; the screen runs it only while it is at least started, so a composer under a chat never
+     * takes one. A share is taken once, so no second composer gets it; the offer itself runs on the view model's scope.
+     */
+    suspend fun takeShares() {
+        if (!takesShares) return
+        SharedIntake.pending.filterNotNull().collect { SharedIntake.take()?.let(controller::offerShared) }
+    }
+
     // lifecycle 2.11 cancels viewModelScope before this runs; discardUnsent starts nothing on it
     override fun onCleared() {
         controller.discardUnsent()
@@ -795,7 +912,7 @@ class ComposeViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun ComposeScreen(onDone: () -> Unit, vm: ComposeViewModel = hiltViewModel()) {
+fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: ComposeViewModel = hiltViewModel()) {
     val state by vm.controller.state.collectAsStateWithLifecycle()
     // spec 2026-10-16 §3: the state-based field (it can receive pasted pictures); saved across rotation and process death
     val field = rememberTextFieldState()
@@ -839,9 +956,27 @@ fun ComposeScreen(onDone: () -> Unit, vm: ComposeViewModel = hiltViewModel()) {
         }
         vm.controller.restoreApplied()
     }
+    // a shared text joins what is written; it waits for the restored draft text, so the draft is in the field first
+    LaunchedEffect(state.sharedText, state.restoredText) {
+        val shared = state.sharedText ?: return@LaunchedEffect
+        if (state.restoredText != null) return@LaunchedEffect
+        val joined = SharedIntake.join(field.text.toString(), shared)
+        field.setTextAndPlaceCursorAtEnd(joined)
+        vm.controller.sharedApplied(joined)
+    }
+    // spec 2026-12-03 «Into the composer»: a share is taken only while this screen is started, never by one hidden under a chat
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(vm, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.takeShares() } }
     // leaving the app with the composer open saves at once, not a second later
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.controller.saveDraftNow() }
-    LaunchedEffect(state.done) { if (state.done) onDone() }
+    // backlog 128 (owner 2026-12-03, as on X): after Post or ✕ of a composer a share came into, the user is back in the sharing
+    // app. Read before onDone: that pops this screen and its view model. The system's back stays a plain back inside Monostr
+    val leave = {
+        val toSharer = vm.controller.state.value.fromShare
+        onDone()
+        if (toSharer) onBackToSharer()
+    }
+    LaunchedEffect(state.done) { if (state.done) leave() }
     // the system photo picker needs no permission (spec 5.2); it hands back content:// URIs
     val onPicked: (List<Uri>) -> Unit = { uris -> if (uris.isNotEmpty()) vm.controller.attach(uris.map { it.toString() }) }
     // backlog 93: one multi picker for all 20 places; the controller drops the surplus and says so. It cannot be
@@ -863,7 +998,7 @@ fun ComposeScreen(onDone: () -> Unit, vm: ComposeViewModel = hiltViewModel()) {
         topBar = {
             TopAppBar(
                 title = {},
-                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close)) } },
+                navigationIcon = { IconButton(onClick = leave, modifier = Modifier.testTag("compose-close")) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close)) } },
                 actions = {
                     Button(
                         onClick = {
@@ -940,7 +1075,7 @@ fun ComposeScreen(onDone: () -> Unit, vm: ComposeViewModel = hiltViewModel()) {
             }
             // 2026-10-30, like X's editor: the card the note's first link will get, with an X to put it away while writing;
             // a quote or attached media mean no card, so none shows. The X also marks the sent note (other clients decide themselves).
-            rememberDraftLink(field.text.toString(), blocked = vm.quoteId != null || state.attachments.isNotEmpty())
+            rememberDraftLink(field.text.toString(), blocked = vm.quoteId != null || state.attachments.isNotEmpty() || state.sharedTextHeld)
                 ?.takeIf { (_, link) -> link.url != dismissedLink }
                 ?.let { (draft, link) ->
                     Box(Modifier.testTag("compose-link-preview")) { LinkPreviewCard(draft, link.url, link.preview, onDismiss = { dismissedLink = link.url }) }
@@ -964,7 +1099,7 @@ fun ComposeScreen(onDone: () -> Unit, vm: ComposeViewModel = hiltViewModel()) {
                 Spacer(Modifier.height(Spacing.m))
                 AttachmentTiles(
                     state.attachments, enabled = !state.sending && !state.pendingResend,
-                    onRemove = vm.controller::removeAttachment, onRetry = vm.controller::retry,
+                    onRemove = vm.controller::removeAttachment, onRetry = vm.controller::retry, onUpload = vm.controller::uploadWaiting,
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(top = Spacing.s)

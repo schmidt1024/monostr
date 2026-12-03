@@ -33,6 +33,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ import androidx.lifecycle.viewModelScope
 import com.monostr.app.R
 import com.monostr.app.session.NostrSession
 import com.monostr.app.session.SessionState
+import com.monostr.app.share.SharedIntake
 import com.monostr.app.ui.accounts.AccountNotice
 import com.monostr.app.ui.accounts.AccountNotices
 import com.monostr.app.ui.common.asString
@@ -140,6 +142,16 @@ fun LoginScreen(
         state.notice?.let {
             Spacer(Modifier.height(Spacing.s))
             Text(it.asString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+        // spec 2026-12-03: a share met no usable account and was dropped; the line goes once this screen does
+        val shareHint by SharedIntake.loginHint.collectAsStateWithLifecycle()
+        if (!adding) DisposableEffect(Unit) { onDispose { SharedIntake.loginHint.value = false } }
+        if (shareHint && !adding) {
+            Spacer(Modifier.height(Spacing.s))
+            Text(
+                stringResource(R.string.login_share_hint), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("login-share-hint"),
+            )
         }
         if (onAccounts != null && !adding) {
             Spacer(Modifier.height(Spacing.s))

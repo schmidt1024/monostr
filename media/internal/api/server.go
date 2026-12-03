@@ -68,6 +68,8 @@ type Config struct {
 	// Threshold and Reject the picture is stored and goes to review. 0 means
 	// the same as Threshold: no grey zone.
 	Reject float64
+	// Abuse holds the strike and probation rules; the zero value switches them off.
+	Abuse limits.Abuse
 	// ReviewDMsPerDay bounds the single review notices per UTC day; the rest
 	// is summarised. 0 means DefaultReviewDMsPerDay.
 	ReviewDMsPerDay int
@@ -140,6 +142,9 @@ func New(cfg Config, deps Deps) (http.Handler, error) {
 	}
 	if cfg.Reject < cfg.Threshold || cfg.Reject > 1 {
 		return nil, errors.New("api: Reject must lie between Threshold and 1")
+	}
+	if cfg.Abuse.ProbationThreshold < 0 || cfg.Abuse.ProbationThreshold > cfg.Threshold {
+		return nil, errors.New("api: Abuse.ProbationThreshold must lie between 0 and Threshold")
 	}
 	if cfg.ReviewDMsPerDay == 0 {
 		cfg.ReviewDMsPerDay = DefaultReviewDMsPerDay
@@ -322,6 +327,43 @@ func blobHash(segment string) (string, bool) {
 	}
 	segment = strings.ToLower(segment)
 	return segment, blossom.IsHex64(segment)
+}
+
+// strike is called after a refused upload was logged: an account that has
+// reached the configured number of strikes is banned and the operator hears
+// of it. A trusted account is never banned this way. The refusal's own answer
+// does not depend on any of it.
+func (s *server) strike(pubkey string, now time.Time) {
+	a := s.cfg.Abuse
+	if a.Strikes <= 0 || s.cfg.Trusted.Pubkeys[pubkey] {
+		return
+	}
+	banned, err := s.store.StrikeOut(pubkey, a.Strikes, now.Add(-a.StrikeWindow).Unix(), now.Unix())
+	if err != nil {
+		s.log.Error("strike out", "err", err.Error())
+		return
+	}
+	if banned {
+		s.log.Warn("auto ban", "pubkey", pubkey)
+		if s.notify != nil {
+			s.notify()
+		}
+	}
+}
+
+// onProbation: the account is new by the configured rules. A trusted account
+// never is. When the store cannot tell, the stricter answer holds.
+func (s *server) onProbation(pubkey string, now time.Time) bool {
+	a := s.cfg.Abuse
+	if a.ProbationUploads <= 0 || s.cfg.Trusted.Pubkeys[pubkey] {
+		return false
+	}
+	on, err := s.store.Probation(pubkey, a.ProbationUploads, now.Add(-a.ProbationAge).Unix(), now.Add(-a.StrikeWindow).Unix())
+	if err != nil {
+		s.log.Error("probation lookup", "err", err.Error())
+		return true
+	}
+	return on
 }
 
 // limitsFor is what pubkey may upload: the configured limits, or the trusted video values.

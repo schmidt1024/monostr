@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Share target device tests (ShareTargetTest). Both live in the test APK, another app with its own uid: the provider is not
+      exported, so Monostr reads its files only through the grant of the share intent the sender starts, as with a gallery.
+      The authority must not start with Monostr's package name.
+    -->
+    <application>
+        <provider android:name="com.monostr.app.ShareTestProvider" android:authorities="sharetest.files"
+            android:exported="false" android:grantUriPermissions="true" />
+        <activity android:name="com.monostr.app.ShareTestSender" android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

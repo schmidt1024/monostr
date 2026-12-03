@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nbd-wtf/go-nostr/nip19"
 
@@ -193,5 +194,102 @@ func TestTrustedPubkeysParse(t *testing.T) {
 	}
 	if len(c.trusted.Pubkeys) != 2 || !c.trusted.Pubkeys[strings.ToLower(a)] || !c.trusted.Pubkeys[b] {
 		t.Fatalf("pubkeys: %v", c.trusted.Pubkeys)
+	}
+}
+
+func TestLoadConfigAbuseDefaults(t *testing.T) {
+	c, err := loadConfig(getenv(with(map[string]string{"MEDIA_REVIEW_NPUB": operatorNpub, "MEDIA_NOSTR_NSEC": "nsec1x"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// spec 2026-11-29 strikes and probation
+	want := limits.Abuse{Strikes: 2, StrikeWindow: 7 * 24 * time.Hour,
+		ProbationUploads: 5, ProbationAge: 72 * time.Hour, ProbationThreshold: 0.40, ProbationPerDay: 10}
+	if c.abuse != want {
+		t.Fatalf("abuse: %+v", c.abuse)
+	}
+}
+
+func TestLoadConfigAbuseOverridesAndOff(t *testing.T) {
+	c, err := loadConfig(getenv(with(map[string]string{"MEDIA_REVIEW_NPUB": operatorNpub, "MEDIA_NOSTR_NSEC": "nsec1x",
+		"MEDIA_STRIKES": "3", "MEDIA_STRIKE_DAYS": "14", "MEDIA_PROBATION_UPLOADS": "8", "MEDIA_PROBATION_DAYS": "0",
+		"MEDIA_PROBATION_THRESHOLD": "0.5", "MEDIA_PROBATION_UPLOADS_PER_DAY": "20"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := limits.Abuse{Strikes: 3, StrikeWindow: 14 * 24 * time.Hour,
+		ProbationUploads: 8, ProbationAge: 0, ProbationThreshold: 0.5, ProbationPerDay: 20}
+	if c.abuse != want {
+		t.Fatalf("abuse: %+v", c.abuse)
+	}
+	c, err = loadConfig(getenv(with(map[string]string{"MEDIA_STRIKES": "0", "MEDIA_PROBATION_UPLOADS": "0"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.abuse.Strikes != 0 || c.abuse.ProbationUploads != 0 {
+		t.Fatalf("not switched off: %+v", c.abuse)
+	}
+}
+
+func TestLoadConfigAbuseRejects(t *testing.T) {
+	for key, values := range map[string][]string{
+		"MEDIA_STRIKES":                   {"-1", "two"},
+		"MEDIA_STRIKE_DAYS":               {"0", "-1", "a week"},
+		"MEDIA_PROBATION_UPLOADS":         {"-1", "few"},
+		"MEDIA_PROBATION_DAYS":            {"-1", "x"},
+		"MEDIA_PROBATION_THRESHOLD":       {"0.61", "0", "-0.1", "low", "NaN"},
+		"MEDIA_PROBATION_UPLOADS_PER_DAY": {"0", "-1", "x"},
+	} {
+		for _, v := range values {
+			_, err := loadConfig(getenv(with(map[string]string{"MEDIA_REVIEW_NPUB": operatorNpub, "MEDIA_NOSTR_NSEC": "nsec1x", key: v})))
+			if err == nil {
+				t.Errorf("%s=%s accepted", key, v)
+			} else if !strings.Contains(err.Error(), key) {
+				t.Errorf("%s=%s: the error does not name the variable: %v", key, v, err)
+			}
+		}
+	}
+}
+
+func TestConfigWithoutReviewerHasNoProbationThreshold(t *testing.T) {
+	c, err := loadConfig(getenv(minimal))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.abuse.ProbationThreshold != 0 || c.abuse.ProbationPerDay != 10 || c.abuse.Strikes != 2 {
+		t.Fatalf("abuse without a reviewer: %+v", c.abuse)
+	}
+}
+
+// An operator who lowers the review threshold below 0.40 must not have to set
+// the probation threshold too: its default follows down.
+func TestProbationThresholdDefaultFollowsALowerThreshold(t *testing.T) {
+	c, err := loadConfig(getenv(with(map[string]string{"MEDIA_REVIEW_NPUB": operatorNpub, "MEDIA_NOSTR_NSEC": "nsec1x",
+		"MEDIA_NSFW_THRESHOLD": "0.3"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.abuse.ProbationThreshold != 0.3 {
+		t.Fatalf("probation threshold = %v, want 0.3", c.abuse.ProbationThreshold)
+	}
+}
+
+// The rules reach both places that apply them: without these assignments
+// every other test passes and the feature is off in production.
+func TestAbuseSettingsReachTheServerAndTheReviewer(t *testing.T) {
+	pk := strings.Repeat("ab", 32)
+	c, err := loadConfig(getenv(with(map[string]string{"MEDIA_REVIEW_NPUB": operatorNpub, "MEDIA_NOSTR_NSEC": "nsec1x",
+		"MEDIA_TRUSTED_PUBKEYS": pk, "MEDIA_STRIKES": "3"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.abuse.Strikes != 3 || c.abuse.ProbationUploads != 5 {
+		t.Fatalf("abuse: %+v", c.abuse)
+	}
+	if got := apiConfig(c); got.Abuse != c.abuse || !got.Trusted.Pubkeys[pk] {
+		t.Fatalf("api config: abuse %+v, trusted %v", got.Abuse, got.Trusted.Pubkeys)
+	}
+	if got := reviewConfig(c); got.Abuse != c.abuse || !got.Trusted[pk] || got.Operator != c.reviewer {
+		t.Fatalf("review config: %+v", got)
 	}
 }

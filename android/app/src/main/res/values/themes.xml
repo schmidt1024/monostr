@@ -21,4 +21,13 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_coin</item>
         <item name="postSplashScreenTheme">@style/Theme.Monostr</item>
     </style>
+    <!--
+      spec 2026-12-03 «Receiving»: ShareActivity has no UI of its own. Opaque with Monostr's start colour, the window MainActivity's
+      splash shows too: the user sees Monostr from the first frame while the share is read, not a sharing app that seems frozen.
+      It comes and goes without an animation.
+    -->
+    <style name="Theme.Monostr.Share" parent="Theme.Monostr">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

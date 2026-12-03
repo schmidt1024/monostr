@@ -646,6 +646,7 @@
     <string name="compose_error_uploads">Attendi il caricamento delle immagini o rimuovi quelle non riuscite</string>
     <string name="compose_attach">Aggiungi immagini</string>
     <string name="compose_attach_limit">Fino a 20 immagini per nota</string>
+    <string name="compose_share_unreadable">Non è stato possibile leggere un file condiviso</string>
     <string name="compose_attachment_remove">Rimuovi immagine</string>
     <string name="upload_retry">Riprova</string>
     <string name="compose_sensitive">Contenuto sensibile</string>
@@ -1026,4 +1027,9 @@
     <string name="logout_keep_failed_title">Impostazioni non conservate</string>
     <string name="logout_keep_failed_text">Il tuo signer non ha cifrato le impostazioni, quindi non è stato rimosso nulla. Uscire senza conservarle?</string>
     <string name="accounts_keep_failed">Impostazioni non conservate: il tuo signer non ha risposto. L\'account non è stato rimosso.</string>
+    <string name="compose_share_waiting">Non ancora caricato</string>
+    <string name="compose_share_upload">Carica</string>
+    <string name="compose_share_waiting_mark">Non caricato</string>
+    <string name="login_share_hint">Accedi per condividere</string>
+    <string name="share_too_large">Questo file è troppo grande per essere condiviso</string>
 </resources>

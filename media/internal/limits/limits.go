@@ -43,6 +43,23 @@ type Trusted struct {
 	QuotaBytes      int64
 }
 
+// Abuse are the rules against accounts that upload what the server refuses
+// (spec 2026-11-29 strikes and probation). The zero value switches all of it off.
+type Abuse struct {
+	// Strikes is how many strikes within StrikeWindow ban an account; 0 = never.
+	Strikes      int
+	StrikeWindow time.Duration
+	// An account is on probation until it has ProbationUploads stored uploads,
+	// its first upload is ProbationAge old and it has no strike in the window;
+	// ProbationUploads 0 = no probation.
+	ProbationUploads int
+	ProbationAge     time.Duration
+	// On probation a score from ProbationThreshold on goes to review (0 = the
+	// ordinary threshold) and ProbationPerDay uploads a day are taken (0 = the ordinary limit).
+	ProbationThreshold float64
+	ProbationPerDay    int
+}
+
 // For is l with the four video values of t when pubkey is whitelisted, else l
 // unchanged. Pictures, uploads per day, per address and per day in all stay as they are.
 func (l Limits) For(pubkey string, t Trusted) Limits {

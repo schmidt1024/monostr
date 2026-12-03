@@ -640,6 +640,7 @@
     <string name="compose_error_uploads">Resimlerin yüklenmesini bekle veya yüklenemeyenleri kaldır</string>
     <string name="compose_attach">Resim ekle</string>
     <string name="compose_attach_limit">Notta en fazla 20 resim</string>
+    <string name="compose_share_unreadable">Paylaşılan bir dosya okunamadı</string>
     <string name="compose_attachment_remove">Resmi kaldır</string>
     <string name="upload_retry">Tekrar dene</string>
     <string name="compose_sensitive">Hassas içerik</string>
@@ -1016,4 +1017,9 @@
     <string name="logout_keep_failed_title">Ayarlar saklanmadı</string>
     <string name="logout_keep_failed_text">İmzalayıcın ayarları şifrelemedi, bu yüzden hiçbir şey kaldırılmadı. Ayarları saklamadan çıkış yapılsın mı?</string>
     <string name="accounts_keep_failed">Ayarlar saklanmadı: imzalayıcın yanıt vermedi. Hesap kaldırılmadı.</string>
+    <string name="compose_share_waiting">Henüz yüklenmedi</string>
+    <string name="compose_share_upload">Yükle</string>
+    <string name="compose_share_waiting_mark">Yüklenmedi</string>
+    <string name="login_share_hint">Paylaşmak için giriş yap</string>
+    <string name="share_too_large">Bu dosya paylaşmak için çok büyük</string>
 </resources>

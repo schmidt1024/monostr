@@ -645,6 +645,7 @@
     <string name="compose_error_uploads">Wait until the pictures are uploaded, or remove the failed ones</string>
     <string name="compose_attach">Add pictures</string>
     <string name="compose_attach_limit">Up to 20 pictures per note</string>
+    <string name="compose_share_unreadable">A shared file could not be read</string>
     <string name="compose_attachment_remove">Remove picture</string>
     <string name="upload_retry">Try again</string>
     <string name="compose_sensitive">Sensitive content</string>
@@ -1023,4 +1024,9 @@
     <string name="logout_keep_failed_title">Settings not kept</string>
     <string name="logout_keep_failed_text">Your signer did not encrypt the settings, so nothing was removed. Log out without keeping them?</string>
     <string name="accounts_keep_failed">Settings not kept: your signer did not answer. The account was not removed.</string>
+    <string name="compose_share_waiting">Not uploaded yet</string>
+    <string name="compose_share_upload">Upload</string>
+    <string name="compose_share_waiting_mark">Not uploaded</string>
+    <string name="login_share_hint">Log in to share</string>
+    <string name="share_too_large">This file is too large to share</string>
 </resources>

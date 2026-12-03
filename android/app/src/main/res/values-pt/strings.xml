@@ -646,6 +646,7 @@
     <string name="compose_error_uploads">Aguarde o envio das imagens ou remova as que falharam</string>
     <string name="compose_attach">Adicionar imagens</string>
     <string name="compose_attach_limit">Até 20 imagens por nota</string>
+    <string name="compose_share_unreadable">Não foi possível ler um arquivo compartilhado</string>
     <string name="compose_attachment_remove">Remover imagem</string>
     <string name="upload_retry">Tentar novamente</string>
     <string name="compose_sensitive">Conteúdo sensível</string>
@@ -1026,4 +1027,9 @@
     <string name="logout_keep_failed_title">Definições não guardadas</string>
     <string name="logout_keep_failed_text">O teu signer não encriptou as definições, por isso nada foi removido. Terminar sessão sem as manter?</string>
     <string name="accounts_keep_failed">Definições não guardadas: o teu signer não respondeu. A conta não foi removida.</string>
+    <string name="compose_share_waiting">Ainda não enviado</string>
+    <string name="compose_share_upload">Enviar</string>
+    <string name="compose_share_waiting_mark">Não enviado</string>
+    <string name="login_share_hint">Entre para compartilhar</string>
+    <string name="share_too_large">Este arquivo é grande demais para compartilhar</string>
 </resources>

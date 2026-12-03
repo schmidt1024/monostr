@@ -1,0 +1,5 @@
+- Compartilhar com o Monostr: imagens, vídeos, texto e links de outros apps abrem uma nova nota
+- Imagens e vídeos compartilhados ficam no seu telefone até você tocar em Enviar; um link compartilhado não tem prévia até você editar o texto
+- Depois de publicar ou fechar você volta ao app de onde compartilhou
+- Correção: o Tor podia falhar ao iniciar em telefones com marcação de memória (MTE)
+- Correções

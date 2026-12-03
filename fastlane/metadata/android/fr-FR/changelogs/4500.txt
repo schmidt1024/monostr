@@ -1,0 +1,5 @@
+- Partager vers Monostr : images, vidéos, texte et liens d'autres applis ouvrent une nouvelle note
+- Les images et vidéos partagées restent sur votre téléphone jusqu'à ce que vous touchiez Envoyer ; un lien partagé n'a pas d'aperçu tant que vous ne modifiez pas le texte
+- Après la publication ou la fermeture, vous revenez à l'appli d'où vous avez partagé
+- Correction : Tor pouvait planter au démarrage sur les téléphones avec marquage mémoire (MTE)
+- Corrections
