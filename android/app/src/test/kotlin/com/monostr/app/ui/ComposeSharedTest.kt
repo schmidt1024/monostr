@@ -128,7 +128,7 @@ class ComposeSharedTest {
         val polls = object : PollRepository {
             override suspend fun votes(poll: Note): List<PollVote> = emptyList()
             override suspend fun vote(poll: Note, optionIds: List<String>) = error("not used")
-            override suspend fun create(text: String, choices: List<String>, endsAt: Long, noPreview: Boolean): PublishResult = error("not used")
+            override suspend fun create(text: String, choices: List<String>, endsAt: Long, multiple: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult = error("not used")
         }
         val r2 = ArrayList<String>()
         val p = controller(released = r2, polls = polls)

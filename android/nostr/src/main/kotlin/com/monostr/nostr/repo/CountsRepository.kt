@@ -55,7 +55,7 @@ interface CountsRepository {
      * so every version and every client's reaction counts once.
      */
     fun requestArticle(noteId: String, coordinate: String, priority: Boolean = false)
-    /** Optimistic change after an own like (kind 7) or repost (kind 6); the next request recounts. */
+    /** Optimistic change after an own like (kind 7) or repost (kind 6 or 16); the next request recounts. */
     fun bump(noteId: String, kind: Int, delta: Long)
 }
 
@@ -436,8 +436,11 @@ class NostrCountsRepository(
     }
 
     private companion object {
-        /** Likes, reposts, replies (kind 1 and NIP-22 comments, backlog 31): the order of [NoteCounts], one COUNT each. */
-        val KINDS = listOf(listOf<UShort>(7u), listOf<UShort>(6u), listOf<UShort>(1u, Kinds.COMMENT.toUShort()))
+        /**
+         * Likes, reposts (kind 6, and kind 16 for a poll or a picture or video post, backlog 135), replies (kind 1 and NIP-22
+         * comments, backlog 31): the order of [NoteCounts], one COUNT each.
+         */
+        val KINDS = listOf(listOf<UShort>(7u), listOf<UShort>(6u, 16u), listOf<UShort>(1u, Kinds.COMMENT.toUShort()))
         const val MAX_FAILURES = 2
         /** The first rest of a silent relay; doubled per further silent round. */
         const val REST_SECONDS = 60L

@@ -1,5 +1,7 @@
 package com.monostr.app.ui
 
+import com.monostr.app.R
+import com.monostr.app.ui.common.uiText
 import com.monostr.app.ui.compose.ComposeController
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.Poll
@@ -26,7 +28,7 @@ class ComposePollReplyTest {
     )
     private val comment = Note(
         id = "c".repeat(64), author = "d".repeat(64), content = "hm", createdAt = 2000, kind = 1111, rootId = null, replyToId = poll.id,
-        repostOf = null, mentionedPubkeys = emptyList(), pollRootId = poll.id,
+        repostOf = null, mentionedPubkeys = emptyList(), commentRootId = poll.id,
     )
     private val note = Note(id = "e".repeat(64), author = "d".repeat(64), content = "hi", createdAt = 2000, kind = 1, rootId = null, replyToId = null, repostOf = null, mentionedPubkeys = emptyList())
 
@@ -72,13 +74,14 @@ class ComposePollReplyTest {
     }
 
     @Test
-    fun `a reply to a comment whose poll does not load stays an ordinary reply`() = runTest {
+    fun `an answer to a comment whose poll does not load is not sent, never as a kind 1 reply`() = runTest {
+        // backlog 135 (task 3 fix round 2): a kind 1 answering a kind 1111 is never right; the text stays a draft
         val publish = FakePublish()
         val c = controller(comment, publish = publish)
         c.start(); advanceUntilIdle()
         c.send("thanks"); advanceUntilIdle()
-        assertEquals(1, publish.calls.size)
-        assert(publish.calls.single().startsWith("reply")) { publish.calls.toString() }
+        assertTrue(publish.calls.isEmpty(), publish.calls.toString())
+        assertEquals(uiText(R.string.compose_error_reply_target), c.state.value.error)
     }
 
     @Test

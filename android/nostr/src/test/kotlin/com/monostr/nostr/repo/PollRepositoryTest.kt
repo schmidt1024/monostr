@@ -92,12 +92,24 @@ class PollRepositoryTest {
     }
 
     @Test
-    fun `create wants two to four non blank choices`() = runTest {
+    fun `create says whether voters may pick several choices`() = runTest {
+        val e = engine()
+        val repo = NostrPollRepository(e, powBits = { 0 })
+        val one = repo.create("Q", listOf("a", "b"), 1_900_000_000L)
+        assertTrue(tags(e, one.eventId).any { it == listOf("polltype", "singlechoice") })
+        val many = repo.create("Q", List(12) { "c$it" }, 1_900_000_000L, multiple = true)
+        assertTrue(tags(e, many.eventId).any { it == listOf("polltype", "multiplechoice") })
+        assertEquals(12, tags(e, many.eventId).count { it[0] == "option" })
+        e.close()
+    }
+
+    @Test
+    fun `create wants two to twelve non blank choices`() = runTest {
         val e = engine()
         val repo = NostrPollRepository(e, powBits = { 0 })
         assertThrows(IllegalArgumentException::class.java) { kotlinx.coroutines.runBlocking { repo.create("Q", listOf("a"), 1L) } }
         assertThrows(IllegalArgumentException::class.java) { kotlinx.coroutines.runBlocking { repo.create("Q", listOf("a", " "), 1L) } }
-        assertThrows(IllegalArgumentException::class.java) { kotlinx.coroutines.runBlocking { repo.create("Q", listOf("a", "b", "c", "d", "e"), 1L) } }
+        assertThrows(IllegalArgumentException::class.java) { kotlinx.coroutines.runBlocking { repo.create("Q", List(13) { "c$it" }, 1L) } }
         e.close()
     }
 

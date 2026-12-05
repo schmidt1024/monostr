@@ -1240,14 +1240,43 @@ class NostrEngine private constructor(
      */
     private fun dropFarFuture(event: Event, json: JsonEvent, nowSeconds: Long): Boolean {
         if (!EventJson.isFarFuture(json.createdAt, nowSeconds)) return false
-        scope.launch(ffiDispatcher) { runCatching { client.database().delete(Filter().id(event.id())) } }
+        forgetLater(event)
         return true
     }
+
+    /** Removes [event] from the database in the background (best-effort, errors swallowed): the caller does not wait. */
+    fun forgetLater(event: Event) {
+        scope.launch(ffiDispatcher) { runCatching { client.database().delete(Filter().id(event.id())) } }
+    }
+
+    /**
+     * Backlog 136 (final review I1): ids of events found expired (NIP-40) while this engine runs. The delete removes the only
+     * local evidence, so the lookups by id (bare reposts, reply chains, the locator, the composer's root check) ask here and
+     * treat such an id as gone, not as missing. Ids only, memory only, one set per engine (a new session starts empty);
+     * cleared once it holds [EXPIRED_CAP] ids, after which one refetch per id is accepted.
+     */
+    private val expiredIds: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Marks [id] (lower-case hex) expired and deletes it from the database in the background: [event] when the caller holds it, else by id. */
+    fun forgetExpired(id: String, event: Event? = null) {
+        if (expiredIds.size >= EXPIRED_CAP) expiredIds.clear()
+        expiredIds += id
+        if (event != null) forgetLater(event)
+        else scope.launch(ffiDispatcher) { runCatching { client.database().delete(Filter().id(rust.nostr.sdk.EventId.parse(id))) } }
+    }
+
+    /** Whether [id] (lower-case hex) was found expired in this engine's life: one hash lookup. */
+    fun knownExpired(id: String): Boolean = id in expiredIds
 
     suspend fun eventById(idHex: String): Event? = ffi { client.database().eventById(rust.nostr.sdk.EventId.parse(idHex)) }
 
     suspend fun save(event: Event) {
         ffi { client.database().saveEvent(event) }
+    }
+
+    /** Removes one event from the local database (nothing happens when it is not there). */
+    suspend fun deleteLocal(idHex: String) {
+        ffi { client.database().delete(Filter().id(rust.nostr.sdk.EventId.parse(idHex))) }
     }
 
     /**
@@ -2082,6 +2111,9 @@ class NostrEngine private constructor(
     }
 
     companion object {
+        /** Backlog 136: the most expired ids an engine remembers before it starts over (as the repost asks of the feed). */
+        private const val EXPIRED_CAP = 5_000
+
         /**
          * Tests only (backlog 118, a squatter on the SOCKS port heard a dial in full runs): while set, every engine notes where
          * it was created until it is closed, so a failure can name the engines alive at that moment. Off in the app: nothing is kept.

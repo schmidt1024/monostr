@@ -11,6 +11,7 @@ import com.monostr.app.R
 import com.monostr.app.data.PendingTip
 import com.monostr.app.ui.tips.TipDecorations
 import com.monostr.nostr.model.NoteCounts
+import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.Profile
 import com.monostr.nostr.repo.TipSummary
 import com.monostr.tips.TipReceipt
@@ -49,6 +50,7 @@ import com.monostr.nostr.repo.MuteRepository
 class FeedControllerTest {
     private val alice = "a".repeat(64)
     private val bob = "b".repeat(64)
+    private val writer = "c".repeat(64)
     @TempDir lateinit var snapshotDir: File
     private val profiles = FakeProfiles(mapOf(alice to Profile(alice, "alice", "Alice", "https://x/a.png", null, null)))
 
@@ -422,6 +424,35 @@ class FeedControllerTest {
     }
 
     @Test
+    fun `final review I3, the snapshot leaves out a note that has expired since, also a repost of one`() = runTest {
+        val snap = FeedSnapshot(File(snapshotDir, "feed.json"), UnconfinedTestDispatcher(testScheduler))
+        val kept = note('8', alice, 600).copy(expiresAt = 5_001)
+        val expired = note('9', alice, 500).copy(expiresAt = 5_000)
+        val repost = repostOf(note('7', alice, 400).copy(expiresAt = 4_000), bob, 450)
+        snap.write(listOf(kept, expired, repost).map { FeedSnapshot.Item(it, Profile.empty(it.author), Profile.empty(alice)) })
+        // neither the database nor the relays have answered yet: only the snapshot shows
+        val feed = FakeFeed().apply { current = listOf(note('1', alice, 1000)); liveGate = CompletableDeferred(); refreshGate = CompletableDeferred() }
+        val c = FeedController(feed, profiles, FakePublish(), decorations(), BookmarkActions(FakeBookmarks(), eager()), FakeCounts(), eager(), snapshot = snap, now = { 5_000 })
+        c.start(); advanceUntilIdle()
+        assertEquals(listOf(kept.id), c.state.value.notes.map { it.note.id })
+    }
+
+    @Test
+    fun `final review I3, an older page's note that has expired since leaves with the next update`() = runTest {
+        var t = 5_000L
+        val n1 = note('1', alice, 1000)
+        val older = note('3', alice, 500).copy(expiresAt = 6_000)
+        val feed = FakeFeed().apply { current = listOf(n1); this.older = listOf(older) }
+        val c = FeedController(feed, profiles, FakePublish(), decorations(), BookmarkActions(FakeBookmarks(), eager()), FakeCounts(), eager(), now = { t })
+        c.start(); advanceUntilIdle()
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf(n1.id, older.id), c.state.value.notes.map { it.note.id })
+        t = 6_000
+        feed.liveUpdates.emit(listOf(n1)); advanceUntilIdle()
+        assertEquals(listOf(n1.id), c.state.value.notes.map { it.note.id })
+    }
+
+    @Test
     fun `a snapshot read after an empty first page is not shown`() = runTest {
         // the file read is slower than the live list, which is empty (nothing followed, or all muted)
         val snap = FeedSnapshot(File(snapshotDir, "feed.json"), StandardTestDispatcher(testScheduler))
@@ -762,6 +793,67 @@ class FeedControllerTest {
         assertEquals(0, feed.loadMoreCalls)
     }
 
+    /** A list tab of [bob]'s notes whose filter mutes [words] for strangers; the user follows [follows]. */
+    private fun TestScope.wordFeed(feed: FakeFeed, words: MutableStateFlow<List<String>>, follows: MutableStateFlow<Set<String>?>): FeedController {
+        val deletions = NoteDeletions()
+        val mute = com.monostr.app.ui.common.WordMute(words, follows, own = "e".repeat(64))
+        return FeedController(
+            feed, profiles, FakePublish(), decorations(), BookmarkActions(FakeBookmarks(), eager()), FakeCounts(), eager(),
+            deletions = deletions, visibility = NoteVisibility(deletions, MutableStateFlow(emptySet()), words = mute),
+            source = FeedSource.Authors(listOf(bob)),
+        )
+    }
+
+    @Test
+    fun `a list tab brings word-hidden notes back when the word is removed or the stranger is followed`() = runTest {
+        val words = MutableStateFlow(listOf("casino"))
+        val follows = MutableStateFlow<Set<String>?>(emptySet())
+        val spam = note('1', bob, 1000, content = "casino night")
+        val feed = FakeFeed().apply { current = listOf(spam, note('2', bob, 900)) }
+        val c = wordFeed(feed, words, follows)
+        c.start(); advanceUntilIdle()
+        assertEquals(listOf(note('2', bob).id), c.state.value.notes.map { it.note.id })
+        words.value = emptyList(); advanceUntilIdle()
+        assertEquals(listOf(spam.id, note('2', bob).id), c.state.value.notes.map { it.note.id }, "a removed word frees the note without a swipe")
+        words.value = listOf("casino"); advanceUntilIdle()
+        assertEquals(listOf(note('2', bob).id), c.state.value.notes.map { it.note.id })
+        // a list tab gets no own-follow signal: the follow set itself brings the note back
+        follows.value = setOf(bob); advanceUntilIdle()
+        assertEquals(listOf(spam.id, note('2', bob).id), c.state.value.notes.map { it.note.id }, "a follow frees the note")
+    }
+
+    @Test
+    fun `adding a word asks the relays nothing new`() = runTest {
+        val words = MutableStateFlow(emptyList<String>())
+        val follows = MutableStateFlow<Set<String>?>(emptySet())
+        val feed = FakeFeed().apply { current = listOf(note('1', bob, 1000, content = "casino night")) }
+        val c = wordFeed(feed, words, follows)
+        c.start(); advanceUntilIdle()
+        val refreshes = feed.refreshCalls
+        words.value = listOf("casino"); advanceUntilIdle()
+        assertTrue(c.state.value.notes.isEmpty())
+        assertEquals(refreshes, feed.refreshCalls)
+    }
+
+    @Test
+    fun `a page that muted words empty loads older pages and pages past it`() = runTest {
+        val words = MutableStateFlow(listOf("casino"))
+        val follows = MutableStateFlow<Set<String>?>(emptySet())
+        val feed = FakeFeed().apply {
+            current = listOf(note('1', bob, 1000), note('5', bob, 900, content = "casino"))
+            older = listOf(note('2', bob, 500, content = "casino"), note('3', bob, 400, content = "casino"))
+        }
+        val c = wordFeed(feed, words, follows)
+        c.start(); advanceUntilIdle()
+        assertEquals(listOf(1000L), c.state.value.notes.map { it.note.createdAt })
+        assertEquals(3, feed.loadMoreCalls, "a page of hits only fills up like one the proof of work filter empties")
+        // the cursor moves past the hidden page: the next page starts below its oldest note, not below the last shown one
+        feed.older = listOf(note('4', bob, 300))
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(400L, feed.loadMoreBefore[3])
+        assertEquals(listOf(1000L, 300L), c.state.value.notes.map { it.note.createdAt })
+    }
+
     @Test
     fun `a lower minimum restarts the list, so hidden notes come back`() = runTest {
         val feed = FakeFeed().apply { current = listOf(note('1', alice, 1000)) }
@@ -770,5 +862,22 @@ class FeedControllerTest {
         assertEquals(emptyList<Long>(), c.state.value.notes.map { it.note.createdAt })
         pow.value = com.monostr.app.ui.common.PowFilter.OFF; advanceUntilIdle()
         assertEquals(listOf(1000L), c.state.value.notes.map { it.note.createdAt })
+    }
+
+    @Test
+    fun `a repost of a picture post is sent and marked, a second tap withdraws its kind 16`() = runTest {
+        val pic = Note("7".repeat(64), writer, "view", 1000, 20, null, null, null, emptyList())
+        val feed = FakeFeed().apply { current = listOf(pic) }
+        val publish = FakePublish()
+        val profiles = FakeProfiles()
+        val decorations = TipDecorations(FakeTips(), FakePendingTips(), profiles, FakePublish(), eager()) { 5_000 }
+        val c = FeedController(feed, profiles, publish, decorations, BookmarkActions(FakeBookmarks(), eager()), FakeCounts(), eager())
+        c.start(); advanceUntilIdle()
+        c.repost(pic); advanceUntilIdle()
+        assertEquals(listOf("repost:7777"), publish.calls)
+        assertTrue(c.state.value.notes.single().reposted)
+        c.repost(pic); advanceUntilIdle()
+        assertEquals(listOf(16), publish.withdrawKinds)
+        assertTrue(!c.state.value.notes.single().reposted)
     }
 }

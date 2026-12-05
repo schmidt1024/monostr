@@ -15,6 +15,8 @@ class OwnPicturesTest {
     private val server = "https://media.monostr.com"
     private val a = "a".repeat(64)
     private val b = "b".repeat(64)
+    /** The own picture post's author. */
+    private val reposter = "b".repeat(64)
     private fun url(hash: String, host: String = server) = "$host/$hash.jpg"
     private fun withPictures(id: Char, vararg urls: String): Note =
         note(id, content = "text\n" + urls.joinToString("\n")).copy(media = urls.map { NoteMedia(it, NoteMedia.Kind.IMAGE) })
@@ -118,5 +120,17 @@ class OwnPicturesTest {
         assertFalse(Rig(profile = { null }).pictures.published("c".repeat(64)), "no stored kind 0: no profile pictures")
         assertTrue(Rig(notes = { throw IllegalStateException("db") }).pictures.published("c".repeat(64)))
         assertTrue(Rig(stored = { throw IllegalStateException("db") }).pictures.published("c".repeat(64)))
+    }
+
+    @Test
+    fun `an own picture post whose address is only in its imeta tag keeps the picture on the server`() = runTest {
+        val hash = "d".repeat(64)
+        val url = "https://media.monostr.com/$hash.jpg"
+        val picturePost = Note("4".repeat(64), reposter, "a view", 1000, 20, null, null, null, emptyList(), media = listOf(NoteMedia(url, NoteMedia.Kind.IMAGE)))
+        val deleted = ArrayList<String>()
+        val pictures = OwnPictures(MutableStateFlow("https://media.monostr.com"), { listOf(picturePost) }, { emptyMap() }, delete = { _, h -> deleted += h })
+        assertTrue(pictures.published(hash))
+        pictures.remove(listOf(url), exceptNoteId = "5".repeat(64))
+        assertEquals(emptyList<String>(), deleted)
     }
 }

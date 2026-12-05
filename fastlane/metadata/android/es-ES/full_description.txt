@@ -5,13 +5,14 @@ Monostr es un cliente Nostr para Android con propinas en Monero.
 • Me gusta, republicar, citar, responder; menciones, hashtags y enlaces que se pueden tocar
 • Galerías de hasta 20 imágenes para deslizar, vídeos de hasta 2 minutos con su duración visible, subidas propias (Blossom), contenido sensible difuminado
 • Lee artículos largos (NIP-23) directamente en la app, con me gusta, republicaciones, respuestas, marcadores y propinas; los enlaces a artículos, directos y otros eventos se muestran como tarjetas
-• Encuestas (NIP-88): vota y mira los resultados, o crea las tuyas con 2 a 4 opciones durante hasta 7 días
+• Encuestas (NIP-88): vota y mira los resultados, o crea las tuyas con 2 a 12 opciones y una o varias respuestas durante hasta 7 días
 • Mensajes privados (NIP-17), marcadores y silenciados privados (NIP-51)
 • Búsqueda de personas y notas (NIP-50), notificaciones de me gusta, republicaciones, respuestas y propinas
 • Tu lista de relays (NIP-65); los relays de escritura de un autor se añaden mientras su perfil está abierto
 • Inicio de sesión con Amber (NIP-55), con una clave o con una copia de seguridad de la clave protegida con contraseña (ncryptsec, NIP-49); también puedes guardar tu clave con una contraseña; tema claro y oscuro, 8 idiomas
 • Varias cuentas en un teléfono: cambia desde tu avatar; cada una conserva sus relays y ajustes y recibe circuitos de Tor nuevos
 • Comparte imágenes, vídeos, texto y enlaces de otras apps en una nota nueva; nada se sube hasta que tocas Subir
+• Publicaciones de imágenes y vídeos (NIP-68, NIP-71) en el feed; notas que desaparecen después de una hora, un día, una semana o un mes (NIP-40)
 
 <b>Propinas en Monero</b>
 • Da propina a una nota o a un perfil desde tu propia app de cartera (Unstoppable, monfluo, Cake …) mediante un enlace monero:
@@ -25,6 +26,7 @@ Monostr es un cliente Nostr para Android con propinas en Monero.
 • Relays onion en tu propia lista de relays con Tor activado
 • Los enlaces web preguntan antes de abrirse; con Tor puedes copiarlos para pegarlos en Tor Browser
 • Tor oculta tu dirección IP, no tu cuenta, tu monedero ni tu navegador
+• Las palabras silenciadas ocultan notas de cuentas que no sigues; puedes denunciarnos una nota o una cuenta en privado
 
 <b>Abierto</b>
 Monostr es software libre (AGPL-3.0-or-later). Las notas, me gusta y republicaciones llevan «via Monostr» (desactivado por defecto, se puede activar).

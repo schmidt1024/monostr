@@ -605,6 +605,23 @@
     <string name="article_deleted">Статья удалена</string>
     <string name="article_open_browser">Открыть в браузере</string>
     <string name="conversation_show_muted">Показать</string>
+    <string name="muted_word_placeholder">Заметка скрыта из-за заглушённого слова</string>
+    <plurals name="muted_words_placeholder_n">
+        <item quantity="one">%d заметка скрыта из-за заглушённых слов</item>
+        <item quantity="few">%d заметки скрыты из-за заглушённых слов</item>
+        <item quantity="many">%d заметок скрыто из-за заглушённых слов</item>
+        <item quantity="other">%d заметки скрыто из-за заглушённых слов</item>
+    </plurals>
+    <string name="muted_word_line">Заглушённое слово: %1$s</string>
+    <string name="mute_settings_words">Заглушённые слова</string>
+    <string name="muted_words_explain">Заметки с этими словами скрываются, если они от людей, на которых вы не подписаны. Личные сообщения не фильтруются.</string>
+    <string name="muted_words_field">Слово или фраза</string>
+    <string name="muted_words_add">Добавить</string>
+    <string name="muted_words_empty">Нет заглушённых слов.</string>
+    <string name="muted_words_duplicate">Уже в списке.</string>
+    <string name="muted_words_full">Список заполнен (100 слов).</string>
+    <string name="muted_words_too_long">Слишком длинно в нижнем регистре (не более 50 символов).</string>
+    <string name="muted_words_remove">Удалить %1$s</string>
     <string name="action_quote">Цитировать</string>
     <string name="compose_quote_hint">Цитата</string>
     <string name="profile_edit">Редактировать профиль</string>
@@ -677,7 +694,7 @@
     <string name="settings_media_server_hint">Прикреплённые изображения загружаются на этот сервер Blossom. Они общедоступны.</string>
     <string name="settings_media_server_invalid">Нужен адрес https:// без пути</string>
     <string name="settings_media_server_reset">По умолчанию</string>
-    <string name="about_media">Загруженные вами изображения по умолчанию хранятся на %1$s и доступны всем, у кого есть ссылка. Вместо этого можно использовать свой сервер Blossom: Настройки › Контент и медиа › Медиасервер. Чтобы пожаловаться на изображение на %1$s, отправьте ссылку на него аккаунту проекта Monostr в Nostr.</string>
+    <string name="about_media">Загруженные вами изображения по умолчанию хранятся на %1$s и доступны всем, у кого есть ссылка. Вместо этого можно использовать свой сервер Blossom: Настройки › Контент и медиа › Медиасервер. Чтобы пожаловаться на изображение на %1$s, отправьте ссылку на него аккаунту проекта Monostr в Nostr. Чтобы пожаловаться на заметку или аккаунт, откройте их меню.</string>
     <string name="note_menu">Ещё</string>
     <string name="note_menu_copy_link">Копировать ссылку</string>
     <string name="note_menu_copy_text">Копировать текст</string>
@@ -1022,6 +1039,18 @@
     <string name="poll_vote_failed">Голос не отправлен. Проверьте подключение.</string>
     <string name="poll_your_vote">Ваш голос</string>
     <string name="compose_poll">Опрос</string>
+    <string name="note_expired">Истекла</string>
+    <string name="note_expires_minutes">Исчезнет через %1$d мин</string>
+    <string name="note_expires_hours">Исчезнет через %1$d ч</string>
+    <string name="note_expires_days">Исчезнет через %1$d д</string>
+    <string name="compose_expire">Исчезнет через</string>
+    <string name="compose_expire_off">Выкл.</string>
+    <string name="compose_expire_hour">1 час</string>
+    <string name="compose_expire_day">1 день</string>
+    <string name="compose_expire_week">1 неделя</string>
+    <string name="compose_expire_month">1 месяц</string>
+    <string name="compose_expire_hint">Релеи и другие приложения получат просьбу удалить заметку. Копии могут остаться.</string>
+    <string name="compose_expire_set">Исчезнет через: %1$s</string>
     <string name="poll_choice">Вариант %d</string>
     <string name="poll_choice_optional">Вариант %d (необязательно)</string>
     <string name="poll_add_choice">Добавить вариант</string>
@@ -1062,4 +1091,23 @@
     <string name="compose_share_waiting_mark">Не загружено</string>
     <string name="login_share_hint">Войдите, чтобы поделиться</string>
     <string name="share_too_large">Этот файл слишком большой, чтобы им поделиться</string>
+    <!-- backlog 132: report by DM -->
+    <string name="report_action">Пожаловаться</string>
+    <string name="report_title_note">Пожаловаться на заметку</string>
+    <string name="report_title_account">Пожаловаться на аккаунт</string>
+    <string name="report_explain">Жалобу увидит только команда Monostr. Мы можем удалить заметки и изображения с нашего релея и медиасервера, но не из всего Nostr.</string>
+    <string name="report_reason_spam">Спам</string>
+    <string name="report_reason_illegal">Незаконный контент</string>
+    <string name="report_reason_harassment">Травля</string>
+    <string name="report_reason_other">Другое</string>
+    <string name="report_comment">Комментарий (необязательно)</string>
+    <string name="report_also_mute">Заодно заглушить этот аккаунт</string>
+    <string name="report_send">Отправить</string>
+    <string name="report_retry">Повторить</string>
+    <string name="report_sent">Жалоба отправлена</string>
+    <string name="report_sent_muted">Жалоба отправлена, аккаунт заглушён</string>
+    <string name="report_failed">Жалоба не отправлена</string>
+    <string name="report_already">Вы уже пожаловались</string>
+    <string name="report_mute">Заглушить этот аккаунт</string>
+    <string name="report_muted">Аккаунт заглушён</string>
 </resources>

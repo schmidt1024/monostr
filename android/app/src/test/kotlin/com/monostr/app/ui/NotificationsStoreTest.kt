@@ -1,5 +1,6 @@
 package com.monostr.app.ui
 
+import com.monostr.app.ui.common.WordMute
 import com.monostr.app.ui.notifications.NotificationRow
 import com.monostr.app.ui.notifications.NotificationTarget
 import com.monostr.app.ui.notifications.NotificationsStore
@@ -114,6 +115,20 @@ class NotificationsStoreTest {
         advanceUntilIdle()
         assertEquals(1, s.unread.value)
         assertEquals(20_000L, s.state.value.rows.first().row.createdAt)
+    }
+
+    @Test
+    fun `final review I3, a parent note held by the store that has expired since is shown as withdrawn`() = runTest {
+        val n = FakeNotifications(listOf(item('3', NotificationKind.REACTION, alice, 200, text = "+"))).apply {
+            about = mapOf(mine to AboutNote.Found(note("soon gone").copy(expiresAt = 10_100)))
+        }
+        val muted = MutableStateFlow<Set<String>>(emptySet())
+        val s = store(n, muted = muted)
+        s.start(); advanceUntilIdle()
+        assertEquals("soon gone", (s.state.value.rows.single().about as AboutNote.Found).note.content)
+        clock = 10_100
+        muted.value = setOf("7".repeat(64)); advanceUntilIdle() // any change renders the rows again
+        assertEquals(AboutNote.Withdrawn, s.state.value.rows.single().about)
     }
 
     @Test
@@ -254,6 +269,97 @@ class NotificationsStoreTest {
         assertEquals(1, s.state.value.items.size)
         assertTrue(s.state.value.complete)
         assertEquals(listOf<Long?>(null), n.refreshCalls, "nothing stored: everything is asked for")
+    }
+
+    private fun TestScope.wordStore(n: FakeNotifications, words: MutableStateFlow<List<String>>, follows: Set<String> = emptySet()) =
+        NotificationsStore(n, profiles, FakeTipSettings(), eager(), words = WordMute(words, MutableStateFlow(follows), me), now = { clock })
+
+    @Test
+    fun `a mention by a stranger with a muted word makes no row and is not counted`() = runTest {
+        val items = listOf(
+            item('1', NotificationKind.MENTION, alice, 200, text = "buy casino now"),
+            item('2', NotificationKind.MENTION, bob, 100, text = "hello"),
+        )
+        val s = wordStore(FakeNotifications(items), MutableStateFlow(listOf("casino")))
+        s.start(); advanceUntilIdle()
+        assertEquals(listOf("2"), s.state.value.items.map { it.id.take(1) })
+        assertEquals(1, s.state.value.rows.size)
+        assertEquals(1, s.unread.value)
+    }
+
+    @Test
+    fun `a reply or a quote by a stranger with a muted word makes no row either`() = runTest {
+        val items = listOf(
+            item('1', NotificationKind.REPLY, alice, 300, text = "casino bonus inside"),
+            item('2', NotificationKind.QUOTE, bob, 200, text = "look: CASINO!"),
+            item('3', NotificationKind.REPLY, bob, 100, text = "nice one"),
+        )
+        val s = wordStore(FakeNotifications(items), MutableStateFlow(listOf("casino")))
+        s.start(); advanceUntilIdle()
+        assertEquals(listOf("3"), s.state.value.items.map { it.id.take(1) })
+        assertEquals(1, s.unread.value)
+    }
+
+    @Test
+    fun `the same mention by a followed account stays`() = runTest {
+        val items = listOf(item('1', NotificationKind.MENTION, alice, 200, text = "buy casino now"))
+        val s = wordStore(FakeNotifications(items), MutableStateFlow(listOf("casino")), follows = setOf(alice))
+        s.start(); advanceUntilIdle()
+        assertEquals(1, s.state.value.rows.size)
+        assertEquals(1, s.unread.value)
+    }
+
+    @Test
+    fun `a tip with a muted word in its message stays`() = runTest {
+        val items = listOf(item('1', NotificationKind.TIP, alice, 200, amount = 5_000_000_000, text = "casino"))
+        val s = wordStore(FakeNotifications(items), MutableStateFlow(listOf("casino")))
+        s.start(); advanceUntilIdle()
+        assertEquals(1, s.state.value.rows.size)
+        assertEquals(1, s.unread.value)
+    }
+
+    @Test
+    fun `a like or repost by a stranger stays`() = runTest {
+        val items = listOf(
+            item('1', NotificationKind.REACTION, alice, 200, text = "+"),
+            item('2', NotificationKind.REPOST, bob, 100),
+        )
+        val n = FakeNotifications(items).apply { about = mapOf(mine to AboutNote.Found(note("my note"))) }
+        val s = NotificationsStore(n, profiles, FakeTipSettings(), eager(), words = WordMute(MutableStateFlow(listOf("casino", "+")), MutableStateFlow(emptySet()), me), me = me, now = { clock })
+        s.start(); advanceUntilIdle()
+        assertEquals(2, s.state.value.items.size)
+    }
+
+    @Test
+    fun `a second render does not match the texts again`() = runTest {
+        val items = listOf(
+            item('1', NotificationKind.MENTION, alice, 200, text = "buy casino now"),
+            item('2', NotificationKind.MENTION, bob, 100, text = "hello"),
+        )
+        val words = WordMute(MutableStateFlow(listOf("casino")), MutableStateFlow(emptySet()), me)
+        val muted = MutableStateFlow<Set<String>>(emptySet())
+        val s = NotificationsStore(FakeNotifications(items), profiles, FakeTipSettings(), eager(), muted = muted, words = words, now = { clock })
+        s.start(); advanceUntilIdle()
+        assertEquals(1, s.state.value.rows.size)
+        // a profile batch, a mute: every input change renders the list again; each text is matched once per word list
+        muted.value = setOf("f".repeat(64)); advanceUntilIdle()
+        assertEquals(1, s.state.value.rows.size)
+        assertEquals(2, words.textMatches)
+    }
+
+    @Test
+    fun `removing the word brings the row back without a reload`() = runTest {
+        val items = listOf(item('1', NotificationKind.MENTION, alice, 200, text = "buy casino now"))
+        val words = MutableStateFlow(listOf("casino"))
+        val n = FakeNotifications(items)
+        val s = wordStore(n, words)
+        s.start(); advanceUntilIdle()
+        assertEquals(0, s.state.value.rows.size)
+        val reads = n.listCalls
+        words.value = emptyList(); advanceUntilIdle()
+        assertEquals(1, s.state.value.rows.size)
+        assertEquals(1, s.unread.value)
+        assertEquals(reads, n.listCalls)
     }
 
     @Test

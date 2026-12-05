@@ -1,8 +1,11 @@
 package com.monostr.app.ui.thread
 
+import com.monostr.app.ui.feed.actionTarget
+import com.monostr.nostr.model.PostKinds
 import com.monostr.app.net.SendGate
 import com.monostr.app.ui.common.MonostrSnackbarHost
 import com.monostr.app.ui.common.mapKeep
+import com.monostr.app.ui.common.mapValuesKeep
 
 import com.monostr.nostr.repo.OwnReactions
 import com.monostr.nostr.repo.MemoryOwnReactions
@@ -58,6 +61,8 @@ import com.monostr.app.ui.common.NoteActions
 import com.monostr.app.ui.common.NoteCard
 import com.monostr.app.ui.common.ShowRepliesRow
 import com.monostr.app.ui.common.MutedRow
+import com.monostr.app.ui.common.WordHiddenRow
+import com.monostr.app.ui.common.WordHit
 import com.monostr.app.ui.common.PendingRow
 import com.monostr.app.ui.common.UnavailableRow
 import com.monostr.app.ui.common.NoteDeletions
@@ -109,6 +114,8 @@ data class ThreadUiState(val items: List<NoteUi> = emptyList(), val focusedId: S
     val muted: Map<String, NoteUi> = emptyMap(),
     /** Spec 2026-10-29 article reader: ancestor rows (by row id) that are the article a comment sits under; they show as a card. */
     val articles: Map<String, AddressRef> = emptyMap(),
+    /** Backlog 130: notes of [rows] a muted word hides, with the word; they keep a placeholder row, «Show» shows them. */
+    val wordHidden: Map<String, WordHit> = emptyMap(),
 )
 
 /** One row of the thread page (spec 2026-10-16 §4.2), top to bottom. [id] keys the LazyColumn. */
@@ -130,26 +137,57 @@ sealed interface ThreadRow {
 
     /** "Show replies": opens [open], the strand's head; id = "more-$open". */
     data class More(override val id: String, val open: String) : ThreadRow
+
+    /** Backlog 130: neighbouring notes a muted word hides, as one placeholder row; id = "words-" + the first of [ids]. */
+    data class WordHidden(override val id: String, val ids: List<String>) : ThreadRow
 }
 
 /**
  * The rows the screen shows, given the ids of the notes in items (spec 2026-10-16 §4.2): a hidden ancestor stays as
  * unavailable; a hidden child leaves; a hidden reply stays as unavailable only when it has a shown child, else it
  * leaves together with its child row and its "Show replies".
+ * Backlog 130: a reply or child in [wordHidden] and not in [shown] keeps its place as a placeholder instead; its
+ * "Show replies" stays while the strand's child still leaves a row (shown or a placeholder itself), as below a muted
+ * head; such placeholders that end up next to each other become one [ThreadRow.WordHidden].
+ * Ancestors are never grouped. Shared by the thread screen and the replies under an article.
  */
-internal fun visibleRows(rows: List<ThreadRow>, shown: Set<String>): List<ThreadRow> {
+internal fun visibleRows(rows: List<ThreadRow>, shown: Set<String>, wordHidden: Set<String> = emptySet()): List<ThreadRow> {
+    fun replaced(row: ThreadRow) = (row is ThreadRow.Reply || row is ThreadRow.Child) && row.id in wordHidden && row.id !in shown
     val dropped = HashSet<String>()
+    val replacedIds = HashSet<String>()
+    // replaced heads whose strand goes on below them: their "Show replies" stays
+    val strandsLeft = HashSet<String>()
     rows.forEachIndexed { i, row ->
+        if (replaced(row)) {
+            replacedIds += row.id
+            val child = rows.getOrNull(i + 1) as? ThreadRow.Child
+            if (row is ThreadRow.Reply && child != null && (child.id in shown || replaced(child))) strandsLeft += row.id
+            return@forEachIndexed
+        }
         when (row) {
             is ThreadRow.Child -> if (row.id !in shown) dropped += row.id
             is ThreadRow.Reply -> if (row.id !in shown) {
                 val child = rows.getOrNull(i + 1) as? ThreadRow.Child
-                if (!row.keepWhenHidden || child == null || child.id !in shown) dropped += row.id
+                // a child behind a word placeholder still leaves a trace, so the strand keeps its head too
+                if (!row.keepWhenHidden || child == null || (child.id !in shown && !replaced(child))) dropped += row.id
             }
             else -> Unit
         }
     }
-    return rows.filterNot { it.id in dropped || (it is ThreadRow.More && it.open in dropped) }
+    val out = ArrayList<ThreadRow>(rows.size)
+    var group: MutableList<String>? = null
+    fun flush() { group?.let { out += ThreadRow.WordHidden("words-${it.first()}", it) }; group = null }
+    for (row in rows) {
+        if (row.id in dropped || (row is ThreadRow.More && (row.open in dropped || (row.open in replacedIds && row.open !in strandsLeft)))) continue
+        if (row.id in replacedIds) {
+            (group ?: ArrayList<String>().also { group = it }).add(row.id)
+        } else {
+            flush()
+            out += row
+        }
+    }
+    flush()
+    return out
 }
 
 class ThreadController(
@@ -195,15 +233,16 @@ class ThreadController(
         scope.launch {
             profiles.updates.collect { byKey ->
                 all = all.map { it.withProfiles(byKey) }
-                _state.update { s -> s.copy(items = s.items.map { it.withProfiles(byKey) }) }
+                _state.update { s -> s.mapShown { it.withProfiles(byKey) } }
             }
         }
-        mentions.follow(_state.map { s -> s.items.map { it.note } })
+        // the placeholders' notes too: «Show» opens them with their mention names already known
+        mentions.follow(_state.map { s -> s.items.map { it.note } + s.muted.values.map { it.note } + s.wordHidden.values.map { it.note.note } })
         bookmarks.ensureLoaded()
-        scope.launch { bookmarks.changes.collect { _state.update { s -> s.copy(items = s.items.mapKeep(bookmarks::flags)) } } }
-        scope.launch { actions.changes.collect { _state.update { s -> s.copy(items = s.items.mapKeep(actions::flags)) } } }
+        scope.launch { bookmarks.changes.collect { _state.update { s -> s.mapShown(bookmarks::flags) } } }
+        scope.launch { actions.changes.collect { _state.update { s -> s.mapShown(actions::flags) } } }
         // a request started on another screen greys the entry here too, and frees it again when it failed
-        scope.launch { deletions.pending.collect { _state.update { s -> s.copy(items = s.items.mapKeep(actions::flags)) } } }
+        scope.launch { deletions.pending.collect { _state.update { s -> s.mapShown(actions::flags) } } }
         scope.launch {
             deletions.deleted.collect { gone ->
                 // spec 4.2: the focused note is gone, so the screen closes; another one just leaves the list below
@@ -213,10 +252,10 @@ class ThreadController(
         // a deleted note or a muted account leaves the list; replies to it and the focused note stay (spec 4.2, 9.3)
         scope.launch { visibility.changes.collect { refilter() } }
         decorations.start()
-        scope.launch { decorations.changes.collect { _state.update { s -> s.copy(items = s.items.mapKeep(decorations::decorate)) } } }
+        scope.launch { decorations.changes.collect { _state.update { s -> s.mapShown(decorations::decorate) } } }
         scope.launch {
             counts.counts.collect {
-                _state.update { s -> s.copy(items = s.items.mapKeep(::withCounts)) }
+                _state.update { s -> s.mapShown(::withCounts) }
                 markFocusedCounts()
             }
         }
@@ -234,7 +273,9 @@ class ThreadController(
                     // spec perf2 A6: the focused note's counts take the priority lane at once, not at the first visible()
                     if (!focusedAsked) {
                         focusedAsked = true
-                        counts.request(listOf((view.focused.repostOf ?: view.focused).id), priority = true)
+                        // backlog 135: a kind 16 without its original is not counted, nothing can like or repost it
+                        val focused = view.focused.repostOf ?: view.focused
+                        if (focused.kind != PostKinds.GENERIC_REPOST) counts.request(listOf(focused.id), priority = true)
                     }
                     // spec 2026-10-16 §4: the ancestor chain, the focused note, then each direct reply with at most one child
                     val strands = Strands.build(view.focused, view.replies)
@@ -256,10 +297,13 @@ class ThreadController(
                     all = withFocused.map { n -> NoteUi(n, byKey.getValue(n.author), byKey.getValue(n.author)) }
                     // the proof of work filter takes replies only: what stands above the focused note is its context
                     powKeep = shownAncestors.mapTo(HashSet()) { it.id }
-                    val items = visibility.visible(all.map(::fresh), keep = view.focused.id, powKeep = powKeep)
-                    val muted = visibility.mutedOnly(all.map(::fresh), keep = view.focused.id).associateBy { it.note.id }
+                    // one pass for the flags; the three filters below share it
+                    val current = all.map(::fresh)
+                    val items = visibility.visible(current, keep = view.focused.id, powKeep = powKeep)
+                    val muted = visibility.mutedOnly(current, keep = view.focused.id).associateBy { it.note.id }
+                    val wordHidden = visibility.wordHidden(current, keep = view.focused.id, powKeep = powKeep)
                     val articles = ancestors.filterIsInstance<Slot.Article>().associate { it.id to it.ref }
-                    _state.update { it.copy(items = items, rows = rows, focusedId = view.focused.id, loading = false, muted = muted, articles = articles) }
+                    _state.update { it.copy(items = items, rows = rows, focusedId = view.focused.id, loading = false, muted = muted, articles = articles, wordHidden = wordHidden) }
                     if (!contentMarked && items.isNotEmpty()) { contentMarked = true; PerfTrace.mark("thread first content") }
                     if (view.ancestors.isNotEmpty()) markOnce("thread ancestors shown")
                     if (view.repliesFetched) markOnce("thread relay replies shown")
@@ -280,7 +324,7 @@ class ThreadController(
     fun react(note: Note, emoji: String) = actions.react(note, emoji, ::onActionResult)
     fun delete(note: Note) = actions.delete(note)
     fun repost(note: Note) = actions.repost(note, ::onActionResult)
-    fun bookmark(note: Note) = bookmarks.toggle(note) { m -> _state.update { s -> s.copy(items = s.items.mapKeep(bookmarks::flags), message = m?.asMessage() ?: s.message) } }
+    fun bookmark(note: Note) = bookmarks.toggle(note) { m -> _state.update { s -> s.mapShown(bookmarks::flags).copy(message = m?.asMessage() ?: s.message) } }
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     /** Spec 9.4: mutes the note's author at once; the publish runs behind it, a failure brings the account back with the usual message. */
@@ -318,22 +362,40 @@ class ThreadController(
     /** Applies [visibility] to [all] again; shown items keep their current flags and counts. */
     private fun refilter() = _state.update { s ->
         val shown = s.items.associateBy { it.note.id }
-        val current = all.map { shown[it.note.id] ?: s.muted[it.note.id] ?: fresh(it) }
-        s.copy(items = visibility.visible(current, keep = s.focusedId ?: noteId, powKeep = powKeep), muted = visibility.mutedOnly(current, keep = s.focusedId ?: noteId).associateBy { it.note.id })
+        val current = all.map { shown[it.note.id] ?: s.muted[it.note.id] ?: s.wordHidden[it.note.id]?.note ?: fresh(it) }
+        val keep = s.focusedId ?: noteId
+        s.copy(
+            items = visibility.visible(current, keep = keep, powKeep = powKeep),
+            muted = visibility.mutedOnly(current, keep = keep).associateBy { it.note.id },
+            wordHidden = visibility.wordHidden(current, keep = keep, powKeep = powKeep),
+        )
+    }
+
+    /**
+     * Applies [f] to every note the screen can show: the items and the notes behind the placeholders, which «Show»
+     * opens; a shown placeholder note must take a like, a count or a late profile like any other card.
+     */
+    private fun ThreadUiState.mapShown(f: (NoteUi) -> NoteUi): ThreadUiState {
+        val i = items.mapKeep(f)
+        val m = muted.mapValuesKeep(f)
+        val w = wordHidden.mapValuesKeep { h -> f(h.note).let { if (it === h.note) h else h.copy(note = it) } }
+        return if (i === items && m === muted && w === wordHidden) this else copy(items = i, muted = m, wordHidden = w)
     }
 
     /** [ui] with the current bookmark, action, tip and count state. */
     private fun fresh(ui: NoteUi): NoteUi = withCounts(actions.flags(bookmarks.flags(decorations.decorate(ui))))
 
-    /** Visible note ids from the list; counts are requested for their targets (spec 4.2). */
+    /** Visible note ids from the list; counts are requested for their targets (spec 4.2), also of notes opened with «Show». */
     fun visible(noteIds: List<String>) {
+        val s = _state.value
         val wanted = noteIds.toSet()
-        val targets = _state.value.items.filter { it.note.id in wanted }.map { it.target.id }
+        val placeholders = noteIds.mapNotNull { s.muted[it] ?: s.wordHidden[it]?.note }
+        val targets = (s.items.filter { it.note.id in wanted } + placeholders).mapNotNull { it.actionTarget?.id }.distinct()
         if (targets.isNotEmpty()) { counts.request(targets); actions.check(targets) }
     }
 
     private fun onActionResult(message: UiText) {
-        _state.update { s -> s.copy(items = s.items.mapKeep(actions::flags), message = message.asMessage()) }
+        _state.update { s -> s.mapShown(actions::flags).copy(message = message.asMessage()) }
     }
 
     /** [ui] with its current count, so a list rebuild never drops a count the collector already had (spec 4.2). */
@@ -384,8 +446,15 @@ fun ThreadScreen(
                 val listState = rememberLazyListState()
                 // backlog 28: muted notes the user tapped open, for this screen only (the account stays muted)
                 var shownMuted by rememberSaveable { mutableStateOf(emptySet<String>()) }
-                val byId = state.items.associateBy { it.note.id } + state.muted.filterKeys { it in shownMuted }
-                val rows = remember(state.rows, byId.keys) { visibleRows(state.rows, byId.keys) }
+                // backlog 130: «Show» on a word placeholder adds its notes here too, for this visit; they do not collapse again
+                // built once per change, not on every frame
+                val byId = remember(state.items, state.muted, state.wordHidden, shownMuted) {
+                    val base = state.items.associateBy { it.note.id } + state.muted.filterKeys { it in shownMuted }
+                    if (state.wordHidden.isEmpty()) base else base + state.wordHidden.filterKeys { it in shownMuted }.mapValues { it.value.note }
+                }
+                val rows = remember(state.rows, byId.keys, state.wordHidden.keys) { visibleRows(state.rows, byId.keys, state.wordHidden.keys) }
+                // a placeholder that starts with a strand's child hangs on its head by the thread line, without a divider between
+                val childIds = remember(state.rows) { state.rows.mapNotNullTo(HashSet()) { (it as? ThreadRow.Child)?.id } }
                 // spec 11.5 §4: the thread opens with the focused note in view, like X's detail view — once;
                 // coming back from a profile or a rotation keeps the position the user scrolled to.
                 // The ancestors arrive after the first view (spec 2026-10-16 §4): wait for them unless the user scrolls first
@@ -409,6 +478,10 @@ fun ThreadScreen(
                         val next = rows.getOrNull(i + 1)
                         when (row) {
                             is ThreadRow.More -> ShowRepliesRow(onClick = { onOpenThread(row.open) })
+                            is ThreadRow.WordHidden -> WordHiddenRow(
+                                row.ids.size, onShow = { shownMuted = shownMuted + row.ids },
+                                lineAbove = row.ids.first() in childIds, lineBelow = next is ThreadRow.Child,
+                            )
                             else -> {
                                 val lineAbove = when (row) {
                                     is ThreadRow.Ancestor -> row.lineAbove
@@ -416,20 +489,21 @@ fun ThreadScreen(
                                     else -> row is ThreadRow.Child
                                 }
                                 // the chain runs on into the focused note; a strand's head joins its child only when that child is shown
-                                val lineBelow = row is ThreadRow.Ancestor || (row is ThreadRow.Reply && row.lineBelow && next is ThreadRow.Child)
+                                val lineBelow = row is ThreadRow.Ancestor || (row is ThreadRow.Reply && row.lineBelow && (next is ThreadRow.Child || (next is ThreadRow.WordHidden && next.ids.first() in childIds)))
                                 val n = byId[row.id]
                                 if (n == null) {
                                     val article = state.articles[row.id]
                                     if (article != null) ChainCardRow(lineBelow) { AddressCard(article, names, onOpenProfile = onOpenProfile, modifier = Modifier.testTag("thread-article-root")) }
                                     else if (row is ThreadRow.Ancestor && row.pending) PendingRow(lineAbove, lineBelow)
                                     else if (row.id in state.muted) MutedRow(lineAbove, lineBelow, onShow = { shownMuted = shownMuted + row.id })
+                                    else if (row.id in state.wordHidden) WordHiddenRow(1, onShow = { shownMuted = shownMuted + row.id }, lineAbove = lineAbove, lineBelow = lineBelow)
                                     else UnavailableRow(lineAbove, lineBelow)
                                 } else NoteCard(
                                     note = n,
                                     replyContext = row is ThreadRow.Reply && row.orphan,
                                     onOpen = { if (n.note.id != state.focusedId) onOpenThread(n.note.id) },
                                     onOpenProfile = onOpenProfile,
-                                    onReply = { onReply(n.note.id) },
+                                    onReply = { onReply(n.target.id) },
                                     onLike = { vm.controller.like(n.target) },
                                     onReact = { e -> vm.controller.react(n.target, e) },
                                     onRepost = { vm.controller.repost(n.target) },
@@ -447,14 +521,17 @@ fun ThreadScreen(
                                     detail = n.note.id == state.focusedId,
                                     lineAbove = lineAbove,
                                     lineBelow = lineBelow,
+                                    mutedWord = state.wordHidden[row.id]?.word,
                                 )
                             }
                         }
                         // one divider below the focused note and after each strand, none inside a strand or the ancestor chain
-                        if (row is ThreadRow.Focused || next is ThreadRow.Reply || next == null) HorizontalDivider()
+                        val strandStarts = next is ThreadRow.Reply || (next is ThreadRow.WordHidden && next.ids.first() !in childIds)
+                        if (row is ThreadRow.Focused || strandStarts || next == null) HorizontalDivider()
                     }
                 }
-                VisibleNotes(listState, vm.controller::visible)
+                // only cards: a closed placeholder needs no counts
+                VisibleNotes(listState) { ids -> vm.controller.visible(ids.filter { it in byId }) }
             }
         }
     }

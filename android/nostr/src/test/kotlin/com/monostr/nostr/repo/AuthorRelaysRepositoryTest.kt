@@ -116,6 +116,20 @@ class AuthorRelaysRepositoryTest {
         }
     }
 
+    @Test
+    fun `fetchNotes asks for picture and video posts and generic reposts too`() = runTest {
+        // backlog 135: the profile's Posts tab shows kinds 20, 21 and 22, its Reposts tab kind 16
+        val post = EventBuilder(rust.nostr.sdk.Kind(20u), "view").signWithKeys(alice)
+        SilentWsRelay(serve = listOf(post.asJson())).use { relay ->
+            val e = engine(emptyList())
+            val repo = NostrAuthorRelaysRepository(e, indexers = emptyList(), now = { 1000 }, notesFetchTimeout = java.time.Duration.ofSeconds(1))
+            assertEquals(setOf(post.id().toHex()), repo.fetchNotes(listOf(relay.url), alice.publicKey().toHex()))
+            val kinds = Regex("\"kinds\":\\[([^\\]]*)]").find(relay.requests.single())!!.groupValues[1].split(",").map { it.trim().toInt() }.toSet()
+            assertEquals(setOf(1, 6, 16, 20, 21, 22, 1068), kinds)
+            e.close()
+        }
+    }
+
     private fun listFor(k: Keys, vararg tags: List<String>) = EventBuilder(rust.nostr.sdk.Kind(10002u), "").tags(tags.map { Tag.parse(it) }).signWithKeys(k)
     private val any: (String) -> Boolean = { true }
     private fun authorsReqs(r: SilentWsRelay) = r.requests.filter { "\"authors\"" in it }

@@ -5,13 +5,14 @@ Monostr è un client Nostr per Android con mance in Monero.
 • Mi piace, ripubblica, cita, rispondi; menzioni, hashtag e link toccabili
 • Gallerie fino a 20 immagini da scorrere, video fino a 2 minuti con la durata visibile, caricamenti propri (Blossom), contenuti sensibili sfocati
 • Leggi articoli lunghi (NIP-23) direttamente nell'app, con mi piace, ripubblicazioni, risposte, segnalibri e mance; i link ad articoli, dirette e altri eventi appaiono come schede
-• Sondaggi (NIP-88): vota e guarda i risultati, oppure creane di tuoi con 2–4 scelte per un massimo di 7 giorni
+• Sondaggi (NIP-88): vota e guarda i risultati, oppure creane di tuoi con 2–12 scelte e una o più risposte per un massimo di 7 giorni
 • Messaggi privati (NIP-17), segnalibri e account silenziati privati (NIP-51)
 • Ricerca di persone e note (NIP-50), notifiche per mi piace, ripubblicazioni, risposte e mance
 • La tua lista di relay (NIP-65); i relay di scrittura di un autore si aggiungono finché il suo profilo è aperto
 • Accesso con Amber (NIP-55), con una chiave o con un backup della chiave protetto da password (ncryptsec, NIP-49); puoi anche salvare la chiave con una password; tema chiaro e scuro, 8 lingue
 • Più account su un telefono: cambia dal tuo avatar; ognuno mantiene i propri relay e le proprie impostazioni e riceve nuovi circuiti Tor
 • Condividi immagini, video, testo e link da altre app in una nuova nota; nulla viene caricato finché non tocchi Carica
+• Post con immagini e video (NIP-68, NIP-71) nel feed; note che scompaiono dopo un'ora, un giorno, una settimana o un mese (NIP-40)
 
 <b>Mance in Monero</b>
 • Lascia una mancia a una nota o a un profilo dalla tua app wallet (Unstoppable, monfluo, Cake …) tramite un link monero:
@@ -25,6 +26,7 @@ Monostr è un client Nostr per Android con mance in Monero.
 • Relay onion nella tua lista di relay con Tor attivo
 • I link web chiedono prima di aprirsi; con Tor puoi copiarli per incollarli in Tor Browser
 • Tor nasconde il tuo indirizzo IP, non il tuo account, il tuo portafoglio o il tuo browser
+• Le parole silenziate nascondono le note degli account che non segui; puoi segnalarci una nota o un account in privato
 
 <b>Aperto</b>
 Monostr è software libero (AGPL-3.0-or-later). Note, mi piace e ripubblicazioni riportano «via Monostr» (disattivato di default, attivabile).

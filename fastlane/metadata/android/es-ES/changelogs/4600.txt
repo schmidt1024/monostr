@@ -1,0 +1,6 @@
+- Palabras silenciadas: las notas con una palabra silenciada se ocultan cuando vienen de cuentas que no sigues (Ajustes › Tor y privacidad › Palabras silenciadas)
+- Denunciar: envíanos una nota o una cuenta en privado desde su menú
+- Las publicaciones de imágenes y vídeos y los reposts de artículos y encuestas aparecen ahora en el feed
+- Las notas pueden desaparecer después de una hora, un día, una semana o un mes
+- Encuestas: hasta 12 opciones y varias respuestas al crear una
+- Correcciones

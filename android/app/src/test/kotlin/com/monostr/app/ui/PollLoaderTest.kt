@@ -54,7 +54,7 @@ class PollLoaderTest {
             gate?.await()
             return PublishResult("f".repeat(64), Kinds.POLL_RESPONSE, if (sent) listOf("wss://r.example") else emptyList(), emptyMap())
         }
-        override suspend fun create(text: String, choices: List<String>, endsAt: Long, noPreview: Boolean): PublishResult = error("unused")
+        override suspend fun create(text: String, choices: List<String>, endsAt: Long, multiple: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult = error("unused")
     }
 
     private class FakeSettings : PollSettings {

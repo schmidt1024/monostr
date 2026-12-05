@@ -143,10 +143,10 @@ class PollsInRepositoriesTest {
     fun `a comment under a poll names the poll as its root`() = runTest {
         val e = engine(); val repo = NostrPublishRepository(e); val poll = savedPoll(e)
         val top = NoteMapper.note(e.eventById(repo.comment("a", poll).eventId)!!)!!
-        assertEquals(poll.id, top.pollRootId)
-        assertEquals(null, poll.pollRootId)
+        assertEquals(poll.id, top.commentRootId)
+        assertEquals(null, poll.commentRootId)
         val plain = EventBuilder(Kind(1111u), "x").tags(listOf(Tag.parse(listOf("E", poll.id)), Tag.parse(listOf("K", "30023")))).signWithKeys(alice)
-        assertEquals(null, NoteMapper.note(plain)!!.pollRootId)
+        assertEquals(null, NoteMapper.note(plain)!!.commentRootId)
         e.close()
     }
 
@@ -189,12 +189,12 @@ class PollsInRepositoriesTest {
     }
 
     @Test
-    fun `pollTags names the relay hint on the e tag`() {
+    fun `eventRepostTags names the relay hint on the e tag of a poll`() {
         val ev = pollEvent()
         val n = NoteMapper.note(ev)!!
         assertEquals(
             listOf(listOf("e", n.id, "wss://r.example"), listOf("p", author), listOf("k", "1068")),
-            pollTags(n, "wss://r.example"),
+            eventRepostTags(n, "wss://r.example"),
         )
     }
 

@@ -579,6 +579,21 @@
     <string name="article_deleted">Artikel gelöscht</string>
     <string name="article_open_browser">Im Browser öffnen</string>
     <string name="conversation_show_muted">Anzeigen</string>
+    <string name="muted_word_placeholder">Note durch ein stummgeschaltetes Wort ausgeblendet</string>
+    <plurals name="muted_words_placeholder_n">
+        <item quantity="one">%d Note durch stummgeschaltete Wörter ausgeblendet</item>
+        <item quantity="other">%d Notes durch stummgeschaltete Wörter ausgeblendet</item>
+    </plurals>
+    <string name="muted_word_line">Stummgeschaltetes Wort: %1$s</string>
+    <string name="mute_settings_words">Stummgeschaltete Wörter</string>
+    <string name="muted_words_explain">Notes mit diesen Wörtern werden ausgeblendet, wenn sie von Leuten stammen, denen du nicht folgst. Direktnachrichten werden nicht gefiltert.</string>
+    <string name="muted_words_field">Wort oder Wendung</string>
+    <string name="muted_words_add">Hinzufügen</string>
+    <string name="muted_words_empty">Keine stummgeschalteten Wörter.</string>
+    <string name="muted_words_duplicate">Schon in der Liste.</string>
+    <string name="muted_words_full">Die Liste ist voll (100 Wörter).</string>
+    <string name="muted_words_too_long">In Kleinbuchstaben zu lang (höchstens 50 Zeichen).</string>
+    <string name="muted_words_remove">%1$s entfernen</string>
     <string name="action_quote">Zitieren</string>
     <string name="compose_quote_hint">Zitat</string>
     <string name="profile_edit">Profil bearbeiten</string>
@@ -651,7 +666,7 @@
     <string name="settings_media_server_hint">Bilder, die du anhängst, werden auf diesen Blossom-Server geladen. Sie sind öffentlich.</string>
     <string name="settings_media_server_invalid">Muss eine https://-Adresse ohne Pfad sein</string>
     <string name="settings_media_server_reset">Standard</string>
-    <string name="about_media">Bilder, die du hochlädst, liegen standardmässig auf %1$s und sind für jeden mit dem Link sichtbar. Du kannst stattdessen deinen eigenen Blossom-Server nutzen: Einstellungen › Inhalt &amp; Medien › Medien-Server. Um ein Bild auf %1$s zu melden, schick den Link an das Monostr-Projektkonto auf Nostr.</string>
+    <string name="about_media">Bilder, die du hochlädst, liegen standardmässig auf %1$s und sind für jeden mit dem Link sichtbar. Du kannst stattdessen deinen eigenen Blossom-Server nutzen: Einstellungen › Inhalt &amp; Medien › Medien-Server. Um ein Bild auf %1$s zu melden, schick den Link an das Monostr-Projektkonto auf Nostr. Um eine Note oder ein Konto zu melden, nutze dessen Menü.</string>
     <string name="note_menu">Mehr</string>
     <string name="note_menu_copy_link">Link kopieren</string>
     <string name="note_menu_copy_text">Text kopieren</string>
@@ -982,6 +997,18 @@
     <string name="poll_vote_failed">Stimme nicht gesendet. Prüfe deine Verbindung.</string>
     <string name="poll_your_vote">Deine Stimme</string>
     <string name="compose_poll">Umfrage</string>
+    <string name="note_expired">Abgelaufen</string>
+    <string name="note_expires_minutes">Verschwindet in %1$d min</string>
+    <string name="note_expires_hours">Verschwindet in %1$d h</string>
+    <string name="note_expires_days">Verschwindet in %1$d d</string>
+    <string name="compose_expire">Verschwindet nach</string>
+    <string name="compose_expire_off">Aus</string>
+    <string name="compose_expire_hour">1 Stunde</string>
+    <string name="compose_expire_day">1 Tag</string>
+    <string name="compose_expire_week">1 Woche</string>
+    <string name="compose_expire_month">1 Monat</string>
+    <string name="compose_expire_hint">Relays und andere Apps werden gebeten, die Note dann zu löschen. Kopien können bleiben.</string>
+    <string name="compose_expire_set">Verschwindet nach: %1$s</string>
     <string name="poll_choice">Auswahl %d</string>
     <string name="poll_choice_optional">Auswahl %d (optional)</string>
     <string name="poll_add_choice">Auswahl hinzufügen</string>
@@ -1022,4 +1049,23 @@
     <string name="compose_share_waiting_mark">Nicht hochgeladen</string>
     <string name="login_share_hint">Zum Teilen anmelden</string>
     <string name="share_too_large">Diese Datei ist zu gross zum Teilen</string>
+    <!-- backlog 132: report by DM -->
+    <string name="report_action">Melden</string>
+    <string name="report_title_note">Diese Note melden</string>
+    <string name="report_title_account">Dieses Konto melden</string>
+    <string name="report_explain">Geht privat an Monostr. Wir können Notes und Bilder von unserem Relay und Medien-Server entfernen, nicht aus Nostr als Ganzem.</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_illegal">Illegaler Inhalt</string>
+    <string name="report_reason_harassment">Belästigung</string>
+    <string name="report_reason_other">Etwas anderes</string>
+    <string name="report_comment">Hinweis hinzufügen (optional)</string>
+    <string name="report_also_mute">Dieses Konto auch stummschalten</string>
+    <string name="report_send">Senden</string>
+    <string name="report_retry">Erneut versuchen</string>
+    <string name="report_sent">Meldung gesendet</string>
+    <string name="report_sent_muted">Meldung gesendet und Konto stummgeschaltet</string>
+    <string name="report_failed">Meldung nicht gesendet</string>
+    <string name="report_already">Bereits gemeldet</string>
+    <string name="report_mute">Dieses Konto stummschalten</string>
+    <string name="report_muted">Konto stummgeschaltet</string>
 </resources>

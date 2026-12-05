@@ -136,6 +136,71 @@ class ArticleScreenTest {
     }
 
     /**
+     * A comment on a comment names the article only as its root: the thread route cannot answer it, but the reader knows
+     * its article, so every comment it lists offers Reply, the second level too.
+     */
+    @Test
+    fun secondLevelCommentInReaderOffersReply() {
+        runBlocking { runCatching { entry.session().logout() } }
+        reachFeed()
+        val ready = entry.session().requireReady()
+        val alice = Keys.generate()
+        val bob = Keys.generate()
+        val carol = Keys.generate()
+        val ts = System.currentTimeMillis()
+        val d = "nested-$ts"
+        val article = EventBuilder(Kind(30023u), "# Nested $ts\n\nBody.")
+            .tags(listOf(Tag.parse(listOf("d", d)), Tag.parse(listOf("title", "Nested article $ts"))))
+            .signWithKeys(bob)
+        val ref = AddressRef(30023, bob.publicKey().toHex(), d)
+        val bobHex = bob.publicKey().toHex()
+        val top = EventBuilder(Kind(1111u), "first level $ts").tags(listOf(
+            listOf("A", ref.coordinate), listOf("E", article.id().toHex()), listOf("K", "30023"), listOf("P", bobHex),
+            listOf("a", ref.coordinate), listOf("e", article.id().toHex()), listOf("k", "30023"), listOf("p", bobHex),
+        ).map { Tag.parse(it) }).signWithKeys(alice)
+        val nested = EventBuilder(Kind(1111u), "second level $ts").tags(listOf(
+            listOf("A", ref.coordinate), listOf("E", article.id().toHex()), listOf("K", "30023"), listOf("P", bobHex),
+            listOf("e", top.id().toHex()), listOf("k", "1111"), listOf("p", alice.publicKey().toHex()),
+        ).map { Tag.parse(it) }).signWithKeys(carol)
+        val note = EventBuilder.textNote("nested here $ts\n\nnostr:${ref.toBech32()}").signWithKeys(alice)
+        LoopbackRelay().use { relay ->
+            runBlocking {
+                entry.session().applyRelays(listOf(relay.url))
+                ready.engine.save(EventBuilder.contactList(listOf(Contact(alice.publicKey(), null, null))).signWithKeys(me))
+                ready.engine.save(article)
+                ready.engine.save(top)
+                ready.engine.save(nested)
+                ready.engine.save(note)
+            }
+            showInFeed("nested here $ts")
+            val card = "address-card-${d.take(8)}"
+            rule.onNodeWithTag("feed-list").performScrollToNode(hasTestTag(card))
+            rule.onNodeWithTag(card).performTouchInput { click(Offset(centerX, 4.dp.toPx())) }
+            rule.waitUntil(15_000) { nodes("article-screen").isNotEmpty() && nodes("article-title").isNotEmpty() }
+            val nestedRow = "note-row-${nested.id().toHex().take(8)}"
+            rule.waitUntil(15_000) {
+                runCatching { rule.onNodeWithTag("article-body").performScrollToNode(hasTestTag(nestedRow)) }.isSuccess
+            }
+            assertTrue("the first level offers Reply", nodes("note-reply-${top.id().toHex().take(8)}").isNotEmpty())
+            val reply = "note-reply-${nested.id().toHex().take(8)}"
+            assertTrue("the second level offers Reply", nodes(reply).isNotEmpty())
+            rule.onNodeWithTag(reply).performClick()
+            rule.waitUntil(15_000) { nodes("compose-text").isNotEmpty() }
+            rule.onNodeWithTag("compose-text").performTextInput("answer $ts")
+            rule.onNodeWithTag("compose-send").performClick()
+            // the article route's comment: the article is the root, the second level the parent
+            rule.waitUntil(15_000) { relay.events.any { it.contains("answer $ts") } }
+            val sent = JSONArray(relay.events.first { it.contains("answer $ts") }).getJSONObject(1)
+            assertEquals(1111, sent.getInt("kind"))
+            val tags = sent.getJSONArray("tags").let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { t -> (0 until t.length()).map(t::getString) } } }
+            assertTrue("$tags", tags.containsAll(listOf(
+                listOf("A", ref.coordinate), listOf("K", "30023"), listOf("P", bobHex),
+                listOf("e", nested.id().toHex()), listOf("k", "1111"), listOf("p", carol.publicKey().toHex()),
+            )))
+        }
+    }
+
+    /**
      * Backlog 51: the sun/moon icon in the reader's top bar switches the reader's theme (the icon and its description
      * flip), stores the choice once for all articles, and the app behind keeps its own theme.
      */

@@ -1,5 +1,6 @@
 package com.monostr.app.ui.common
 
+import com.monostr.nostr.model.PostKinds
 import com.monostr.app.net.SendGate
 import com.monostr.nostr.repo.LIKE
 import com.monostr.app.R
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.monostr.tips.Kinds
 
 /**
  * Like, repost and deletion for the note lists: like and repost mark the target optimistically,
@@ -60,11 +60,14 @@ class NoteActions(
         if (target.id in own.reposted.value) withdraw(target, repostKind(target), onResult)
         else act(target, repostKind(target), onResult) { publish.repost(target) }
 
-    /** A repost of an article or a poll is a generic repost (kind 16, NIP-18, as [PublishRepository.repost] sends it); of anything else kind 6. */
-    private fun repostKind(target: Note) = if (target.kind == 30023 || target.kind == Kinds.POLL) 16 else 6
+    /**
+     * NIP-18, as [PublishRepository.repost] sends it: kind 6 for a kind 1 only, a generic repost (kind 16) for anything else
+     * (an article, a poll, a picture or video post, a comment); the undo must withdraw that same kind.
+     */
+    private fun repostKind(target: Note) = if (target.kind == 1) 6 else 16
 
     /**
-     * NIP-09 for the user's own reaction ([kind] 7) or repost (6) of [target]: unmarked at once, a request names
+     * NIP-09 for the user's own reaction ([kind] 7) or repost (6 or 16) of [target]: unmarked at once, a request names
      * the events. Nothing stored to name: the mark just goes. A refusal or failure puts the mark back.
      */
     private fun withdraw(target: Note, kind: Int, onResult: (UiText) -> Unit) {
@@ -148,6 +151,8 @@ class NoteActions(
 
     // once only: a note the user liked or reposted already gets no second event
     private fun act(target: Note, kind: Int, onResult: (UiText) -> Unit, content: String = LIKE, block: suspend () -> PublishResult) {
+        // backlog 135: a kind 16 is only here without its original (an article repost): a like or repost would go to the reposter's event
+        if (target.kind == PostKinds.GENERIC_REPOST) return
         if (!sendGate.canSend.value) return onResult(uiText(R.string.send_blocked_tor))
         if (!own.add(kind, target.id, content)) return
         counts?.bump(target.id, kind, +1)

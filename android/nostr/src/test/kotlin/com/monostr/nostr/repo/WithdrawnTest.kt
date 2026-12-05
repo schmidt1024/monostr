@@ -90,6 +90,39 @@ class WithdrawnTest {
     }
 
     @Test
+    fun `a bare generic repost of a withdrawn note is dropped, also when opened, a repost of a kept note survives`() = runTest {
+        // backlog 135: a kind 16 names its original like a kind 6 and goes with it
+        val e = engine()
+        val withdrawn = EventBuilder.textNote("withdrawn").signWithKeys(alice)
+        val kept = EventBuilder.textNote("kept").signWithKeys(alice)
+        e.save(deletion(alice, withdrawn.id().toHex())); e.save(withdrawn); e.save(kept)
+        assertNotNull(e.eventById(withdrawn.id().toHex()))
+        fun bare(note: rust.nostr.sdk.Event) = EventBuilder(Kind(16u), "")
+            .tags(listOf(Tag.parse(listOf("e", note.id().toHex())), Tag.parse(listOf("k", "1")), Tag.parse(listOf("p", note.author().toHex()))))
+            .signWithKeys(bob)
+        val gone = bare(withdrawn); val stays = bare(kept)
+        e.save(gone); e.save(stays)
+        assertEquals(listOf(stays.id().toHex()), NoteLoader.notes(e, listOf(gone, stays)).map { it.id })
+        assertNull(NostrThreadRepository(e).note(gone.id().toHex()))
+        assertEquals("kept", NostrThreadRepository(e).note(stays.id().toHex())?.repostOf?.content)
+        e.close()
+    }
+
+    @Test
+    fun `a generic repost embedding a withdrawn note is dropped whatever its k tag says`() = runTest {
+        // security review: the `k` tag of a stranger must not decide whether a withdrawal is enforced
+        val e = engine()
+        val withdrawn = EventBuilder.textNote("withdrawn").signWithKeys(alice)
+        e.save(deletion(alice, withdrawn.id().toHex()))
+        for (k in listOf("30311", "1")) {
+            val repost = EventBuilder(Kind(16u), withdrawn.asJson())
+                .tags(listOf(Tag.parse(listOf("e", withdrawn.id().toHex())), Tag.parse(listOf("k", k)))).signWithKeys(bob)
+            assertTrue(NoteLoader.notes(e, listOf(repost)).isEmpty(), "k $k")
+        }
+        e.close()
+    }
+
+    @Test
     fun `only the author's request counts`() = runTest {
         val e = engine()
         e.save(EventBuilder.contactList(listOf(Contact(alice.publicKey(), null, null))).signWithKeys(me))

@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,17 @@ fun PendingRow(lineAbove: Boolean, lineBelow: Boolean, modifier: Modifier = Modi
 @Composable
 fun MutedRow(lineAbove: Boolean, lineBelow: Boolean, onShow: () -> Unit, modifier: Modifier = Modifier) =
     PlaceholderRow(stringResource(R.string.mute_quote_placeholder), "note-muted", lineAbove, lineBelow, modifier, action = stringResource(R.string.conversation_show_muted) to onShow)
+
+/**
+ * Backlog 130: [count] neighbouring notes a muted word hides, as one row; [onShow] shows them all here, the words stay
+ * muted. The lines join it to a chain (an ancestor, a strand's child) like [MutedRow].
+ */
+@Composable
+fun WordHiddenRow(count: Int, onShow: () -> Unit, modifier: Modifier = Modifier, lineAbove: Boolean = false, lineBelow: Boolean = false) =
+    PlaceholderRow(
+        if (count == 1) stringResource(R.string.muted_word_placeholder) else pluralStringResource(R.plurals.muted_words_placeholder_n, count, count),
+        "note-word-hidden", lineAbove, lineBelow, modifier, action = stringResource(R.string.conversation_show_muted) to onShow,
+    )
 
 /** Spec 2026-10-29 article reader: the article a comment sits under, as a card at the top of a chain; the thread line runs on below it. */
 @Composable

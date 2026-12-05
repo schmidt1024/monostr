@@ -97,6 +97,8 @@ fun NoteActionRow(
     countsMinWidth: Dp = 300.dp,
     /** Launch feedback: a long press on the heart picks an emoji reaction (NIP-25). */
     onReact: (String) -> Unit = {},
+    /** Whether Reply is offered; a screen that knows the root itself (the article reader) answers more than [Note.answerable] claims. */
+    canReply: Boolean = shown.answerable,
 ) {
     // reply and tip stay open: the composer keeps a draft, the tip sheet says why it cannot send
     val canSend = LocalCanSend.current
@@ -110,7 +112,9 @@ fun NoteActionRow(
         // in a list the first icon's glyph lines up with the text edge: the 48 dp target is shifted left by the glyph's inset
         // (the detail card spreads the icons, there the targets stay where they are)
         Row(Modifier.fillMaxWidth().then(if (spread) Modifier else Modifier.offset(x = -ICON_INSET)), horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(
+            // a comment the composer cannot answer yet (Note.answerable) has no reply icon: left out rather than greyed, the row
+            // starts left in a list and spreads in the detail card, both close up
+            if (canReply) ActionIcon(
                 icon = Icons.Outlined.ChatBubbleOutline, description = stringResource(R.string.note_reply), selected = false,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = onReply, tag = "note-reply-${shown.id.take(8)}", count = note.counts?.replies?.takeIf { showCounts },

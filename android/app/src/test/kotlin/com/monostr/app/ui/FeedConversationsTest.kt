@@ -3,6 +3,7 @@ package com.monostr.app.ui
 import com.monostr.app.ui.common.BookmarkActions
 import com.monostr.app.ui.common.NoteDeletions
 import com.monostr.app.ui.common.NoteVisibility
+import com.monostr.app.ui.common.WordMute
 import com.monostr.app.ui.feed.ChainUi
 import com.monostr.app.ui.feed.FeedController
 import com.monostr.app.ui.tips.TipDecorations
@@ -45,9 +46,10 @@ class FeedConversationsTest {
         tips: FakeTips = FakeTips(),
         counts: FakeCounts = FakeCounts(),
         lateRetryMs: Long? = null,
+        words: WordMute = WordMute.OFF,
     ) = FeedController(
         feed, profiles, FakePublish(), decorations(tips), BookmarkActions(FakeBookmarks(), eager()), counts, eager(),
-        conversations = conversations, visibility = NoteVisibility(NoteDeletions(), muted), lateRetryMs = lateRetryMs,
+        conversations = conversations, visibility = NoteVisibility(NoteDeletions(), muted, words = words), lateRetryMs = lateRetryMs,
     )
 
     @Test
@@ -159,6 +161,76 @@ class FeedConversationsTest {
         muted.value = emptySet(); advanceUntilIdle()
         assertEquals(root.id, c.state.value.ancestors[root.id]?.note?.id)
         assertNull(c.state.value.mutedAncestors[root.id])
+    }
+
+    @Test
+    fun `an ancestor a muted word hides is not in ancestors and is in wordAncestors`() = runTest {
+        val spam = note('r', author = "b".repeat(64), createdAt = 900, content = "free casino coins")
+        val withSpam = note('x', createdAt = 1000, replyTo = spam.id)
+        val feed = FakeFeed().apply { current = listOf(withSpam) }
+        val convs = FakeConversations(mapOf(withSpam.id to Chain(listOf(Slot.Shown(spam)), cut = false)))
+        val words = WordMute(MutableStateFlow(listOf("casino")), MutableStateFlow(emptySet()), alice)
+        val c = controller(feed, conversations = convs, words = words)
+        c.start(); advanceUntilIdle()
+        assertEquals(listOf(spam.id), c.state.value.chains[withSpam.id]!!.ancestors)
+        assertNull(c.state.value.ancestors[spam.id])
+        assertEquals("casino", c.state.value.wordAncestors[spam.id]?.word)
+        assertEquals(spam.id, c.state.value.wordAncestors[spam.id]?.note?.note?.id)
+        assertNull(c.state.value.mutedAncestors[spam.id])
+    }
+
+    @Test
+    fun `a word-hit ancestor above an own reply in a muted conversation stays a placeholder`() = runTest {
+        // own notes stay in the feed when their conversation is muted; their chain must still hide a stranger's hit
+        val spam = note('r', author = "b".repeat(64), createdAt = 900, content = "free casino coins")
+        val own = note('x', author = alice, createdAt = 1000, replyTo = spam.id)
+        val feed = FakeFeed().apply { current = listOf(own) }
+        val convs = FakeConversations(mapOf(own.id to Chain(listOf(Slot.Shown(spam)), cut = false)))
+        val words = WordMute(MutableStateFlow(listOf("casino")), MutableStateFlow(emptySet()), alice)
+        val visibility = NoteVisibility(NoteDeletions(), MutableStateFlow(emptySet()), mutedThreads = MutableStateFlow(setOf(spam.id)), ownPubkey = alice, words = words)
+        val c = FeedController(
+            feed, profiles, FakePublish(), decorations(FakeTips()), BookmarkActions(FakeBookmarks(), eager()), FakeCounts(), eager(),
+            conversations = convs, visibility = visibility,
+        )
+        c.start(); advanceUntilIdle()
+        assertEquals(listOf(own.id), c.state.value.notes.map { it.note.id })
+        assertNull(c.state.value.ancestors[spam.id])
+        assertEquals("casino", c.state.value.wordAncestors[spam.id]?.word)
+    }
+
+    @Test
+    fun `a word ancestor opened with Show has its mention names and receipts`() = runTest {
+        val carolKeys = rust.nostr.sdk.Keys.parse("0000000000000000000000000000000000000000000000000000000000000003")
+        val carol = carolKeys.publicKey().toHex()
+        val spam = note('r', author = "b".repeat(64), createdAt = 900, content = "casino with nostr:${carolKeys.publicKey().toBech32()}")
+        val withSpam = note('x', createdAt = 1000, replyTo = spam.id)
+        val feed = FakeFeed().apply { current = listOf(withSpam) }
+        val convs = FakeConversations(mapOf(withSpam.id to Chain(listOf(Slot.Shown(spam)), cut = false)))
+        val known = FakeProfiles(mapOf(alice to Profile(alice, "alice", "Alice", null, null, null), carol to Profile(carol, "carol", "Carol", null, null, null)))
+        val tips = FakeTips()
+        val c = FeedController(
+            feed, known, FakePublish(), decorations(tips), BookmarkActions(FakeBookmarks(), eager()), FakeCounts(), eager(), conversations = convs,
+            visibility = NoteVisibility(NoteDeletions(), MutableStateFlow(emptySet()), words = WordMute(MutableStateFlow(listOf("casino")), MutableStateFlow(emptySet()), alice)),
+        )
+        c.start(); advanceUntilIdle()
+        assertEquals("casino", c.state.value.wordAncestors[spam.id]?.word)
+        assertEquals("Carol", c.names.value[carol])
+        assertTrue(tips.observed.last().containsKey(spam.id), "its receipts are tracked")
+    }
+
+    @Test
+    fun `it comes back when the word is removed`() = runTest {
+        val spam = note('r', author = "b".repeat(64), createdAt = 900, content = "free casino coins")
+        val withSpam = note('x', createdAt = 1000, replyTo = spam.id)
+        val feed = FakeFeed().apply { current = listOf(withSpam) }
+        val convs = FakeConversations(mapOf(withSpam.id to Chain(listOf(Slot.Shown(spam)), cut = false)))
+        val list = MutableStateFlow(listOf("casino"))
+        val c = controller(feed, conversations = convs, words = WordMute(list, MutableStateFlow(emptySet()), alice))
+        c.start(); advanceUntilIdle()
+        assertNull(c.state.value.ancestors[spam.id])
+        list.value = emptyList(); advanceUntilIdle()
+        assertEquals(spam.id, c.state.value.ancestors[spam.id]?.note?.id)
+        assertTrue(c.state.value.wordAncestors.isEmpty())
     }
 
     @Test

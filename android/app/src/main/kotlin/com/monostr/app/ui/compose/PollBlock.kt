@@ -2,6 +2,7 @@ package com.monostr.app.ui.compose
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ fun PollBlock(
     onChoice: (Int, String) -> Unit,
     onAdd: () -> Unit,
     onLength: (Int, Int, Int) -> Unit,
+    onMultiple: (Boolean) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,6 +67,14 @@ fun PollBlock(
             LengthPicker(stringResource(R.string.poll_days), poll.days, 0..7, enabled, "compose-poll-days", Modifier.weight(1f)) { onLength(it, poll.hours, poll.minutes) }
             LengthPicker(stringResource(R.string.poll_hours), poll.hours, 0..23, enabled && !capped, "compose-poll-hours", Modifier.weight(1f)) { onLength(poll.days, it, poll.minutes) }
             LengthPicker(stringResource(R.string.poll_minutes), poll.minutes, 0..59, enabled && !capped, "compose-poll-minutes", Modifier.weight(1f)) { onLength(poll.days, poll.hours, it) }
+        }
+        // the whole row is the switch: one target, one announcement
+        Row(
+            Modifier.fillMaxWidth().toggleable(poll.multiple, enabled = enabled, role = Role.Switch, onValueChange = onMultiple).testTag("compose-poll-multiple"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.poll_multiple), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Switch(checked = poll.multiple, onCheckedChange = null, enabled = enabled)
         }
         TextButton(onClick = onRemove, enabled = enabled, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("compose-poll-remove")) {
             Text(stringResource(R.string.poll_remove), color = MaterialTheme.colorScheme.error)

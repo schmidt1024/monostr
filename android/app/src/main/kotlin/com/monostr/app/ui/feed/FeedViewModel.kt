@@ -1,5 +1,6 @@
 package com.monostr.app.ui.feed
 
+import com.monostr.nostr.model.PostKinds
 import com.monostr.app.net.SendGate
 import com.monostr.app.ui.common.mapKeep
 import com.monostr.app.ui.common.mapValuesKeep
@@ -35,6 +36,7 @@ import com.monostr.app.ui.common.MuteActions
 import com.monostr.app.ui.common.asMessage
 import com.monostr.app.ui.common.threadKey
 import com.monostr.app.ui.common.NoteVisibility
+import com.monostr.app.ui.common.WordHit
 import com.monostr.app.ui.common.UiText
 import com.monostr.app.ui.common.noteMenu
 import com.monostr.app.ui.common.uiText
@@ -120,6 +122,8 @@ data class FeedUiState(
     val pending: Set<String> = emptySet(),
     /** Ancestors only a mute hides: shown as "Note from a muted account", one tap shows the note there. */
     val mutedAncestors: Map<String, NoteUi> = emptyMap(),
+    /** Backlog 130: ancestors only a muted word hides, with the entry that hit: shown as "Note hidden by a muted word", one tap shows the note there. */
+    val wordAncestors: Map<String, WordHit> = emptyMap(),
     /** Spec 2026-10-29 article reader (final review M11): chain slots that are the article a comment sits under, by coordinate; shown as its card. */
     val articles: Map<String, com.monostr.nostr.model.AddressRef> = emptyMap(),
     /** Like X's "new posts": live notes above the newest shown, held back while the user reads; [FeedController.showNew] or a refresh shows them. */
@@ -181,6 +185,8 @@ class FeedController(
     private val lateRetryMs: Long? = null,
     /** Whether a read relay is connected now: "No new notes" only when the relays could have brought some (tests: always). */
     private val online: suspend () -> Boolean = { true },
+    /** Unix seconds: notes held here (the snapshot, older pages) that have expired by then are left out (backlog 136). */
+    private val now: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     val names: StateFlow<Map<String, String>> get() = mentions.names
     private val _state = MutableStateFlow(FeedUiState())
@@ -223,11 +229,12 @@ class FeedController(
         if (snapshot != null) scope.launch { showSnapshot(snapshot) }
         // spec 2026-10-23 §5.1: a changed relay set or a new search chance walks the open chains again
         scope.launch { conversations.retries.collect { retryUnavailable() } }
-        mentions.follow(_state.map { s -> s.notes.map { it.note } + s.ancestors.values.map { it.note } })
+        // word ancestors too: «Show» opens them with their mention names known
+        mentions.follow(_state.map { s -> s.notes.map { it.note } + s.ancestors.values.map { it.note } + s.wordAncestors.values.map { it.note.note } })
         bookmarks.ensureLoaded()
         scope.launch { bookmarks.changes.collect { _state.update { s -> s.mapAll(bookmarks::flags) } } }
         scope.launch { actions.changes.collect { _state.update { s -> s.mapAll(actions::flags) } } }
-        scope.launch { visibility.changes.collect { _state.update { s -> s.copy(notes = visibility.visible(s.notes), ancestors = visibleAncestors(), mutedAncestors = mutedAncestors()) } } }
+        scope.launch { visibility.changes.collect { _state.update { s -> s.withAncestors().copy(notes = visibility.visible(s.notes)) } } }
         // a request started on another screen greys the entry here too, and frees it again when it failed
         scope.launch { deletions.pending.collect { _state.update { s -> s.mapAll(actions::flags) } } }
         decorations.start()
@@ -243,7 +250,8 @@ class FeedController(
         // hidden (visibility); an unmute, also one reverted after a failed publish, restarts the list like a follow
         // change does, so the account's notes are asked for again. Restarting on every mute threw away the first
         // page on a cold start, when the mute list arrives from the relays seconds after the feed (2026-10-19).
-        scope.launch { merge(followChanges, unmutes(), threadUnmutes(), visibility.relaxed, reopened).collect { if (liveOn) { startLive(); refresh() } } }
+        // backlog 130: so does a removed word or a followed stranger, whose notes the list no longer holds
+        scope.launch { merge(followChanges, unmutes(), threadUnmutes(), visibility.relaxed, visibility.words.relaxed, reopened).collect { if (liveOn) { startLive(); refresh() } } }
         // a raised minimum may leave too little to read: older pages fill up
         scope.launch { visibility.pow.drop(1).collect { if (it.on) { fillLeft = FILL_PAGES; fillUp() } } }
         // a newly muted account would keep its places in the live window until a restart: the live list alone
@@ -384,8 +392,8 @@ class FeedController(
     }
 
     /**
-     * What the proof of work filter leaves of a page can be little or nothing, and an empty list never asks for more:
-     * while it hides notes and too few show, older pages follow on their own, [FILL_PAGES] from the start, per refresh and per scroll to the end.
+     * What the proof of work filter or muted words leave of a page can be little or nothing, and an empty list never asks for more:
+     * while they hide notes and too few show, older pages follow on their own, [FILL_PAGES] from the start, per refresh and per scroll to the end.
      */
     private var fillLeft = FILL_PAGES
     private val loadedIds = HashSet<String>()
@@ -393,14 +401,14 @@ class FeedController(
     private var lastPageEmpty = false
 
     private fun noteLoaded(notes: List<NoteUi>) {
-        if (!visibility.pow.value.on) return
+        if (!visibility.thinsPages) return
         notes.forEach { loadedIds += it.note.id }
         notes.minOfOrNull { it.note.createdAt }?.let { o -> oldestLoaded = minOf(oldestLoaded ?: o, o) }
     }
 
     private fun fillUp() {
         val shown = _state.value.notes.size
-        if (!visibility.pow.value.on || fillLeft <= 0 || lastPageEmpty || shown >= FILL_TARGET || loadedIds.size <= shown) return
+        if (!visibility.thinsPages || fillLeft <= 0 || lastPageEmpty || shown >= FILL_TARGET || loadedIds.size <= shown) return
         fillLeft--
         loadPage()
     }
@@ -409,7 +417,8 @@ class FeedController(
         val current = _state.value
         if (current.loadingMore) return
         val lastShown = current.notes.lastOrNull()?.note?.createdAt
-        val oldest = (if (visibility.pow.value.on) listOfNotNull(oldestLoaded, lastShown).minOrNull() else lastShown) ?: return
+        // a page the filter emptied would be asked for again and again from the last shown note
+        val oldest = (if (visibility.thinsPages) listOfNotNull(oldestLoaded, lastShown).minOrNull() else lastShown) ?: return
         _state.update { it.copy(loadingMore = true) }
         scope.launch {
             var filled = false
@@ -524,10 +533,8 @@ class FeedController(
         val shown = found.values.flatMap { c -> c.ancestors.filterIsInstance<Slot.Shown>().map { it.note } }.distinctBy { it.id }
         decorate(shown).forEach { allAncestors[it.note.id] = it }
         _state.update { s ->
-            s.copy(
+            s.withAncestors().copy(
                 chains = s.chains + found.mapValues { (_, c) -> ChainUi(c.ancestors.map { it.id }, c.cut) },
-                ancestors = visibleAncestors(),
-                mutedAncestors = mutedAncestors(),
                 pending = if (resolved.isEmpty() && pendings.isEmpty()) s.pending else s.pending - resolved + pendings.map { it.id },
                 articles = s.articles + found.values.flatMap { c -> c.ancestors.filterIsInstance<Slot.Article>() }.associate { it.id to it.ref },
             )
@@ -536,24 +543,38 @@ class FeedController(
         return pendings
     }
 
-    /** Keeps the receipt subscription on everything shown: the entries and their ancestors (track replaces the set). */
+    /** Keeps the receipt subscription on everything shown: the entries and their ancestors, also those behind a word placeholder (track replaces the set). */
     private fun trackShown() {
         val s = _state.value
-        decorations.track((s.notes.map { it.note } + s.ancestors.values.map { it.note }).distinctBy { it.id })
+        decorations.track((s.notes.map { it.note } + s.ancestors.values.map { it.note } + s.wordAncestors.values.map { it.note.note }).distinctBy { it.id })
     }
 
-    /** The stored ancestors with the current flags, counts and tips, minus what [visibility] hides. */
-    private fun visibleAncestors(): Map<String, NoteUi> =
-        visibility.visibleAnyPow(allAncestors.values.map(::flagged)).associateBy { it.note.id }
+    /**
+     * [this] with the stored ancestors split as the chain shows them, all with the current flags, counts and tips:
+     * what [visibility] leaves (no muted word either), what only a mute hides, what only a muted word hides (with the
+     * entry that hit). One flag pass and one word pass per call.
+     */
+    private fun FeedUiState.withAncestors(): FeedUiState {
+        val all = allAncestors.values.map(::flagged)
+        val worded = wordHit(all)
+        val shown = visibility.visibleAnyPow(all).let { v -> if (worded.isEmpty()) v else v.filter { it.note.id !in worded } }
+        return copy(ancestors = shown.associateBy { it.note.id }, mutedAncestors = visibility.mutedOnly(all).associateBy { it.note.id }, wordAncestors = worded)
+    }
+
+    // ancestors give a reply its context and skip the proof of work filter and the thread rule (visibleAnyPow): so does
+    // the word pass, else a hit above an own reply in a muted conversation would show as a full card
+    private fun wordHit(notes: List<NoteUi>): Map<String, WordHit> {
+        // no words: no set of ids built either
+        if (visibility.words.words.value.isEmpty()) return emptyMap()
+        return visibility.wordHidden(notes, powKeep = notes.mapTo(HashSet()) { it.note.id }, threadRule = false)
+    }
 
     /** Applies [f] to every shown note: the entries and the ancestors (flags, counts, tips). */
-    /** The stored ancestors a mute hides, with the current flags. */
-    private fun mutedAncestors(): Map<String, NoteUi> =
-        visibility.mutedOnly(allAncestors.values.map(::flagged)).associateBy { it.note.id }
-
     private fun FeedUiState.mapAll(f: (NoteUi) -> NoteUi): FeedUiState {
         val n = notes.mapKeep(f); val a = ancestors.mapValuesKeep(f); val m = mutedAncestors.mapValuesKeep(f)
-        return if (n === notes && a === ancestors && m === mutedAncestors) this else copy(notes = n, ancestors = a, mutedAncestors = m)
+        val w = wordAncestors.mapValuesKeep { h -> f(h.note).let { if (it === h.note) h else h.copy(note = it) } }
+        return if (n === notes && a === ancestors && m === mutedAncestors && w === wordAncestors) this
+        else copy(notes = n, ancestors = a, mutedAncestors = m, wordAncestors = w)
     }
 
     /**
@@ -564,7 +585,9 @@ class FeedController(
     private suspend fun showSnapshot(snapshot: FeedSnapshot) {
         // a list feed shows its members only: a snapshot written before one left the list must not bring their notes back
         val members = (source as? FeedSource.Authors)?.pubkeys?.toSet()
-        val items = snapshot.read().let { all -> if (members == null) all else all.filter { it.note.author in members } }
+        // backlog 136 (final review I3): a note that has expired since the snapshot was written stays out, no database read
+        val t = now()
+        val items = snapshot.read().filter { (members == null || it.note.author in members) && !it.note.isExpired(t) }
         // the live list was faster (also with an empty page): nothing to show from the snapshot
         if (items.isEmpty() || freshSeen.value) return
         snapshotIds = items.map { it.note.id }.toSet()
@@ -599,13 +622,18 @@ class FeedController(
     }
 
     private fun setNotes(loading: Boolean? = null, refreshing: Boolean? = null, f: (FeedUiState) -> List<NoteUi>) {
-        _state.update { s -> s.copy(notes = visibility.visible(Reposts.collapsed(f(s)).map(::flagged)), loading = loading ?: s.loading, refreshing = refreshing ?: s.refreshing) }
+        val t = now()
+        _state.update { s -> s.copy(notes = visibility.visible(Reposts.collapsed(unexpired(f(s), t)).map(::flagged)), loading = loading ?: s.loading, refreshing = refreshing ?: s.refreshing) }
         if (!firstNotesMarked && source == FeedSource.Following && _state.value.notes.isNotEmpty()) {
             firstNotesMarked = true
             PerfTrace.mark("feed first notes")
         }
         trackShown()
     }
+
+    /** Backlog 136 (final review I3): an older page's note kept by [merge] goes once it has expired; the list itself when none has. */
+    private fun unexpired(notes: List<NoteUi>, t: Long): List<NoteUi> =
+        if (notes.none { it.note.isExpired(t) }) notes else notes.filterNot { it.note.isExpired(t) }
 
     /** [ui] with the current tips, flags and counts. */
     private fun flagged(ui: NoteUi): NoteUi = withCounts(actions.flags(bookmarks.flags(decorations.decorate(ui))))
@@ -660,7 +688,7 @@ class FeedController(
         val wanted = noteIds.toSet()
         // the feed reports entries only; the notes above each reply get their counts through it (spec 2026-10-16 §3)
         val withAncestors = wanted + wanted.flatMap { _state.value.chains[it]?.ancestors ?: emptyList() }
-        val targets = (_state.value.notes + _state.value.ancestors.values).filter { it.note.id in withAncestors }.map { it.target.id }.distinct()
+        val targets = (_state.value.notes + _state.value.ancestors.values).filter { it.note.id in withAncestors }.mapNotNull { it.actionTarget?.id }.distinct()
         if (targets.isNotEmpty()) { counts.request(targets); actions.check(targets) }
         if (source == FeedSource.Following && !countsMarked) {
             countsWanted += targets
@@ -713,7 +741,7 @@ class FeedController(
         const val SNAPSHOT_DELAY_MS = 2_000L
         /** Spec 2026-10-23 §5.1: at most this many foreign-search hops per chain job. */
         const val PENDING_ROUNDS = 3
-        /** Older pages that follow on their own while the proof of work filter leaves fewer than [FILL_TARGET] notes. */
+        /** Older pages that follow on their own while the proof of work filter or muted words leave fewer than [FILL_TARGET] notes. */
         const val FILL_PAGES = 3
         const val FILL_TARGET = 10
         /** When an entry with a missing ancestor is walked once more (relays still connecting over Tor have come by then). */
@@ -723,6 +751,12 @@ class FeedController(
 
 /** The note a like/repost/reply/tip refers to: the original for reposts. */
 val NoteUi.target: Note get() = note.repostOf ?: note
+
+/**
+ * Backlog 135: [target] when it may be liked, reposted and counted; null for a kind 16 whose original is no note here (an
+ * article repost, or one still waiting for its original): everything aimed at it would hit the reposter's kind 16.
+ */
+val NoteUi.actionTarget: Note? get() = target.takeIf { it.kind != PostKinds.GENERIC_REPOST }
 
 /** [this] with the authors [byKey] holds (a landed profile, spec perf 3.2); the same instance when neither changes. */
 fun NoteUi.withProfiles(byKey: Map<String, Profile>): NoteUi {

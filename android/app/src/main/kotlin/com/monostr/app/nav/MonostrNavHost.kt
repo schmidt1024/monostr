@@ -53,6 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.monostr.app.ui.common.LocalNoteTranslator
 import com.monostr.app.ui.common.NoteTranslationViewModel
 import com.monostr.app.ui.common.TranslateConsentHost
+import com.monostr.app.ui.report.ReportHost
+import com.monostr.app.ui.common.SnackbarSlot
+import com.monostr.app.ui.common.BottomTab
 import com.monostr.app.ui.settings.SettingsSection
 import com.monostr.app.ui.common.QuoteLoader
 import com.monostr.app.ui.common.LocalTorSheets
@@ -83,6 +86,7 @@ import com.monostr.app.ui.profile.ProfileScreen
 import com.monostr.app.ui.search.SearchScreen
 import com.monostr.app.ui.follows.FollowsScreen
 import com.monostr.app.ui.settings.MutedScreen
+import com.monostr.app.ui.settings.MutedWordsScreen
 import com.monostr.app.ui.settings.SettingsOverview
 import com.monostr.app.ui.settings.SettingsPage
 import com.monostr.app.ui.settings.SettingsViewModel
@@ -126,6 +130,7 @@ object Routes {
     const val SUPPORT = "support"
     const val MUTED = "muted"
     const val MUTED_THREADS = "muted-threads"
+    const val MUTED_WORDS = "settings/muted/words"
     const val SHOW_KEY = "show-key"
     const val ADD_ACCOUNT_KEY = "add-account-key"
     const val ADD_ACCOUNT_CREATE = "add-account-create"
@@ -171,6 +176,18 @@ object Routes {
         destination == SEARCH -> "search"
         else -> null
     }
+
+    /** The route of each tab's screen; exhaustive, so a new tab cannot go without one. */
+    fun route(tab: BottomTab): String = when (tab) {
+        BottomTab.FEED -> FEED
+        BottomTab.SEARCH -> SEARCH
+        BottomTab.BOOKMARKS -> BOOKMARKS
+        BottomTab.NOTIFICATIONS -> NOTIFICATIONS
+        BottomTab.MESSAGES -> MESSAGES
+    }
+
+    /** The tab whose screen [route] (a destination's pattern) is: exactly these screens draw the tab bar. Null for every other. */
+    fun tabOf(route: String?): BottomTab? = BottomTab.entries.firstOrNull { route(it) == route }
 
     /** Settings opened at one section ([SettingsSection]): the overview, with that page opened on top of it. */
     fun settings(section: String) = "settings?section=$section"
@@ -288,7 +305,7 @@ private fun LoggedInNavHost(
     // language detection for the note cards waits for this session's feed (final review I2)
     remember(ready) { ready.startupGate.also { translation.useStartupGate(it) } }
     // one loader per logged-in account; a new login gets a new Ready and so a new loader
-    val quoteLoader = remember(ready) { QuoteLoader(ready.quotes, ready.profiles, ready.muted) }
+    val quoteLoader = remember(ready) { QuoteLoader(ready.quotes, ready.profiles, ready.muted, ready.words) }
     val addressLoader = remember(ready) { AddressLoader(ready.addresses, ready.profiles, ready.muted) }
     val linkPreviewLoader = remember(ready) { LinkPreviewLoader(media.linkPreviews, ready.muted, ready.mute.state) }
     // polls spec 2026-11-12: votes fetched once per poll while this account is logged in; fetches and votes run in the host's scope
@@ -582,7 +599,7 @@ private fun LoggedInNavHost(
                     val back: () -> Unit = { if (entry.isResumed()) nav.back() }
                     when (SettingsPage.of(entry.arguments?.getString("page"))) {
                         SettingsPage.ACCOUNT -> AccountPage(vm, focus, back, onShowKey = { if (entry.isResumed()) nav.navigate(Routes.SHOW_KEY) }, onLogout = { nav.popBackStack(Routes.SETTINGS_GRAPH, inclusive = true) })
-                        SettingsPage.PRIVACY -> PrivacyPage(vm, focus, back, onMuted = { if (entry.isResumed()) nav.navigate(Routes.MUTED) }, onMutedThreads = { if (entry.isResumed()) nav.navigate(Routes.MUTED_THREADS) })
+                        SettingsPage.PRIVACY -> PrivacyPage(vm, focus, back, onMuted = { if (entry.isResumed()) nav.navigate(Routes.MUTED) }, onMutedThreads = { if (entry.isResumed()) nav.navigate(Routes.MUTED_THREADS) }, onMutedWords = { if (entry.isResumed()) nav.navigate(Routes.MUTED_WORDS) })
                         SettingsPage.RELAYS -> RelaysPage(vm, focus, back, onOpen = { if (entry.isResumed()) nav.navigate(Routes.settingsPage(it)) })
                         SettingsPage.DM_RELAYS -> DmRelaysPage(vm, focus, back)
                         SettingsPage.SEARCH_RELAYS -> SearchRelaysPage(vm, focus, back)
@@ -606,6 +623,7 @@ private fun LoggedInNavHost(
             composable(Routes.SUPPORT) { SupportScreen(onBack = { nav.back() }) }
             composable(Routes.MUTED) { MutedScreen(threads = false, onBack = { nav.back() }, onOpenProfile = { nav.navigate(Routes.profile(it)) }) }
             composable(Routes.MUTED_THREADS) { MutedScreen(threads = true, onBack = { nav.back() }, onOpenProfile = { nav.navigate(Routes.profile(it)) }) }
+            composable(Routes.MUTED_WORDS) { MutedWordsScreen(onBack = { nav.back() }) }
             composable(
                 "monero-setup?intro={intro}&upgrade={upgrade}",
                 arguments = listOf(
@@ -619,6 +637,8 @@ private fun LoggedInNavHost(
         }
       }
     }
+    // backlog 132: one report sheet for every screen's note and profile menu, drawn above them all (its snackbar too)
+    ReportHost(ready.reports, SnackbarSlot.of(Routes.tabOf(shownEntry?.destination?.route)))
 }
 
 /** Whether this entry is the settled top of the back stack; taps during a transition into another page arrive while it is not. */

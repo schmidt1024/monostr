@@ -1,0 +1,6 @@
+- Muted words: notes with a word you muted are hidden when they come from accounts you do not follow (Settings › Tor & privacy › Muted words)
+- Report: send us a note or an account privately from its menu
+- Picture and video posts and reposts of articles and polls now show in the feed
+- Notes can disappear after an hour, a day, a week or a month
+- Polls: up to 12 choices and several answers when you write one
+- Fixes

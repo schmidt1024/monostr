@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import rust.nostr.sdk.EventBuilder
 import rust.nostr.sdk.Keys
+import rust.nostr.sdk.Kind
 import rust.nostr.sdk.Nip19Event
 import java.nio.file.Path
 
@@ -78,6 +79,39 @@ class PublishQuoteTest {
         assertEquals(listOf(listOf("q", of.id, "", of.author), listOf("p", of.author)), tags(e, r.eventId))
         val bare = repo.quote("", of)
         assertTrue(e.eventById(bare.eventId)!!.content().startsWith("nostr:nevent1"))
+        e.close()
+    }
+
+    @Test
+    fun `a quote's nevent names the quoted event's own kind, the tags stay those of a kind 1 quote`() = runTest {
+        // backlog 135: a picture or video post (20, 21, 22), a poll (1068) and a comment (1111) were all named kind 1
+        val e = engine()
+        val repo = NostrPublishRepository(e)
+        for (kind in listOf(1, 20, 21, 22, 1068, 1111)) {
+            val ev = EventBuilder(Kind(kind.toUShort()), "original $kind").signWithKeys(alice)
+            val of = NoteMapper.note(ev)!!
+            val r = repo.quote("look", of)
+            val sent = e.eventById(r.eventId)!!
+            assertEquals(1, sent.kind().asU16().toInt(), "quote of kind $kind")
+            assertTrue(sent.content().startsWith("look\n\nnostr:nevent1"))
+            val nevent = Nip19Event.fromNostrUri(sent.content().substringAfterLast("\n"))
+            assertEquals(of.id, nevent.eventId().toHex())
+            assertEquals(of.author, nevent.author()?.toHex())
+            assertEquals(kind, nevent.kind()?.asU16()?.toInt(), "nevent of kind $kind")
+            assertEquals(listOf(listOf("q", of.id, "", of.author), listOf("p", of.author)), tags(e, r.eventId), "tags of the quote of kind $kind")
+        }
+        e.close()
+    }
+
+    @Test
+    fun `a shared link of a picture or video post names its kind`() = runTest {
+        val e = engine()
+        for (kind in listOf(1, 20, 21, 22, 1068)) {
+            val note = NoteMapper.note(EventBuilder(Kind(kind.toUShort()), "share $kind").signWithKeys(alice))!!
+            val link = Nip19Event.fromNostrUri(NostrPublishRepository(e).noteLink(note))
+            assertEquals(note.id, link.eventId().toHex())
+            assertEquals(kind, link.kind()?.asU16()?.toInt(), "link of kind $kind")
+        }
         e.close()
     }
 

@@ -34,10 +34,12 @@ class TorSwitchTest {
         val store = TorSwitchStore(marker)
         val gate = NetworkGate(pickPorts = pickPorts).apply { set(start) }
         var holdClose: CompletableDeferred<Unit>? = null
+        /** Completed when a close begins: the store writes its marker on `Dispatchers.IO`, which `advanceUntilIdle` does not wait for. */
+        val closeStarted = CompletableDeferred<Unit>()
         private fun step(name: String) { log += "$name@${gate.mode.value.name()}" }
         val session = object : SwitchedSession {
             override suspend fun stop() = step("stop")
-            override suspend fun close() { holdClose?.await(); step("close") }
+            override suspend fun close() { closeStarted.complete(Unit); holdClose?.await(); step("close") }
             override suspend fun rebuild() = step("rebuild")
         }
         var dropFails = false
@@ -231,7 +233,7 @@ class TorSwitchTest {
         val closing = CompletableDeferred<Unit>()
         r.holdClose = closing
         val on = launch { r.switch.turnOn() }
-        advanceUntilIdle()
+        r.closeStarted.await()
         val off = launch { r.switch.turnOff() }
         val on2 = launch { r.switch.turnOn() }
         val off2 = launch { r.switch.turnOff() }

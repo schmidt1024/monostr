@@ -222,6 +222,9 @@ class SettingsViewModel @Inject constructor(
     /** How many conversations are muted, for the row on Tor & privacy. */
     val mutedThreadsCount: StateFlow<Int> = session.requireReady().mute.mutedThreads.map { it.size }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    /** How many words are muted, for the row on Tor & privacy. */
+    val mutedWordsCount: StateFlow<Int> = session.requireReady().mute.mutedWords.map { it.size }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** The overview's own data: the account card, the relay chip and the Monero chip. */
     val ownProfile: StateFlow<Profile> = session.requireReady().profiles.observe(pubkey)

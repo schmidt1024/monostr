@@ -55,13 +55,14 @@ class SearchControllerTest {
         recentSearches: RecentSearchesStore? = null,
         pending: FakePendingTips = FakePendingTips(),
         counts: FakeCounts = FakeCounts(),
+        words: com.monostr.app.ui.common.WordMute = com.monostr.app.ui.common.WordMute.OFF,
     ): SearchController {
         val scope = eager()
         val decorations = TipDecorations(FakeTips(), pending, profiles, publish, scope) { 5_000 }
         val deletions = NoteDeletions()
         return SearchController(
             search, profiles, publish, decorations, BookmarkActions(FakeBookmarks(), eager()), relays, scope, debounceMs = 400, detachScope = detachScope,
-            deletions = deletions, visibility = NoteVisibility(deletions, muted), mute = mute, recentSearches = recentSearches,
+            deletions = deletions, visibility = NoteVisibility(deletions, muted, words = words), mute = mute, recentSearches = recentSearches,
             counts = counts,
         )
     }
@@ -282,6 +283,85 @@ class SearchControllerTest {
         c.onQueryChange("nostr:" + rust.nostr.sdk.EventId.parse("e".repeat(64)).toBech32()); c.submit(); advanceUntilIdle()
         assertEquals(SearchNav.Thread("e".repeat(64)), seen.last())
         assertTrue(search.calls.isEmpty())
+    }
+
+    @Test
+    fun `word-hidden hits come back when the word is removed or the stranger is followed, without a new search`() = runTest {
+        val bob = "b".repeat(64)
+        val words = MutableStateFlow(listOf("casino"))
+        val follows = MutableStateFlow<Set<String>?>(emptySet())
+        val spam = note('1', bob, 2000, "casino rocks")
+        val search = FakeSearch().apply {
+            remoteNotes = listOf(spam, note('2', bob, 1000, "bob rocks"))
+            hashtagNotes = mapOf("monero" to listOf(spam, note('2', bob, 1000, "bob rocks")))
+        }
+        val c = controller(search, words = com.monostr.app.ui.common.WordMute(words, follows, "e".repeat(64)))
+        c.start()
+        c.onQueryChange("rocks"); c.submit(); advanceUntilIdle()
+        assertEquals(listOf("bob rocks"), c.state.value.notes.map { it.note.content })
+        words.value = emptyList(); advanceUntilIdle()
+        assertEquals(listOf("casino rocks", "bob rocks"), c.state.value.notes.map { it.note.content })
+        words.value = listOf("casino"); advanceUntilIdle()
+        assertEquals(listOf("bob rocks"), c.state.value.notes.map { it.note.content })
+        c.onQueryChange("#monero"); c.submit(); advanceUntilIdle()
+        assertEquals(listOf("bob rocks"), c.state.value.notes.map { it.note.content })
+        follows.value = setOf(bob); advanceUntilIdle()
+        assertEquals(listOf("casino rocks", "bob rocks"), c.state.value.notes.map { it.note.content })
+        assertEquals(1, search.calls.count { it.startsWith("notes:") }, "the text search ran once, the filter changes asked nothing again")
+        // a cleared field stays empty when the filter changes later
+        c.onQueryChange(""); advanceUntilIdle()
+        follows.value = emptySet(); advanceUntilIdle()
+        assertTrue(c.state.value.notes.isEmpty())
+    }
+
+    @Test
+    fun `a hashtag page that muted words empty asks for older pages and pages past it`() = runTest {
+        val bob = "b".repeat(64)
+        val search = FakeSearch().apply { hashtagNotes = mapOf("monero" to listOf(note('2', bob, 2000, "casino"), note('1', bob, 1000, "casino"))) }
+        val c = controller(search, words = com.monostr.app.ui.common.WordMute(MutableStateFlow(listOf("casino")), MutableStateFlow(emptySet()), "e".repeat(64)))
+        c.start()
+        c.onQueryChange("#monero"); c.submit(); advanceUntilIdle()
+        assertTrue(c.state.value.notes.isEmpty())
+        assertTrue("tag:monero:1000" in search.calls, "an empty list asks for the page below the hidden one")
+        search.hashtagNotes = mapOf("monero" to listOf(note('3', bob, 500, "clean")))
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(2, search.calls.count { it == "tag:monero:1000" }, "the next page starts below the hidden one")
+        assertEquals(listOf("clean"), c.state.value.notes.map { it.note.content })
+    }
+
+    @Test
+    fun `with no muted words search keeps no raw hits, and the first and last word still hide and free notes`() = runTest {
+        val bob = "b".repeat(64)
+        val words = MutableStateFlow(emptyList<String>())
+        val muted = MutableStateFlow(emptySet<String>())
+        val search = FakeSearch().apply {
+            hashtagNotes = mapOf("monero" to listOf(note('2', bob, 2000, "casino"), note('1', bob, 1000, "clean")))
+        }
+        val c = controller(search, muted = muted, words = com.monostr.app.ui.common.WordMute(words, MutableStateFlow(emptySet()), "e".repeat(64)))
+        c.start()
+        c.onQueryChange("#monero"); c.submit(); advanceUntilIdle()
+        assertTrue(c.rawHits.isEmpty(), "no words: the hits as found are not kept")
+        profiles.land(Profile(bob, "bob", "Bob", null, null, null)); advanceUntilIdle()
+        val afterProfiles = c.state.value.notes
+        assertEquals(listOf("casino", "clean"), afterProfiles.map { it.note.content })
+        assertTrue(c.rawHits.isEmpty(), "a profile batch maps only what is shown")
+        muted.value = setOf("c".repeat(64)); advanceUntilIdle()
+        assertEquals(afterProfiles.size, c.state.value.notes.size)
+        afterProfiles.zip(c.state.value.notes).forEach { (a, b) -> assertTrue(a === b, "a filter change keeps the cards as they were") }
+        assertTrue(c.rawHits.isEmpty(), "a filter change keeps no raw hits")
+        // the first word: what is shown is all there was, so it can be brought back later
+        words.value = listOf("casino"); advanceUntilIdle()
+        assertEquals(listOf("clean"), c.state.value.notes.map { it.note.content })
+        assertEquals(2, c.rawHits.size)
+        // the last word: the hidden note comes back once, then the raw hits are let go
+        words.value = emptyList(); advanceUntilIdle()
+        assertEquals(listOf("casino", "clean"), c.state.value.notes.map { it.note.content })
+        assertTrue(c.rawHits.isEmpty())
+        search.hashtagNotes = mapOf("monero" to listOf(note('3', bob, 500, "older")))
+        c.loadMore(); advanceUntilIdle()
+        assertEquals(listOf("casino", "clean", "older"), c.state.value.notes.map { it.note.content })
+        assertTrue(c.rawHits.isEmpty(), "a page with no words keeps no raw hits")
+        assertTrue("tag:monero:1000" in search.calls, "no words: the next page starts below the last note shown")
     }
 
     @Test

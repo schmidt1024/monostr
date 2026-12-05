@@ -5,6 +5,7 @@ import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.PublishResult
 import com.monostr.nostr.model.HashtagTags
 import com.monostr.nostr.model.MentionTags
+import com.monostr.nostr.model.Expiration
 import com.monostr.nostr.model.NoPreview
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMapper
@@ -38,10 +39,12 @@ interface PollRepository {
     suspend fun vote(poll: Note, optionIds: List<String>): PublishResult
 
     /**
-     * Publishes a single-choice poll (kind 1068) with [choices] (2 to 4, already trimmed) that ends at [endsAt] (unix seconds).
+     * Publishes a poll (kind 1068) with [choices] (2 to 12, already trimmed) that ends at [endsAt] (unix seconds).
+     * [multiple]: voters may pick several choices, else one.
      * [noPreview]: the link card was put away while writing; the poll says so with [com.monostr.nostr.model.NoPreview], as a note does.
+     * [lifetime]: seconds from now until the poll expires (a NIP-40 `expiration` tag); null for none, 0 or less throws [IllegalArgumentException].
      */
-    suspend fun create(text: String, choices: List<String>, endsAt: Long, noPreview: Boolean = false): PublishResult
+    suspend fun create(text: String, choices: List<String>, endsAt: Long, multiple: Boolean = false, noPreview: Boolean = false, lifetime: Long? = null): PublishResult
 }
 
 class NostrPollRepository(
@@ -56,8 +59,17 @@ class NostrPollRepository(
     private val foreign: ForeignRelays? = null,
     /** The user's «Author relays» switch, read at use time: off, no relay a stranger's event names is contacted (owner 2026-11-17). */
     private val hintsAllowed: suspend () -> Boolean = { true },
+    /** The clock for [Expiration.tag], in unix seconds; tests fix it. */
+    private val now: () -> Long = { System.currentTimeMillis() / 1000 },
 ) : PollRepository {
     private suspend fun viaTag(): List<Tag> = if (clientTag()) listOf(ClientTag.tag()) else emptyList()
+
+    /** The NIP-40 `expiration` tag of a poll sent with a [lifetime] in seconds; none for null. */
+    private fun expirationTag(lifetime: Long?): List<Tag> {
+        if (lifetime == null) return emptyList()
+        require(lifetime > 0) { "a lifetime must be positive" }
+        return listOf(Tag.parse(Expiration.tag(now(), lifetime)))
+    }
 
     /** The poll's own relays that may be used: public wss only (a poll from outside must not make us dial a LAN host or hidden service). */
     private fun pollRelays(poll: Note): List<String> =
@@ -107,14 +119,15 @@ class NostrPollRepository(
         return PublishResult(own.eventId, own.kind, (own.successRelays + more.successRelays).distinct(), own.failedRelays + more.failedRelays)
     }
 
-    override suspend fun create(text: String, choices: List<String>, endsAt: Long, noPreview: Boolean): PublishResult {
-        require(choices.size in 2..4 && choices.none { it.isBlank() }) { "a poll has two to four choices" }
+    override suspend fun create(text: String, choices: List<String>, endsAt: Long, multiple: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult {
+        val expiration = expirationTag(lifetime)
+        require(choices.size in 2..MAX_CHOICES && choices.none { it.isBlank() }) { "a poll has two to twelve choices" }
         val ids = LinkedHashSet<String>()
         while (ids.size < choices.size) ids += randomId()
         val options = ids.zip(choices).map { (id, label) -> listOf("option", id, label) }
         val relays = engine.writeRelayUrls().filter { !RelayHosts.isOnionHost(it) && hintAllowed(it) }.map { listOf("relay", it) }
-        val tags = options + listOf(listOf("polltype", "singlechoice"), listOf("endsAt", endsAt.toString())) + relays
-        val builder = EventBuilder(Kind(Kinds.POLL.toUShort()), text).tags(tags.map { Tag.parse(it) } + MentionTags.from(text) + HashtagTags.from(text) + previewTag(noPreview) + viaTag())
+        val tags = options + listOf(listOf("polltype", if (multiple) "multiplechoice" else "singlechoice"), listOf("endsAt", endsAt.toString())) + relays
+        val builder = EventBuilder(Kind(Kinds.POLL.toUShort()), text).tags(tags.map { Tag.parse(it) } + MentionTags.from(text) + HashtagTags.from(text) + previewTag(noPreview) + viaTag() + expiration)
         // the user's PoW setting, as for a note: rust-nostr mines the nonce when the event is built
         val bits = powBits()
         return engine.signAndSend(if (bits > 0) builder.pow(bits.coerceAtMost(MAX_POW).toUByte()) else builder)
@@ -127,6 +140,7 @@ class NostrPollRepository(
     private companion object {
         const val FETCH_SECONDS = 6L
         const val MAX_POLL_RELAYS = 3
+        const val MAX_CHOICES = 12
         const val ID_LENGTH = 8
         const val ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
         val RANDOM = SecureRandom()

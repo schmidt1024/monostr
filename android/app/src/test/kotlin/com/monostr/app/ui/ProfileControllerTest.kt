@@ -49,8 +49,8 @@ class ProfileControllerTest {
     @Test
     fun `a reposted author's profile landing later keeps a pending tip set meanwhile`() = runTest {
         val carol = "c".repeat(64); val dave = "d".repeat(64)
-        val first = note('y', author = bob, createdAt = 2000).copy(repostOf = note('z', author = carol, createdAt = 1900))
-        val second = note('v', author = bob, createdAt = 1500).copy(repostOf = note('w', author = dave, createdAt = 1400))
+        val first = note('y', author = bob, createdAt = 2000).copy(kind = 6, repostOf = note('z', author = carol, createdAt = 1900))
+        val second = note('v', author = bob, createdAt = 1500).copy(kind = 6, repostOf = note('w', author = dave, createdAt = 1400))
         val feed = FakeFeed().apply { byAuthor = mapOf(bob to listOf(first, second)) }
         val profiles = FakeProfiles()
         val pending = FakePendingTips()

@@ -24,9 +24,13 @@ class ComposePollTest {
     private class FakePolls(val relays: List<String> = listOf("wss://r")) : PollRepository {
         val created = ArrayList<Triple<String, List<String>, Long>>()
         val noPreviews = ArrayList<Boolean>()
+        val multiples = ArrayList<Boolean>()
+        val lifetimes = ArrayList<Long?>()
         override suspend fun votes(poll: Note): List<PollVote> = emptyList()
         override suspend fun vote(poll: Note, optionIds: List<String>) = error("not used")
-        override suspend fun create(text: String, choices: List<String>, endsAt: Long, noPreview: Boolean): PublishResult {
+        override suspend fun create(text: String, choices: List<String>, endsAt: Long, multiple: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult {
+            lifetimes += lifetime
+            multiples += multiple
             created += Triple(text, choices, endsAt)
             noPreviews += noPreview
             return PublishResult("p".repeat(64), 1068, relays, emptyMap())
@@ -118,10 +122,27 @@ class ComposePollTest {
     }
 
     @Test
-    fun `choices are limited to four and 25 characters`() = runTest {
+    fun `a poll is single choice unless multiple choice is switched on`() = runTest {
+        val polls = FakePolls()
+        val c = controller(polls)
+        c.addPoll(); c.setChoice(0, "a"); c.setChoice(1, "b")
+        assertFalse(c.state.value.poll!!.multiple)
+        c.setMultiple(true)
+        c.send("Q"); advanceUntilIdle()
+        assertEquals(listOf(true), polls.multiples)
+
+        val single = FakePolls()
+        val d = controller(single)
+        d.addPoll(); d.setChoice(0, "a"); d.setChoice(1, "b")
+        d.send("Q"); advanceUntilIdle()
+        assertEquals(listOf(false), single.multiples)
+    }
+
+    @Test
+    fun `choices are limited to twelve and 25 characters`() = runTest {
         val c = controller()
-        c.addPoll(); c.addChoice(); c.addChoice(); c.addChoice()
-        assertEquals(4, c.state.value.poll!!.choices.size)
+        c.addPoll(); repeat(15) { c.addChoice() }
+        assertEquals(12, c.state.value.poll!!.choices.size)
         c.setChoice(0, "x".repeat(40))
         assertEquals(25, c.state.value.poll!!.choices[0].length)
         c.setLength(7, 3, 3)

@@ -1,5 +1,6 @@
 package com.monostr.app.ui.bookmarks
 
+import com.monostr.app.ui.feed.actionTarget
 import com.monostr.app.ui.common.TabBarActions
 import com.monostr.app.ui.common.TorBannerSlot
 import com.monostr.app.ui.common.MonostrSnackbarHost
@@ -264,7 +265,7 @@ class BookmarksController(
     /** Visible bookmark ids from the list; counts are requested for their notes' targets (spec 4.2). */
     fun visible(noteIds: List<String>) {
         val wanted = noteIds.toSet()
-        val targets = _state.value.entries.filter { it.id in wanted }.mapNotNull { it.note?.target?.id }
+        val targets = _state.value.entries.filter { it.id in wanted }.mapNotNull { it.note?.actionTarget?.id }
         if (targets.isNotEmpty()) { counts.request(targets); noteActions.check(targets) }
     }
 

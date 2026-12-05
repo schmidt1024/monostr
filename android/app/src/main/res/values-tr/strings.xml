@@ -579,6 +579,21 @@
     <string name="article_deleted">Makale silindi</string>
     <string name="article_open_browser">Tarayıcıda aç</string>
     <string name="conversation_show_muted">Göster</string>
+    <string name="muted_word_placeholder">Sessize alınmış bir kelime nedeniyle gizlenen not</string>
+    <plurals name="muted_words_placeholder_n">
+        <item quantity="one">Sessize alınmış kelimeler nedeniyle gizlenen %d not</item>
+        <item quantity="other">Sessize alınmış kelimeler nedeniyle gizlenen %d not</item>
+    </plurals>
+    <string name="muted_word_line">Sessize alınmış kelime: %1$s</string>
+    <string name="mute_settings_words">Sessize alınan kelimeler</string>
+    <string name="muted_words_explain">Bu kelimeleri içeren notlar, takip etmediğin kişilerden geliyorsa gizlenir. Doğrudan mesajlar filtrelenmez.</string>
+    <string name="muted_words_field">Kelime veya ifade</string>
+    <string name="muted_words_add">Ekle</string>
+    <string name="muted_words_empty">Sessize alınan kelime yok.</string>
+    <string name="muted_words_duplicate">Zaten listede.</string>
+    <string name="muted_words_full">Liste dolu (100 kelime).</string>
+    <string name="muted_words_too_long">Küçük harfle çok uzun (en fazla 50 karakter).</string>
+    <string name="muted_words_remove">%1$s öğesini kaldır</string>
     <string name="action_quote">Alıntıla</string>
     <string name="compose_quote_hint">Alıntı</string>
     <string name="profile_edit">Profili düzenle</string>
@@ -651,7 +666,7 @@
     <string name="settings_media_server_hint">Eklediğin resimler bu Blossom sunucusuna yüklenir. Herkese açıktır.</string>
     <string name="settings_media_server_invalid">Yol içermeyen bir https:// adresi olmalı</string>
     <string name="settings_media_server_reset">Varsayılan</string>
-    <string name="about_media">Yüklediğin resimler varsayılan olarak %1$s üzerinde saklanır ve bağlantıya sahip herkese açıktır. Bunun yerine kendi Blossom sunucunu kullanabilirsin: Ayarlar › İçerik ve medya › Medya sunucusu. %1$s üzerindeki bir resmi bildirmek için bağlantısını Nostr\'daki Monostr proje hesabına gönder.</string>
+    <string name="about_media">Yüklediğin resimler varsayılan olarak %1$s üzerinde saklanır ve bağlantıya sahip herkese açıktır. Bunun yerine kendi Blossom sunucunu kullanabilirsin: Ayarlar › İçerik ve medya › Medya sunucusu. %1$s üzerindeki bir resmi bildirmek için bağlantısını Nostr\'daki Monostr proje hesabına gönder. Bir notu veya hesabı bildirmek için menüsünü kullan.</string>
     <string name="note_menu">Diğer</string>
     <string name="note_menu_copy_link">Bağlantıyı kopyala</string>
     <string name="note_menu_copy_text">Metni kopyala</string>
@@ -982,6 +997,18 @@
     <string name="poll_vote_failed">Oy gönderilmedi. Bağlantını kontrol et.</string>
     <string name="poll_your_vote">Oyun</string>
     <string name="compose_poll">Anket</string>
+    <string name="note_expired">Süresi doldu</string>
+    <string name="note_expires_minutes">%1$d dk sonra kaybolur</string>
+    <string name="note_expires_hours">%1$d sa sonra kaybolur</string>
+    <string name="note_expires_days">%1$d g sonra kaybolur</string>
+    <string name="compose_expire">Şu süre sonra kaybolur</string>
+    <string name="compose_expire_off">Kapalı</string>
+    <string name="compose_expire_hour">1 saat</string>
+    <string name="compose_expire_day">1 gün</string>
+    <string name="compose_expire_week">1 hafta</string>
+    <string name="compose_expire_month">1 ay</string>
+    <string name="compose_expire_hint">Relay\'lerden ve diğer uygulamalardan notu o zaman silmeleri istenir. Kopyalar kalabilir.</string>
+    <string name="compose_expire_set">Şu süre sonra kaybolur: %1$s</string>
     <string name="poll_choice">Seçenek %d</string>
     <string name="poll_choice_optional">Seçenek %d (isteğe bağlı)</string>
     <string name="poll_add_choice">Seçenek ekle</string>
@@ -1022,4 +1049,23 @@
     <string name="compose_share_waiting_mark">Yüklenmedi</string>
     <string name="login_share_hint">Paylaşmak için giriş yap</string>
     <string name="share_too_large">Bu dosya paylaşmak için çok büyük</string>
+    <!-- backlog 132: report by DM -->
+    <string name="report_action">Bildir</string>
+    <string name="report_title_note">Bu notu bildir</string>
+    <string name="report_title_account">Bu hesabı bildir</string>
+    <string name="report_explain">Özel olarak Monostr\'a gider. Notları ve resimleri kendi relay\'imizden ve medya sunucumuzdan kaldırabiliriz, Nostr\'ın tamamından değil.</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_illegal">Yasa dışı içerik</string>
+    <string name="report_reason_harassment">Taciz</string>
+    <string name="report_reason_other">Başka bir şey</string>
+    <string name="report_comment">Not ekle (isteğe bağlı)</string>
+    <string name="report_also_mute">Bu hesabı da sessize al</string>
+    <string name="report_send">Gönder</string>
+    <string name="report_retry">Tekrar dene</string>
+    <string name="report_sent">Şikâyet gönderildi</string>
+    <string name="report_sent_muted">Şikâyet gönderildi ve hesap sessize alındı</string>
+    <string name="report_failed">Şikâyet gönderilemedi</string>
+    <string name="report_already">Zaten bildirildi</string>
+    <string name="report_mute">Bu hesabı sessize al</string>
+    <string name="report_muted">Hesap sessize alındı</string>
 </resources>

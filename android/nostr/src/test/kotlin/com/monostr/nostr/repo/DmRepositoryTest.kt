@@ -7,6 +7,7 @@ import com.monostr.nostr.SigningRejectedException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -329,6 +330,155 @@ class DmRepositoryTest {
         val repo = NostrDmRepository(e, torMode = { true }, torPeerLeg = { _, _ -> throw IOException("tor not ready") }, deferSelf = { deferred += it })
         assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { repo.send(bob.publicKey().toHex(), "hi", listOf("wss://a.example"), listOf("wss://self.example")) } }
         assertTrue(deferred.isEmpty())
+        e.close()
+    }
+
+    // backlog 132: a private report is one wrap to the project account, never a copy for the sender
+
+    private val reported = "cd".repeat(32)
+    private val reportedNote = "ef".repeat(32)
+    private val report = com.monostr.nostr.model.Report(reported, reportedNote, com.monostr.nostr.model.ReportReason.SPAM, "bot")
+
+    /** The event of one `["EVENT", {...}]` frame the loopback relay recorded. */
+    private fun eventOf(frame: String): Event = Event.fromJson(frame.substringAfter(",").trim().removeSuffix("]"))
+
+    private fun pTags(e: Event): List<String> = e.tags().toVec().map { it.asVec() }.filter { it.size >= 2 && it[0] == "p" }.map { it[1] }
+
+    @Test
+    fun `a report is one kind 1059 wrap to the project account whose rumor carries the report`() = runTest {
+        com.monostr.nostr.SilentWsRelay(acceptEvents = true, answerEose = true).use { relay ->
+            val e = connectedEngine(relay)
+            // bob stands in for the project account, so the test holds its key
+            val sent = NostrDmRepository(e, projectPubkey = bob.publicKey().toHex()).sendReport(report, listOf(relay.url))
+            assertTrue(sent)
+            assertTrue(com.monostr.nostr.awaitTrue { relay.events.isNotEmpty() })
+            Thread.sleep(300) // a second event would arrive right behind the first
+            assertEquals(1, relay.events.size, "published: ${relay.events}")
+            val wrap = eventOf(relay.events.single())
+            assertEquals(1059, wrap.kind().asU16().toInt())
+            assertEquals(listOf(bob.publicKey().toHex()), pTags(wrap))
+            val rumor = rust.nostr.sdk.UnwrappedGift.fromGiftWrap(NostrSigner.keys(bob), wrap).rumor()
+            assertEquals(14, rumor.kind().asU16().toInt())
+            assertEquals(report.tags(bob.publicKey().toHex()), rumor.tags().toVec().map { it.asVec() })
+            assertEquals(report.content(), rumor.content())
+            assertEquals(alice.publicKey().toHex(), rumor.author().toHex())
+            // the project's own DM code takes it as an ordinary incoming message from the sender
+            val e2 = NostrEngine.create(dir.resolve("lmdb-project").toString(), LocalSigner(bob.secretKey().toHex()), emptyList())
+            val m = NostrDmRepository(e2).unwrap(wrap, silent = false).ok()
+            assertEquals(alice.publicKey().toHex(), m.peer); assertFalse(m.outgoing)
+            e2.close()
+            e.close()
+        }
+    }
+
+    @Test
+    fun `nothing a report publishes is addressed to or opens for the sender`() = runTest {
+        com.monostr.nostr.SilentWsRelay(acceptEvents = true, answerEose = true).use { relay ->
+            val e = connectedEngine(relay)
+            val repo = NostrDmRepository(e, projectPubkey = bob.publicKey().toHex())
+            assertTrue(repo.sendReport(report, listOf(relay.url)))
+            assertTrue(com.monostr.nostr.awaitTrue { relay.events.isNotEmpty() })
+            Thread.sleep(300)
+            for (frame in relay.events) {
+                val ev = eventOf(frame)
+                assertFalse(alice.publicKey().toHex() in pTags(ev), "addressed to the sender: $frame")
+                assertFalse(repo.unwrap(ev, silent = false) is Unwrap.Ok, "the sender's DM store would pick up $frame")
+            }
+            // the local database holds no wrap for the sender either
+            val mine = e.query(rust.nostr.sdk.Filter().kind(Kind(1059u)).pubkey(alice.publicKey()))
+            assertTrue(mine.isEmpty())
+            e.close()
+        }
+    }
+
+    @Test
+    fun `a report no relay takes is not sent`() = runTest {
+        com.monostr.nostr.SilentWsRelay(rejectEvents = true, answerEose = true).use { relay ->
+            val e = connectedEngine(relay)
+            assertFalse(NostrDmRepository(e, projectPubkey = bob.publicKey().toHex()).sendReport(report, listOf(relay.url)))
+            e.close()
+        }
+        val e = engine()
+        assertFalse(NostrDmRepository(e).sendReport(report, emptyList()))
+        e.close()
+    }
+
+    @Test
+    fun `a report goes to the project account by default`() = runTest {
+        val e = engine()
+        val calls = ArrayList<Event>()
+        val repo = NostrDmRepository(e, torMode = { true }, torPeerLeg = { wrap, _ ->
+            calls += wrap
+            PublishResult(wrap.id().toHex(), 1059, listOf("wss://a.example"), emptyMap())
+        })
+        assertTrue(repo.sendReport(report, listOf("wss://a.example")))
+        assertEquals(listOf(com.monostr.nostr.ClientTag.PROJECT_PUBKEY), pTags(calls.single()))
+        e.close()
+    }
+
+    @Test
+    fun `in tor mode a report goes only through the detached leg and defers nothing`() = runTest {
+        com.monostr.nostr.SilentWsRelay(acceptEvents = true, answerEose = true).use { relay ->
+            val e = connectedEngine(relay)
+            val calls = ArrayList<Pair<Event, List<String>>>()
+            val repo = NostrDmRepository(e, projectPubkey = bob.publicKey().toHex(), torMode = { true },
+                torPeerLeg = { wrap, relays ->
+                    calls += wrap to relays
+                    PublishResult(wrap.id().toHex(), 1059, emptyList(), mapOf(relays.first() to "blocked"))
+                },
+                deferSelf = { error("a report has no self copy to defer") })
+            assertFalse(repo.sendReport(report, listOf(relay.url)))
+            val (wrap, relays) = calls.single()
+            assertEquals(listOf(relay.url), relays)
+            assertEquals(listOf(bob.publicKey().toHex()), pTags(wrap))
+            Thread.sleep(300)
+            assertTrue(relay.events.isEmpty(), "the session published: ${relay.events}")
+            e.close()
+        }
+    }
+
+    /** Every kind 1059 the local database holds: after a report none may be left (final review item 1). */
+    private suspend fun storedWraps(e: NostrEngine): List<Event> = e.query(rust.nostr.sdk.Filter().kind(Kind(1059u)))
+
+    @Test
+    fun `a sent report leaves no wrap in the local database`() = runTest {
+        com.monostr.nostr.SilentWsRelay(acceptEvents = true, answerEose = true).use { relay ->
+            val e = connectedEngine(relay)
+            assertTrue(NostrDmRepository(e, projectPubkey = bob.publicKey().toHex()).sendReport(report, listOf(relay.url)))
+            assertTrue(com.monostr.nostr.awaitTrue { relay.events.isNotEmpty() })
+            val id = eventOf(relay.events.single()).id().toHex()
+            assertNull(e.eventById(id))
+            assertTrue(storedWraps(e).isEmpty())
+            e.close()
+        }
+    }
+
+    @Test
+    fun `a report no relay takes leaves no wrap in the local database`() = runTest {
+        com.monostr.nostr.SilentWsRelay(rejectEvents = true, answerEose = true).use { relay ->
+            val e = connectedEngine(relay)
+            assertFalse(NostrDmRepository(e, projectPubkey = bob.publicKey().toHex()).sendReport(report, listOf(relay.url)))
+            assertTrue(storedWraps(e).isEmpty())
+            e.close()
+        }
+        val e = engine()
+        assertFalse(NostrDmRepository(e).sendReport(report, emptyList()))
+        assertTrue(storedWraps(e).isEmpty())
+        e.close()
+    }
+
+    @Test
+    fun `in tor mode a report is never stored`() = runTest {
+        val e = engine()
+        var id = ""
+        val repo = NostrDmRepository(e, torMode = { true }, torPeerLeg = { wrap, _ ->
+            id = wrap.id().toHex()
+            assertNull(e.eventById(id), "the wrap was stored before the detached leg")
+            PublishResult(id, 1059, listOf("wss://a.example"), emptyMap())
+        })
+        assertTrue(repo.sendReport(report, listOf("wss://a.example")))
+        assertNull(e.eventById(id))
+        assertTrue(storedWraps(e).isEmpty())
         e.close()
     }
 

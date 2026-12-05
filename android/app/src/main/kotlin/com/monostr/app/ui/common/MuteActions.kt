@@ -45,7 +45,7 @@ class MuteActions(
                 return@launch
             }
             if (outcome == ListOutcome.Ok) onResult(uiText(R.string.mute_done, name), true)
-            else onResult(failure(outcome), false)
+            else onResult(listFailure(outcome), false)
         }
     }
 
@@ -62,7 +62,7 @@ class MuteActions(
                 return@launch
             }
             if (outcome == ListOutcome.Ok) onResult(uiText(R.string.mute_thread_done), true)
-            else onResult(failure(outcome), false)
+            else onResult(listFailure(outcome), false)
         }
     }
 
@@ -71,7 +71,7 @@ class MuteActions(
         if (!sendGate.canSend.value) return onResult(uiText(R.string.send_blocked_tor))
         writes.launch {
             val message = try {
-                mute.unmuteThread(rootId).let { if (it == ListOutcome.Ok) null else failure(it) }
+                mute.unmuteThread(rootId).let { if (it == ListOutcome.Ok) null else listFailure(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -95,7 +95,7 @@ class MuteActions(
         if (!sendGate.canSend.value) return onResult(uiText(R.string.send_blocked_tor))
         writes.launch {
             val message = try {
-                mute.unmute(pubkey).let { if (it == ListOutcome.Ok) null else failure(it) }
+                mute.unmute(pubkey).let { if (it == ListOutcome.Ok) null else listFailure(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -104,11 +104,12 @@ class MuteActions(
             onResult(message)
         }
     }
+}
 
-    private fun failure(outcome: ListOutcome): UiText = when (outcome) {
-        ListOutcome.Unsupported -> uiText(R.string.mute_read_only)
-        ListOutcome.Rejected -> uiText(R.string.error_signing_rejected)
-        // NotLoaded: the list could not be read first, so nothing was written
-        ListOutcome.Ok, ListOutcome.PublishFailed, ListOutcome.NotLoaded -> uiText(R.string.error_send_failed)
-    }
+/** The text for a refused or failed list write, shared by every muting screen. */
+internal fun listFailure(outcome: ListOutcome): UiText = when (outcome) {
+    ListOutcome.Unsupported -> uiText(R.string.mute_read_only)
+    ListOutcome.Rejected -> uiText(R.string.error_signing_rejected)
+    // NotLoaded: the list could not be read first, so nothing was written
+    ListOutcome.Ok, ListOutcome.PublishFailed, ListOutcome.NotLoaded -> uiText(R.string.error_send_failed)
 }

@@ -160,6 +160,53 @@ class NotificationsRepositoryTest {
     }
 
     @Test
+    fun `a kind 16 of my picture post is a repost, a comment under it a reply, and the post is found as mine`() = runTest {
+        // backlog 135: the app sends kind 16 for polls and picture and video posts, other clients too; a picture post of
+        // mine may come from another client with the same key
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        val meHex = me.publicKey().toHex()
+        val post = EventBuilder(Kind(20u), "my view").tags(listOf(Tag.parse(listOf("imeta", "url https://192.0.2.1/a.jpg", "m image/jpeg"))))
+            .customCreatedAt(Timestamp.fromSecs(100u)).signWithKeys(me); e.save(post)
+        val postId = post.id().toHex()
+        val note = EventBuilder.textNote("my note").customCreatedAt(Timestamp.fromSecs(110u)).signWithKeys(me); e.save(note)
+        val repost = EventBuilder(Kind(16u), "").tags(listOf(listOf("e", postId), listOf("p", meHex), listOf("k", "20")).map { Tag.parse(it) })
+            .customCreatedAt(Timestamp.fromSecs(200u)).signWithKeys(alice); e.save(repost)
+        val comment = EventBuilder(Kind(1111u), "nice").tags(listOf(
+            listOf("E", postId), listOf("K", "20"), listOf("P", meHex), listOf("e", postId), listOf("k", "20"), listOf("p", meHex),
+        ).map { Tag.parse(it) }).customCreatedAt(Timestamp.fromSecs(300u)).signWithKeys(bob); e.save(comment)
+        e.save(EventBuilder.reaction(note, "+").customCreatedAt(Timestamp.fromSecs(400u)).signWithKeys(alice))
+        // a kind 16 naming nothing is nothing, as a kind 6 is
+        e.save(EventBuilder(Kind(16u), "").tags(listOf(Tag.publicKey(me.publicKey()))).customCreatedAt(Timestamp.fromSecs(500u)).signWithKeys(bob))
+        val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { 1000 }) { 1000 }
+        val items = repo.list()
+        assertEquals(listOf(NotificationKind.REACTION, NotificationKind.REPLY, NotificationKind.REPOST), items.map { it.kind })
+        val byId = items.associateBy { it.id }
+        assertEquals(postId, byId[repost.id().toHex()]!!.aboutId)
+        assertEquals(postId, byId[repost.id().toHex()]!!.noteId)
+        assertEquals(postId, byId[comment.id().toHex()]!!.aboutId)
+        assertEquals(note.id().toHex(), items.first().aboutId)
+        // the post the repost and the comment are about, and the like's own kind 1 note, are read from the database
+        val about = repo.notes(setOf(postId, note.id().toHex()))
+        assertEquals(20, (about[postId] as AboutNote.Found).note.kind)
+        assertEquals("my note", (about[note.id().toHex()] as AboutNote.Found).note.content)
+        assertEquals(setOf(postId, note.id().toHex()), repo.own(setOf(postId, note.id().toHex(), repost.id().toHex())))
+        assertTrue(LiveMatch.matches(com.monostr.nostr.model.NoteMapper.decoded(repost), meHex))
+    }
+
+    @Test
+    fun `the notifications fetch asks for kind 16 in its one request`() = runTest {
+        SilentWsRelay(answerEose = true).use { relay ->
+            val e = connectedEngine(dir, relay)
+            NostrNotificationsRepository(e, NostrTipsRepository(e) { 1000 }) { 1000 }.refresh(since = null, limit = 100)
+            val asked = relay.requests.filter { "\"#p\"" in it }
+            assertEquals(1, asked.size, relay.requests.toString())
+            val kinds = Regex("\"kinds\":\\[([^\\]]*)]").find(asked.single())!!.groupValues[1].split(",").map { it.trim().toInt() }.toSet()
+            assertEquals(setOf(1, 6, 7, 16, com.monostr.tips.Kinds.TIP_RECEIPT, 1111, 1068), kinds)
+            e.close()
+        }
+    }
+
+    @Test
     fun `a withdrawn reply leaves the list`() = runTest {
         val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
         val mine = EventBuilder.textNote("my note").customCreatedAt(Timestamp.fromSecs(100u)).signWithKeys(me); e.save(mine)
@@ -170,6 +217,54 @@ class NotificationsRepositoryTest {
         e.save(gone)
         val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { 1000 }) { 1000 }
         assertEquals(listOf("kept"), repo.list().map { it.text })
+    }
+
+    @Test
+    fun `an expired reply leaves the list, an expired own note a like names is withdrawn`() = runTest {
+        // backlog 136: as a withdrawn one; an expiration long past in real time, the database stores it
+        val expired = Tag.parse(listOf("expiration", "1000"))
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        val mine = EventBuilder.textNote("my note").customCreatedAt(Timestamp.fromSecs(100u)).signWithKeys(me); e.save(mine)
+        e.save(EventBuilder.textNoteReply("kept", mine, null, null).customCreatedAt(Timestamp.fromSecs(200u)).signWithKeys(alice))
+        e.save(EventBuilder.textNoteReply("gone", mine, null, null).tags(listOf(expired)).customCreatedAt(Timestamp.fromSecs(300u)).signWithKeys(alice))
+        val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { 1000 }) { 1000 }
+        assertEquals(listOf("kept"), repo.list().map { it.text })
+        val mineExpired = EventBuilder.textNote("expired").tags(listOf(expired)).customCreatedAt(Timestamp.fromSecs(110u)).signWithKeys(me); e.save(mineExpired)
+        e.save(EventBuilder.reaction(mineExpired, "+").customCreatedAt(Timestamp.fromSecs(400u)).signWithKeys(bob))
+        assertEquals(AboutNote.Withdrawn, repo.notes(setOf(mineExpired.id().toHex()))[mineExpired.id().toHex()])
+        e.close()
+    }
+
+    @Test
+    fun `S1, a remembered repost whose original expires since is withdrawn, its own id is not marked expired`() = runTest {
+        var t = 1000L
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        val original = EventBuilder.textNote("soon gone").tags(listOf(Tag.parse(listOf("expiration", "1060")))).customCreatedAt(Timestamp.fromSecs(100u)).signWithKeys(alice)
+        val repost = EventBuilder.repost(original, null).customCreatedAt(Timestamp.fromSecs(110u)).signWithKeys(me)
+        e.save(repost)
+        val id = repost.id().toHex()
+        val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { t }) { t }
+        assertTrue((repo.notes(setOf(id))[id] as? AboutNote.Found)?.note?.repostOf != null)
+        t = 1060
+        assertEquals(AboutNote.Withdrawn, repo.notes(setOf(id))[id])
+        assertTrue(!e.knownExpired(id), "the repost's own id was marked by its original's expiration")
+        e.close()
+    }
+
+    @Test
+    fun `final review I3, a remembered note that expires since is withdrawn`() = runTest {
+        // the repository's own clock decides (final review M4), not the real time
+        var t = 1000L
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        val mine = EventBuilder.textNote("soon gone").tags(listOf(Tag.parse(listOf("expiration", "1060")))).customCreatedAt(Timestamp.fromSecs(100u)).signWithKeys(me)
+        e.save(mine)
+        val id = mine.id().toHex()
+        val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { t }) { t }
+        assertTrue(repo.notes(setOf(id))[id] is AboutNote.Found)
+        t = 1060
+        assertEquals(AboutNote.Withdrawn, repo.notes(setOf(id))[id])
+        assertEquals(AboutNote.Withdrawn, repo.localNotes(setOf(id))[id])
+        e.close()
     }
 
     @Test

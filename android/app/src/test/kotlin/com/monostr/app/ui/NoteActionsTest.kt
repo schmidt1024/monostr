@@ -72,6 +72,25 @@ class NoteActionsTest {
     }
 
     @Test
+    fun `a repost of a picture or video post, or of a comment, is kind 16 and its undo withdraws kind 16`() = runTest {
+        // backlog 135: the publish repository sends kind 6 for a kind 1 only, so the undo must name the kind 16 it sent
+        for (kind in listOf(20, 21, 22, 1111)) {
+            val publish = FakePublish()
+            val counts = FakeCounts()
+            val post = n.copy(kind = kind)
+            val actions = NoteActions(publish, eager(), counts)
+            actions.repost(post) {}
+            advanceUntilIdle()
+            assertEquals(listOf("repost:1111"), publish.calls, "kind $kind")
+            assertTrue(actions.flags(ui).reposted)
+            actions.repost(post) {}
+            advanceUntilIdle()
+            assertEquals(listOf(16), publish.withdrawKinds, "kind $kind")
+            assertEquals(listOf(Triple(post.id, 16, 1L), Triple(post.id, 16, -1L)), counts.bumps)
+        }
+    }
+
+    @Test
     fun `a second tap takes the like or repost back with a deletion request, a third sends it again`() = runTest {
         val publish = FakePublish()
         val counts = FakeCounts()

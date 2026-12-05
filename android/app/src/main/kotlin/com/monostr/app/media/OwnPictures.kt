@@ -38,7 +38,7 @@ class OwnPictures(
         // the hash, not the address: the same blob may be named with another extension
         val inUse = try {
             val fields = profileFields() ?: return hashes.size
-            ownNotes().filter { it.id != exceptNoteId }.map { it.content.lowercase() } + fields.values.map { it.lowercase() } +
+            ownNotes().filter { it.id != exceptNoteId }.map(::shows) + fields.values.map { it.lowercase() } +
                 draftPictures().map { it.lowercase() }
         } catch (e: CancellationException) {
             throw e
@@ -67,7 +67,7 @@ class OwnPictures(
      */
     suspend fun published(sha256: String): Boolean {
         val texts = try {
-            ownNotes().map { it.content.lowercase() } + storedProfile().map { it.lowercase() }
+            ownNotes().map(::shows) + storedProfile().map { it.lowercase() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -76,6 +76,10 @@ class OwnPictures(
         val hash = sha256.lowercase()
         return texts.any { hash in it }
     }
+
+    /** What [note] shows, lowercased: its text and, backlog 135, its media, which a picture or video post names only in `imeta` tags. */
+    private fun shows(note: Note): String =
+        if (note.media.isEmpty()) note.content.lowercase() else (note.content + "\n" + note.media.joinToString("\n") { it.url }).lowercase()
 
     companion object {
         private val HASH = Regex("^[0-9a-f]{64}$")

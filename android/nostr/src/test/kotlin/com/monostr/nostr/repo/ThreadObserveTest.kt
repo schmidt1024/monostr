@@ -306,6 +306,25 @@ class ThreadObserveTest {
     }
 
     @Test
+    fun `an expired reply is not in the thread, an expired stored root is unavailable as a withdrawn one`() = runTest {
+        // backlog 136: an expiration long past in real time, the database stores it
+        val expired = Tag.parse(listOf("expiration", "1000"))
+        val root = root("root")
+        val kept = reply("kept", root, root)
+        val gone = EventBuilder.textNoteReply("gone", root, root, null).tags(listOf(expired)).customCreatedAt(Timestamp.fromSecs((clock++).toULong())).signWithKeys(bob)
+        val expiredRoot = EventBuilder.textNote("expired root").tags(listOf(expired)).customCreatedAt(Timestamp.fromSecs((clock++).toULong())).signWithKeys(alice)
+        val focused = reply("focused", expiredRoot, expiredRoot)
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        try {
+            listOf(root, kept, gone, expiredRoot, focused).forEach { e.save(it) }
+            assertEquals(listOf("kept"), NostrThreadRepository(e).observe(root.hex()).first().replies.map { it.content })
+            assertEquals(listOf<Slot>(Slot.Unavailable(expiredRoot.hex())), NostrThreadRepository(e).observe(focused.hex()).first().ancestors)
+        } finally {
+            e.close()
+        }
+    }
+
+    @Test
     fun `another reply of the same root asks for its own replies`() = runTest {
         val root = root("root")
         val a = reply("a", root, root)

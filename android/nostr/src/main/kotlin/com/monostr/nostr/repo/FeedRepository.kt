@@ -9,6 +9,7 @@ import com.monostr.nostr.model.Article
 import com.monostr.nostr.model.Nip10
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMapper
+import com.monostr.nostr.model.PostKinds
 import com.monostr.tips.event.Event as JsonEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -38,9 +39,9 @@ import rust.nostr.sdk.Timestamp
 
 /** Home feed and per-author timelines. */
 interface FeedRepository {
-    /** Backlog 60 / owner 2026-11-12: ids of reposted originals that arrived after their list was read (a bare kind 6 showed «not available»). */
+    /** Backlog 60 / owner 2026-11-12: ids of reposted originals that arrived after their list was read (a bare kind 6 or 16 showed «not available»). */
     val repostOriginals: Flow<Set<String>> get() = emptyFlow()
-    /** [repost] (a kind 6 whose original was missing) mapped again from the database; null while the original is still missing. */
+    /** [repost] (a kind 6 or 16 whose original was missing) mapped again from the database; null while the original is still missing. */
     suspend fun reloaded(repost: Note): Note? = null
     suspend fun follows(): List<String>
     /** Like [follows] but from the database only: never a relay fetch, empty when no kind 3 is stored (no network while typing). */
@@ -56,7 +57,7 @@ interface FeedRepository {
     suspend fun refresh(source: FeedSource = FeedSource.Following, limit: Int = 50)
     suspend fun loadMore(source: FeedSource = FeedSource.Following, before: Long, limit: Int = 50): List<Note>
     fun live(source: FeedSource = FeedSource.Following, limit: Int = 50): Flow<List<Note>>
-    /** Kind 1 and 6 by one author, newest first; fetches from relays when [fetch] is set. */
+    /** The home feed's kinds by one author, newest first; fetches from relays when [fetch] is set. */
     suspend fun notesBy(author: String, limit: Int = 50, fetch: Boolean = true): List<Note>
     /** The newest [limit] notes of one profile tab ([section]), newest first; fetches the author's latest page from relays when [fetch] is set. */
     suspend fun profileNotes(author: String, section: ProfileSection, limit: Int = 50, fetch: Boolean = true): List<Note>
@@ -80,16 +81,17 @@ interface FeedRepository {
 
 /** The tabs of a profile, like X: "Posts" the author's own root notes, "Replies" their replies, "Reposts" what they reposted. */
 enum class ProfileSection(internal val kinds: List<Int>) {
-    POSTS(listOf(1, Kinds.POLL)),
+    POSTS(PostKinds.POSTS.toList()),
     REPLIES(listOf(1)),
-    REPOSTS(listOf(6)),
+    REPOSTS(listOf(6, PostKinds.GENERIC_REPOST)),
     /** Long-form articles; read through [FeedRepository.profileArticles], not as notes. */
     ARTICLES(listOf(30023));
 
     fun keeps(note: Note): Boolean = when (this) {
-        POSTS -> note.repostOf == null && isRoot(note)
+        // backlog 135: a kind 16 of an article has no repostOf and is still no post of the author's
+        POSTS -> !note.isRepost && isRoot(note)
         REPLIES -> note.isReply
-        REPOSTS -> note.repostOf != null
+        REPOSTS -> note.isRepost && note.drawableRepost
         ARTICLES -> false
     }
 }
@@ -111,8 +113,12 @@ internal const val COVER_LIMIT = 500
 
 private val HEX64 = Regex("[0-9a-f]{64}")
 
-/** The home feed's kinds: notes, reposts and polls (kind 1068, polls task 4). */
-private val FEED_KINDS = listOf(1, 6, Kinds.POLL)
+/** The home feed's kinds: notes, reposts and polls (kind 1068, polls task 4); backlog 135: picture and video posts and generic reposts. */
+private val FEED_KINDS = listOf(1, 6, Kinds.POLL) + PostKinds.MEDIA + PostKinds.GENERIC_REPOST
+
+/** What the live subscription asks for and lets re-query the page: the page's kinds and the deletion requests. */
+private val LIVE_KINDS = FEED_KINDS + 5
+private val LIVE_KIND_SET = LIVE_KINDS.toHashSet()
 
 /** How far past now a note may be dated and still show in a feed (relays commonly refuse more). */
 private const val FUTURE_SKEW_SECONDS = 900L
@@ -171,7 +177,8 @@ class NostrFeedRepository(
 
     override suspend fun reloaded(repost: Note): Note? {
         val ev = runCatching { engine.eventById(repost.id) }.getOrNull() ?: return null
-        return NoteLoader.notes(engine, listOf(ev)).firstOrNull()?.takeIf { it.repostOf != null }
+        // an article repost without an `a` tag learns its address from the article that came
+        return NoteLoader.notes(engine, listOf(ev)).firstOrNull()?.takeIf { it.repostOf != null || it.addressRef != null }
     }
 
     private val pubkey = requireNotNull(engine.pubkey) { "feed needs a logged-in user" }
@@ -251,7 +258,7 @@ class NostrFeedRepository(
      * so that a withdrawn note leaves the local database. The database is never queried with this
      * filter: the requests would take places in the page.
      */
-    private fun liveFilter(authors: List<String>) = authorsFilter(authors, listOf(1, 6, 5, Kinds.POLL))
+    private fun liveFilter(authors: List<String>) = authorsFilter(authors, LIVE_KINDS)
 
     /**
      * Fetches a page of notes and, apart from it, the same authors' deletion requests. Two requests and
@@ -457,7 +464,7 @@ class NostrFeedRepository(
                     val kind = inc.json.kind
                     // any subscription's or fetch's event, not only this subscription's: rust-nostr reports an event once,
                     // under the subscription it came on first, so an overlapping one (notifications, a thread) may carry it
-                    (kind == 1 || kind == 6 || kind == 5 || kind == Kinds.POLL) && inc.json.pubkey in wanted
+                    kind in LIVE_KIND_SET && inc.json.pubkey in wanted
                 }
                 .conflate()
                 .collect { emit(notes(source, limit)) }
@@ -479,7 +486,7 @@ class NostrFeedRepository(
     }
 
     /**
-     * Kind 1 and kind 6 under their own limits (many notes cannot crowd the reposts out) and the author's kind 5
+     * The posts and the reposts under their own limits (many notes cannot crowd the reposts out) and the author's kind 5
      * (incremental like [fetchPage]), side by side. The user's own profile asks the write-only relays too, and waits for
      * them: the stored notes are on screen by then, and nothing else reloads this page when they land.
      */
@@ -487,13 +494,13 @@ class NostrFeedRepository(
         val authors = listOf(author)
         coroutineScope {
             val own = if (!engine.hasWriteOnly || !author.equals(pubkey, ignoreCase = true)) emptyList() else listOf(
-                async { quietly { engine.fetchWriteOnly(authorsFilter(listOf(pubkey), listOf(1, Kinds.POLL)).limit(limit.toULong())) } },
-                async { quietly { engine.fetchWriteOnly(authorsFilter(listOf(pubkey), listOf(6)).limit(limit.toULong())) } },
+                async { quietly { engine.fetchWriteOnly(authorsFilter(listOf(pubkey), ProfileSection.POSTS.kinds).limit(limit.toULong())) } },
+                async { quietly { engine.fetchWriteOnly(authorsFilter(listOf(pubkey), ProfileSection.REPOSTS.kinds).limit(limit.toULong())) } },
                 async { quietly { engine.fetchWriteOnly(ownDeletionsFilter()) } },
             )
             (listOf(
-                async { quietly { engine.fetch(authorsFilter(authors, listOf(1, Kinds.POLL)).limit(limit.toULong())) } },
-                async { quietly { engine.fetch(authorsFilter(authors, listOf(6)).limit(limit.toULong())) } },
+                async { quietly { engine.fetch(authorsFilter(authors, ProfileSection.POSTS.kinds).limit(limit.toULong())) } },
+                async { quietly { engine.fetch(authorsFilter(authors, ProfileSection.REPOSTS.kinds).limit(limit.toULong())) } },
                 async { fetchDeletions(authors, null) },
             ) + own).awaitAll()
         }
@@ -505,14 +512,14 @@ class NostrFeedRepository(
     }
 
     /**
-     * The "Posts" tab from the database (spec perf 3.5): larger pages of the author's kind 1, each event read once in
+     * The "Posts" tab from the database (spec perf 3.5): larger pages of the author's posts (notes, polls, picture and video posts), each event read once in
      * Kotlin, the root filter on that JSON, and only the kept notes go through [Withdrawn] and [NoteLoader].
      */
     private suspend fun localPosts(author: String, limit: Int): List<Note> = withContext(Dispatchers.IO) {
         val kept = ArrayList<Note>()
         var before: Long? = null
         repeat(POSTS_ROUNDS) {
-            val decoded = engine.query(pageFilter(listOf(author), POSTS_SCAN, before, listOf(1, Kinds.POLL))).map { it to NoteMapper.decoded(it) }
+            val decoded = engine.query(pageFilter(listOf(author), POSTS_SCAN, before, ProfileSection.POSTS.kinds)).map { it to NoteMapper.decoded(it) }
             if (decoded.isEmpty()) return@withContext kept.sortedByDescending { it.createdAt }
             val roots = decoded.filter { (_, ev) -> Nip10.parse(ev.tags).replyToId == null }.sortedByDescending { it.second.createdAt }
             val taken = roots.take(limit - kept.size + POSTS_SLACK)
@@ -611,7 +618,7 @@ class NostrFeedRepository(
 }
 
 /**
- * Maps events to notes, resolving bare kind 6 reposts (`e` tag only) from the local database first.
+ * Maps events to notes, resolving bare reposts (kind 6 or 16, `e` tag only) from the local database first.
  * Verified embedded originals are stored so likes and reposts of them find the event; a repost whose
  * original the database refuses (withdrawn by its author, NIP-09) is dropped.
  */
@@ -624,10 +631,13 @@ internal object NoteLoader {
         val referenced = HashMap<String, rust.nostr.sdk.Event?>()
         val withdrawn = HashSet<String>()
         for ((_, ev) in events) {
-            if (ev.kind != 6) continue
-            // a note or a poll only: a repost must not be a way to put a third party's old profile or relay list into the
-            // database, where the lookups that read the database first would use it (bug bounty 2026-11-26)
-            val embedded = NoteMapper.verifiedEmbedded(ev)?.takeIf { it.kind().asU16().toInt().let { k -> k == 1 || k == Kinds.POLL } }
+            val generic = ev.kind == PostKinds.GENERIC_REPOST
+            if (ev.kind != 6 && !generic) continue
+            // an article is read by address: the mapper uses neither the embedded copy nor the `e`
+            if (generic && NoteMapper.repostedArticle(ev.tags) != null) continue
+            // a note, a poll or a media post only: a repost must not be a way to put a third party's old profile or relay list
+            // into the database, where the lookups that read the database first would use it (bug bounty 2026-11-26)
+            val embedded = NoteMapper.verifiedEmbedded(ev)?.takeIf { it.kind().asU16().toInt() in STORED_ORIGINALS }
             if (embedded != null) {
                 // a write costs about 100 ms on a phone: the copy is saved only the first time, a stored original is just read
                 val id = embedded.id().toHex()
@@ -639,6 +649,8 @@ internal object NoteLoader {
                 // the copy in the repost's content must not bring back what its author withdrew; a failing read keeps the repost
                 if (stored.isSuccess && stored.getOrNull() == null) withdrawn += ev.id
             } else {
+                // the `k` tag spares only the lookup: an embedded copy above is checked whatever it says
+                if (generic && !drawableKind(ev)) continue
                 val id = ev.firstTagValue("e") ?: continue
                 if (id !in referenced) referenced[id] = runCatching { engine.eventById(id) }.getOrNull()
             }
@@ -646,8 +658,13 @@ internal object NoteLoader {
         // backlog 60: originals neither embedded validly nor stored are asked of the relays once, in the background; the
         // next read of the list shows them (the card meanwhile says the reposted note is not available)
         askMissing(engine, referenced.filterValues { it == null }.keys)
-        return events.filterNot { it.second.id in withdrawn }.mapNotNull { (_, ev) -> NoteMapper.note(ev) { id -> referenced[id] } }
+        // backlog 135: a generic repost of a kind the card cannot draw is left out, never shown as an empty card
+        return events.filterNot { it.second.id in withdrawn }
+            .mapNotNull { (_, ev) -> NoteMapper.note(ev) { id -> referenced[id] }?.takeUnless { it.isRepost && !it.drawableRepost } }
     }
+
+    /** Whether a kind 16's `e` original is read and, when missing, asked for: not for a kind its `k` tag names that the card cannot draw. */
+    private fun drawableKind(ev: JsonEvent): Boolean = NoteMapper.repostedKind(ev.tags).let { it == null || it in PostKinds.REPOSTABLE }
 
     private val _found = kotlinx.coroutines.flow.MutableSharedFlow<Set<String>>(extraBufferCapacity = 16)
     /** Originals [askMissing] found: the lists that showed «not available» swap in their cards. */
@@ -662,7 +679,8 @@ internal object NoteLoader {
     private fun askMissing(engine: NostrEngine, ids: Collection<String>) {
         if (asked.size > ASKED_CAP) asked.clear()
         if (missedOnce.size > ASKED_CAP) missedOnce.clear()
-        val fresh = ids.filter { it.matches(HEX64_ID) && asked.add(it) }
+        // backlog 136 (final review I1): an original found expired is gone, not missing
+        val fresh = ids.filter { it.matches(HEX64_ID) && !engine.knownExpired(it) && asked.add(it) }
         if (fresh.isEmpty()) return
         engine.backgroundScope.launch {
             fresh.chunked(DELETION_IDS_CHUNK).forEach { chunk ->
@@ -674,6 +692,9 @@ internal object NoteLoader {
             }
         }
     }
+
+    /** Originals a valid embedded copy of is saved: what the card draws as a note (an article is read by address instead). */
+    private val STORED_ORIGINALS = PostKinds.POSTS
 
     private const val ASKED_CAP = 5_000
     private val HEX64_ID = Regex("[0-9a-f]{64}")

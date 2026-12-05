@@ -1,6 +1,7 @@
 package com.monostr.app.ui.notifications
 
 import com.monostr.app.ui.common.PowFilter
+import com.monostr.app.ui.common.WordMute
 import com.monostr.nostr.StartupGate
 import com.monostr.app.R
 import com.monostr.app.data.TipSettingsStore
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,6 +60,8 @@ class NotificationsStore(
     private val mutedThreads: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     /** The user's pubkey: a like or repost of anybody else's note is no notification; null (tests) keeps everything. */
     private val me: String? = null,
+    /** Backlog 130: muted words hide strangers' replies, mentions and quotes; a change renders the rows again. */
+    private val words: WordMute = WordMute.OFF,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
     refreshEverySeconds: Long = REFRESH_EVERY_SECONDS,
     /** Spec perf2 A3: the relay refresh waits until the home feed's first page is in; the rows and the live REQ do not. */
@@ -112,7 +116,7 @@ class NotificationsStore(
         }
         scope.launch { settings.notificationsReadAt.collect { at -> _state.update { it.copy(readAt = at) } } }
         // the only writer of the rows: inputs change atomically, each snapshot renders the whole list
-        scope.launch { combine(inputs, muted, pow, mutedThreads) { i, m, p, t -> Quad(i, m, p, t) }.collect { publish(it.i, it.m, it.p, it.t) } }
+        scope.launch { combine(inputs, muted, pow, mutedThreads, words.changes.onStart { emit(Unit) }) { i, m, p, t, _ -> Quad(i, m, p, t) }.collect { publish(it.i, it.m, it.p, it.t) } }
         scope.launch { lookUpParents() }
         scope.launch { _state.map(::texts).distinctUntilChanged().collect { mentions.track(MentionNames.collectTexts(it)) } }
         scope.launch { for (request in reloads) reload() }
@@ -281,9 +285,13 @@ class NotificationsStore(
 
     private data class Quad(val i: Inputs, val m: Set<String>, val p: PowFilter, val t: Set<String>)
 
-    private fun publish(i: Inputs, mutedNow: Set<String>, powNow: PowFilter, threadsNow: Set<String>) {
-        val items = i.items ?: return
-        val visible = NotificationFilter.visible(items, mutedNow, powNow, threadsNow, i.about)
+    private fun publish(held: Inputs, mutedNow: Set<String>, powNow: PowFilter, threadsNow: Set<String>) {
+        val items = held.items ?: return
+        // backlog 136 (final review I3): a parent note held here that has expired since shows as a withdrawn one
+        val t = now()
+        val i = if (held.about.values.none { it is AboutNote.Found && it.note.isExpired(t) }) held
+        else held.copy(about = held.about.mapValues { (_, a) -> if (a is AboutNote.Found && a.note.isExpired(t)) AboutNote.Withdrawn else a })
+        val visible = NotificationFilter.visible(items, mutedNow, powNow, threadsNow, i.about, words)
         // a like or repost says "your note": only for a note known to be the user's own (a forged tag could otherwise
         // put any excerpt under that sentence — security review); own notes are stored, so this is local
         fun verified(id: String?) = me == null || (id != null && id in i.own) || (i.about[id] as? AboutNote.Found)?.note?.author == me

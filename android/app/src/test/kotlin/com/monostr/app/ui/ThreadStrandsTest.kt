@@ -134,4 +134,138 @@ class ThreadStrandsTest {
         val rows = listOf(ThreadRow.Ancestor("a", lineAbove = false), ThreadRow.Focused("f", lineAbove = true))
         assertEquals(rows, visibleRows(rows, setOf("f")))
     }
+
+    // backlog 130: notes a muted word hides leave a trace; neighbours share one row
+    private fun reply(id: String, child: Boolean = false) = ThreadRow.Reply(id, lineBelow = child, keepWhenHidden = child, orphan = false)
+    private val fourReplies = listOf(reply("R1"), reply("R2"), reply("R3"), reply("R4"))
+
+    @Test
+    fun `three neighbouring hidden replies become one row`() {
+        assertEquals(
+            listOf(ThreadRow.WordHidden("words-R1", listOf("R1", "R2", "R3")), reply("R4")),
+            visibleRows(fourReplies, shown = setOf("R4"), wordHidden = setOf("R1", "R2", "R3")),
+        )
+    }
+
+    @Test
+    fun `a visible note in between makes two rows`() {
+        val rows = fourReplies.take(3)
+        assertEquals(
+            listOf(ThreadRow.WordHidden("words-R1", listOf("R1")), reply("R2"), ThreadRow.WordHidden("words-R3", listOf("R3"))),
+            visibleRows(rows, shown = setOf("R2"), wordHidden = setOf("R1", "R3")),
+        )
+    }
+
+    @Test
+    fun `a muted account's placeholder in between makes two rows`() {
+        // R2 is a muted head kept for its shown child
+        val rows = listOf(reply("R1"), reply("R2", child = true), ThreadRow.Child("C2"), reply("R3"))
+        assertEquals(
+            listOf(ThreadRow.WordHidden("words-R1", listOf("R1")), reply("R2", child = true), ThreadRow.Child("C2"), ThreadRow.WordHidden("words-R3", listOf("R3"))),
+            visibleRows(rows, shown = setOf("C2"), wordHidden = setOf("R1", "R3")),
+        )
+    }
+
+    @Test
+    fun `a hidden reply's Show replies row leaves with it`() {
+        val rows = listOf(ThreadRow.Focused("f", lineAbove = false), reply("r"), ThreadRow.More("more-r", open = "r"), reply("s"))
+        assertEquals(
+            listOf(rows[0], ThreadRow.WordHidden("words-r", listOf("r")), reply("s")),
+            visibleRows(rows, shown = setOf("f", "s"), wordHidden = setOf("r")),
+        )
+    }
+
+    @Test
+    fun `a hidden reply with a shown child keeps the child and its Show replies row`() {
+        // the strand is still there below the placeholder, like below a muted head
+        val rows = listOf(ThreadRow.Focused("f", lineAbove = false), reply("r", child = true), ThreadRow.Child("c"), ThreadRow.More("more-r", open = "r"))
+        assertEquals(
+            listOf(rows[0], ThreadRow.WordHidden("words-r", listOf("r")), ThreadRow.Child("c"), rows[3]),
+            visibleRows(rows, shown = setOf("f", "c"), wordHidden = setOf("r")),
+        )
+    }
+
+    @Test
+    fun `a hidden reply whose child is hidden by a word too keeps its Show replies row`() {
+        val rows = listOf(reply("r", child = true), ThreadRow.Child("c"), ThreadRow.More("more-r", open = "r"))
+        assertEquals(
+            listOf(ThreadRow.WordHidden("words-r", listOf("r", "c")), rows[2]),
+            visibleRows(rows, shown = emptySet(), wordHidden = setOf("r", "c")),
+        )
+    }
+
+    @Test
+    fun `a hidden reply whose child is gone loses its Show replies row`() {
+        val rows = listOf(reply("r", child = true), ThreadRow.Child("c"), ThreadRow.More("more-r", open = "r"))
+        assertEquals(
+            listOf(ThreadRow.WordHidden("words-r", listOf("r"))),
+            visibleRows(rows, shown = emptySet(), wordHidden = setOf("r")),
+        )
+    }
+
+    @Test
+    fun `a hidden child keeps a muted head and its Show replies row`() {
+        val rows = listOf(reply("r", child = true), ThreadRow.Child("c"), ThreadRow.More("more-r", open = "r"))
+        assertEquals(
+            listOf(rows[0], ThreadRow.WordHidden("words-c", listOf("c")), rows[2]),
+            visibleRows(rows, shown = emptySet(), wordHidden = setOf("c")),
+        )
+    }
+
+    @Test
+    fun `shown ids dissolve the group`() {
+        assertEquals(fourReplies, visibleRows(fourReplies, shown = setOf("R1", "R2", "R3", "R4"), wordHidden = setOf("R1", "R2", "R3")))
+    }
+
+    @Test
+    fun `every reply hidden - neighbours share a row, the focused row stays`() {
+        val rows = listOf(
+            ThreadRow.Focused("f", lineAbove = false), reply("R1"), reply("R2", child = true), ThreadRow.Child("C2"),
+            ThreadRow.More("more-R2", open = "R2"), reply("R3"),
+        )
+        // R2's strand goes on below its placeholders: its "Show replies" stays and ends the group
+        assertEquals(
+            listOf(rows[0], ThreadRow.WordHidden("words-R1", listOf("R1", "R2", "C2")), rows[4], ThreadRow.WordHidden("words-R3", listOf("R3"))),
+            visibleRows(rows, shown = setOf("f"), wordHidden = setOf("R1", "R2", "C2", "R3")),
+        )
+    }
+
+    @Test
+    fun `a hidden ancestor is not grouped`() {
+        val rows = listOf(ThreadRow.Ancestor("a", lineAbove = false), ThreadRow.Focused("f", lineAbove = true))
+        assertEquals(rows, visibleRows(rows, shown = setOf("f"), wordHidden = setOf("a")))
+    }
+
+    @Test
+    fun `notes opened with Show keep up with likes, bookmarks, counts and profiles`() = runTest {
+        val stranger = "c".repeat(64)
+        val mutedAccount = "d".repeat(64)
+        val spam = note('8', author = stranger, createdAt = 1005, content = "casino", replyTo = focused.id, root = root.id)
+        val byMuted = note('9', author = mutedAccount, createdAt = 1006, replyTo = focused.id, root = root.id)
+        val v = ThreadView(root, focused, listOf(focused, spam, byMuted), ancestors = listOf(Slot.Shown(root)))
+        val words = com.monostr.app.ui.common.WordMute(kotlinx.coroutines.flow.MutableStateFlow(listOf("casino")), kotlinx.coroutines.flow.MutableStateFlow(emptySet()), own = "e".repeat(64))
+        val counts = FakeCounts()
+        val profiles = FakeProfiles()
+        val deletions = com.monostr.app.ui.common.NoteDeletions()
+        val c = ThreadController(
+            focused.id, FakeThreads(mapOf(focused.id to v)), profiles, FakePublish(),
+            TipDecorations(FakeTips(), FakePendingTips(), profiles, FakePublish(), eager()) { 5_000 },
+            BookmarkActions(FakeBookmarks(), eager()), counts, eager(), deletions = deletions,
+            visibility = com.monostr.app.ui.common.NoteVisibility(deletions, kotlinx.coroutines.flow.MutableStateFlow(setOf(mutedAccount)), words = words),
+        )
+        c.start(); advanceUntilIdle()
+        fun word() = c.state.value.wordHidden.getValue(spam.id).note
+        fun muted() = c.state.value.muted.getValue(byMuted.id)
+        c.like(spam); c.like(byMuted); advanceUntilIdle()
+        assertTrue(word().liked)
+        assertTrue(muted().liked)
+        c.bookmark(spam); advanceUntilIdle()
+        assertTrue(word().bookmarked)
+        c.visible(listOf(spam.id, byMuted.id))
+        assertEquals(setOf(spam.id, byMuted.id), counts.requested.flatten().toSet())
+        counts.set(spam.id, com.monostr.nostr.model.NoteCounts(3, 1, 2)); advanceUntilIdle()
+        assertEquals(com.monostr.nostr.model.NoteCounts(3, 1, 2), word().counts)
+        profiles.land(com.monostr.nostr.model.Profile(stranger, "spammer", "Spammer", null, null, null)); advanceUntilIdle()
+        assertEquals("Spammer", word().author.displayName)
+    }
 }

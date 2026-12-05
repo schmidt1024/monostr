@@ -59,6 +59,7 @@ import com.monostr.app.net.torConnected
 import com.monostr.app.net.publicAddressesOnly
 import com.monostr.app.ui.common.NoteDeletions
 import com.monostr.app.ui.common.NoteVisibility
+import com.monostr.app.ui.common.WordMute
 import com.monostr.app.ui.common.UiText
 import com.monostr.app.ui.profile.ProfileCache
 import com.monostr.app.ui.common.pluralText
@@ -166,6 +167,8 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import java.io.File
 import java.time.Duration
+import com.monostr.app.ui.report.PrefsReportedStore
+import com.monostr.app.ui.report.ReportActions
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -217,6 +220,8 @@ class Ready(
     val afterNoteDelete: suspend (Note) -> UiText?,
     /** Plan 11-B: the NIP-51 mute list (spec 9). */
     val mute: MuteRepository,
+    /** Backlog 132: private reports to the project account, by an encrypted DM. */
+    val reports: ReportActions,
     /** v0.13.9: the user's own likes and reposts for the filled icons on every screen. */
     val ownReactions: OwnReactions,
     /** Spec 2026-10-18: the NIP-51 follow sets (own and foreign). */
@@ -255,12 +260,14 @@ class Ready(
     val foreign: ForeignRelays? = null,
     /** GitHub #4: the proof of work minimum for notes of people the user does not follow. */
     val powFilter: StateFlow<PowFilter> = MutableStateFlow(PowFilter.OFF),
+    /** Backlog 130: muted words, for strangers' notes; the same instance [visibility] applies. */
+    val words: WordMute = WordMute.OFF,
 ) {
     /** Pubkeys of the muted accounts; every note list filters against them (spec 9.3). */
     val muted: StateFlow<Set<String>> get() = mute.muted
 
-    /** The one filter of every note list: deleted notes and muted accounts. */
-    val visibility: NoteVisibility = NoteVisibility(deletions, mute.muted, powFilter, mute.mutedThreads, pubkey)
+    /** The one filter of every note list: deleted notes, muted accounts, conversations and words. */
+    val visibility: NoteVisibility = NoteVisibility(deletions, mute.muted, powFilter, mute.mutedThreads, pubkey, words)
 }
 
 /**
@@ -342,8 +349,8 @@ class NostrSession @Inject constructor(
     /** Every settings store reads through it: the active account's file, or the global one while logged out. */
     private val accountPrefs: AccountPrefs,
     private val migration: AccountMigration,
-    /** A switch waits for no send: it is refused while one of the active account runs. */
-    busy: AccountBusy,
+    /** A switch waits for no send: it is refused while one of the active account runs (reports included). */
+    private val busy: AccountBusy,
 ) : SwitchedSession {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -866,14 +873,15 @@ class NostrSession @Inject constructor(
             val publish = NostrPublishRepository(engine, indexRelays = NostrAuthorRelaysRepository.INDEXERS, clientTag = { uiSettings.clientTag.first() }, powBits = { uiSettings.powBits.first() })
             val dmRelays = NostrDmRelaysRepository(engine, authorRelays)
             val dmDetached = DetachedSender(engine.ffiDispatcher, networkGate, torReady = torConnected(tor))
+            // backlog 99: in Tor mode the recipient's wrap goes over a detached connection (no signer, isolated port)
+            val dmRepo = NostrDmRepository(
+                engine,
+                // only Tor counts: Unknown and Direct keep the session path (sendGate blocks Unknown anyway)
+                torMode = { networkGate.mode.value is NetworkMode.Tor },
+                torPeerLeg = { wrap, relays -> dmDetached.send(wrap, relays, DetachedSender.DM_CONNECT, torOnly = true, graceMs = DetachedSender.DM_GRACE_MS) },
+            )
             val dms = DmSync(
-                // backlog 99: in Tor mode the recipient's wrap goes over a detached connection (no signer, isolated port)
-                NostrDmRepository(
-                    engine,
-                    // only Tor counts: Unknown and Direct keep the session path (sendGate blocks Unknown anyway)
-                    torMode = { networkGate.mode.value is NetworkMode.Tor },
-                    torPeerLeg = { wrap, relays -> dmDetached.send(wrap, relays, DetachedSender.DM_CONNECT, torOnly = true, graceMs = DetachedSender.DM_GRACE_MS) },
-                ),
+                dmRepo,
                 dmRelays, dmStore, dmSettings, publish,
                 engine::attachTemporary, engine::detachTemporary, engine.closed, engine.backgroundScope,
                 loadWrap = engine::eventById, authOk = engine.authenticated, authOkSeq = engine::authOkSeq,
@@ -898,8 +906,14 @@ class NostrSession @Inject constructor(
             val powFilter = uiSettings.powFilterBits.distinctUntilChanged().flatMapLatest { bits ->
                 if (bits <= 0) flowOf(PowFilter.OFF) else follows.followed().map { f -> if (f == null) PowFilter.OFF else PowFilter(bits, f + signer.pubkey) }
             }.stateIn(engine.backgroundScope, SharingStarted.Eagerly, PowFilter.OFF)
+            // backlog 130: the follow list is read only while words are muted; null (unknown) hides nothing
+            @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+            val followsForWords = mute.mutedWords.map { it.isNotEmpty() }.distinctUntilChanged().flatMapLatest {
+                if (it) follows.followed() else flowOf(null)
+            }.stateIn(engine.backgroundScope, SharingStarted.Eagerly, null)
+            val words = WordMute(mute.mutedWords, followsForWords, signer.pubkey)
             // one pipeline for the badge, the screen and the tip check; started by the first of them (spec perf 3.6)
-            val notificationsStore = NotificationsStore(notifications, profiles, tipSettings, engine.backgroundScope, muted = mute.muted, pow = powFilter, mutedThreads = mute.mutedThreads, me = signer.pubkey, startupGate = startupGate)
+            val notificationsStore = NotificationsStore(notifications, profiles, tipSettings, engine.backgroundScope, muted = mute.muted, pow = powFilter, mutedThreads = mute.mutedThreads, me = signer.pubkey, words = words, startupGate = startupGate)
             val relaySeen = SyncMarks(File(dir, RELAY_SEEN_FILE))
             val ownReactions = NostrOwnReactions(engine, scope = engine.backgroundScope, gate = startupGate, marks = syncMarks)
             // followers = the largest NIP-45 COUNT of the relays (0.22.4: no proprietary index any more)
@@ -994,6 +1008,17 @@ class NostrSession @Inject constructor(
                 locator = locator,
                 foreign = foreign,
                 powFilter = powFilter,
+                words = words,
+                // built only: the store of reported targets is read when a sheet asks, never at start
+                reports = ReportActions(
+                    dm = dmRepo, dmRelays = dmRelays, sendGate = sendGate, mute = mute,
+                    store = PrefsReportedStore(accountPrefs, signer.pubkey), scope = engine.backgroundScope,
+                    ownPubkey = signer.pubkey,
+                    // no signer state tells NIP-44 up front today: a local key always can, Amber answers only when asked
+                    // (an old build without NIP-44 then fails the send, «Sending failed», and the sheet stays)
+                    canEncrypt = { true },
+                    busy = busy,
+                ),
             )
         } catch (e: Exception) {
             SessionCleanup.closeAll({ dmStore.close() }, { engine.close() })

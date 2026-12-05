@@ -1,9 +1,11 @@
 package com.monostr.nostr.repo
 
+import com.monostr.nostr.model.PostKinds
 import com.monostr.tips.Kinds
 import com.monostr.tips.RelayHosts
 import com.monostr.nostr.Exit
 import com.monostr.nostr.NostrEngine
+import com.monostr.nostr.model.Expiration
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMapper
 import com.monostr.nostr.model.ZapQuote
@@ -110,7 +112,16 @@ class NostrQuoteRepository(
 
     /** Caller holds [lock]. */
     private fun memo(id: String): QuoteResult? {
-        found[id]?.let { return it }
+        found[id]?.let { r ->
+            // backlog 136 (final review I3): a remembered note that has expired since gives what a withdrawn one gives
+            val t = now()
+            if (r !is QuoteResult.Found || !r.note.isExpired(t)) return r
+            found.remove(id)
+            // S1/R1: only the note's own expiration marks and deletes this id (a quote card holds no repost, kept as the rule)
+            if (r.note.kind in Expiration.KINDS && Expiration.isExpired(r.note.expiresAt, t)) engine.forgetExpired(id)
+            missing[id] = now()
+            return QuoteResult.Missing
+        }
         val at = missing[id] ?: return null
         if (at + missingSeconds > now()) return QuoteResult.Missing
         missing.remove(id)
@@ -142,6 +153,8 @@ class NostrQuoteRepository(
 
     /** [short]: called when some of the hint relays got no slot in the foreign budget. */
     private suspend fun lookup(id: String, hints: List<String>, authors: List<String>, short: () -> Unit): QuoteResult {
+        // backlog 136 (final review I1): found expired, it is gone; no relay is asked for it again
+        if (engine.knownExpired(id)) return QuoteResult.Missing
         local(id)?.let { return it }
         loadCount.incrementAndGet()
         val hinted = if (hintsAllowed()) hints.filter(relayFilter).take(MAX_HINTS) else emptyList()
@@ -155,7 +168,7 @@ class NostrQuoteRepository(
             }
             val relays = (held + engine.readRelayUrls()).distinct()
             if (relays.isNotEmpty()) {
-                quietly { engine.fetchFrom(relays, Filter().kinds(listOf(Kind(1u), Kind(Kinds.POLL.toUShort()), Kind(ZapReceipts.RECEIPT.toUShort()))).id(EventId.parse(id)).limit(1u), timeout, attach = false, exit = Exit.AllIds(setOf(id))) }
+                quietly { engine.fetchFrom(relays, Filter().kinds(QUOTED_KINDS.map { Kind(it.toUShort()) }).id(EventId.parse(id)).limit(1u), timeout, attach = false, exit = Exit.AllIds(setOf(id))) }
             }
         } finally {
             if (foreign != null) foreign.release(held) else engine.detachTemporary(held)
@@ -169,12 +182,12 @@ class NostrQuoteRepository(
         return QuoteResult.Missing
     }
 
-    /** A stored kind 1 note, kind 1068 poll or kind 9735 zap receipt; a malformed receipt counts as not there. */
+    /** A stored kind 1 note, kind 1068 poll, picture or video post or kind 9735 zap receipt; a malformed receipt counts as not there. */
     private suspend fun local(id: String): QuoteResult? {
         val event = engine.eventById(id) ?: return null
         return when (event.kind().asU16().toInt()) {
-            1, Kinds.POLL -> event.takeIf { !Withdrawn.isWithdrawn(engine, it) }?.let { NoteMapper.note(it, withQuote = false) }?.let(QuoteResult::Found)
-            ZapReceipts.RECEIPT -> event.takeIf { !Withdrawn.isWithdrawn(engine, it) }?.let(ZapReceipts::parse)?.let(QuoteResult::Zap)
+            1, Kinds.POLL, in PostKinds.MEDIA -> event.takeIf { !Withdrawn.isWithdrawn(engine, it, now()) }?.let { NoteMapper.note(it, withQuote = false) }?.let(QuoteResult::Found)
+            ZapReceipts.RECEIPT -> event.takeIf { !Withdrawn.isWithdrawn(engine, it, now()) }?.let(ZapReceipts::parse)?.let(QuoteResult::Zap)
             else -> null
         }
     }
@@ -185,5 +198,7 @@ class NostrQuoteRepository(
         const val MAX_HINTS = 3
         /** Mentioned people asked when the reference names no author: the first few, a long mention list asks no more. */
         const val MAX_GUESSES = 3
+        /** What a quote card draws: notes, polls, picture and video posts (backlog 135) and zap receipts. */
+        val QUOTED_KINDS = listOf(1, Kinds.POLL, ZapReceipts.RECEIPT) + PostKinds.MEDIA
     }
 }

@@ -3,6 +3,7 @@ package com.monostr.app.ui
 import com.monostr.app.ui.common.QuoteLoader
 import com.monostr.app.ui.common.QuoteTap
 import com.monostr.app.ui.common.QuoteUi
+import com.monostr.app.ui.common.WordMute
 import com.monostr.nostr.model.Profile
 import com.monostr.nostr.model.ZapQuote
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,6 +85,77 @@ class QuoteLoaderTest {
         assertEquals(QuoteTap.Note("1".repeat(64)), QuoteTap.of(QuoteUi.Muted, "1".repeat(64)))
         val open = QuoteUi.Zap(zap.copy(zappedNote = null), null, Profile.empty(bob))
         assertEquals(QuoteTap.Profile(alice), QuoteTap.of(open, zap.id))
+    }
+
+    private val bob = "b".repeat(64)
+    private fun words(follows: Set<String>? = emptySet()) = WordMute(MutableStateFlow(listOf("casino")), MutableStateFlow(follows), bob)
+
+    @Test
+    fun `a quoted stranger's note with a muted word loads as WordMuted`() = runTest {
+        val quoted = note('1', alice, 100, content = "free casino coins")
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(emptySet()), words())
+        val ui = loader.load(quoted.id, emptyList())
+        assertEquals(QuoteUi.WordMuted, ui)
+        // a tap still opens the note, like a muted account's quote
+        assertEquals(QuoteTap.Note(quoted.id), QuoteTap.of(ui, quoted.id))
+        // follow set unknown: shown
+        val unknown = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(emptySet()), words(follows = null))
+        assertTrue(unknown.load(quoted.id, emptyList()) is QuoteUi.Found)
+    }
+
+    @Test
+    fun `a followed author's quoted note loads as Found`() = runTest {
+        val quoted = note('1', alice, 100, content = "free casino coins")
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(emptySet()), words(follows = setOf(alice)))
+        assertTrue(loader.load(quoted.id, emptyList()) is QuoteUi.Found)
+        // an own note is shown too
+        val own = note('2', bob, 100, content = "my casino story")
+        val mine = QuoteLoader(FakeQuotes(mapOf(own.id to own)), FakeProfiles(), MutableStateFlow(emptySet()), words())
+        assertTrue(mine.load(own.id, emptyList()) is QuoteUi.Found)
+    }
+
+    @Test
+    fun `cached() answers WordMuted for a stored hit`() = runTest {
+        val quoted = note('1', alice, 100, content = "free casino coins")
+        val list = MutableStateFlow(emptyList<String>())
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(emptySet()), WordMute(list, MutableStateFlow(emptySet()), bob))
+        assertTrue(loader.load(quoted.id, emptyList()) is QuoteUi.Found)
+        // an added word hides the kept card
+        list.value = listOf("casino")
+        assertEquals(QuoteUi.WordMuted, loader.cached(quoted.id))
+        // a removed word brings it back
+        list.value = emptyList()
+        assertTrue(loader.cached(quoted.id) is QuoteUi.Found)
+        // a note the repository stored but the loader never kept
+        val stored = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted), stored = true), FakeProfiles(), MutableStateFlow(emptySet()), words())
+        assertEquals(QuoteUi.WordMuted, stored.cached(quoted.id))
+    }
+
+    @Test
+    fun `a muted account wins over a muted word`() = runTest {
+        val quoted = note('1', alice, 100, content = "free casino coins")
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted), stored = true), FakeProfiles(), MutableStateFlow(setOf(alice)), words())
+        assertEquals(QuoteUi.Muted, loader.load(quoted.id, emptyList()))
+        assertEquals(QuoteUi.Muted, loader.cached(quoted.id))
+    }
+
+    @Test
+    fun `the loader without words shows a word hit and shares the kept cards, the account mute stays`() = runTest {
+        val quoted = note('1', alice, 100, content = "free casino coins")
+        val quotes = FakeQuotes(mapOf(quoted.id to quoted), stored = true)
+        val muted = MutableStateFlow(emptySet<String>())
+        val loader = QuoteLoader(quotes, FakeProfiles(), muted, words())
+        val plain = loader.withoutWords()
+        assertNull(plain.cached(quoted.id))
+        assertTrue(plain.load(quoted.id, emptyList()) is QuoteUi.Found)
+        assertTrue(plain.cached(quoted.id) is QuoteUi.Found)
+        // one kept card for both: the word rule still applies through the loader with words
+        assertEquals(QuoteUi.WordMuted, loader.cached(quoted.id))
+        assertEquals(QuoteUi.WordMuted, loader.load(quoted.id, emptyList()))
+        assertEquals(1, quotes.calls.size)
+        muted.value = setOf(alice)
+        assertEquals(QuoteUi.Muted, plain.cached(quoted.id))
+        assertEquals(QuoteUi.Muted, plain.load(quoted.id, emptyList()))
     }
 
     @Test

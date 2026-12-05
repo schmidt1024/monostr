@@ -1,5 +1,7 @@
 package com.monostr.app.ui.search
 
+import com.monostr.app.ui.feed.actionTarget
+import androidx.annotation.VisibleForTesting
 import com.monostr.app.ui.feed.target
 import com.monostr.nostr.repo.CountsRepository
 import com.monostr.app.net.SendGate
@@ -119,17 +121,31 @@ class SearchController(
     private var debounce: Job? = null
     private var running: Job? = null
     private var attached: List<String> = emptyList()
+    /**
+     * The hits of the current search as found, before [visibility] (backlog 130); what is shown is filtered from here.
+     * Kept only while words are muted: with none, the screen does no more per note than before the feature.
+     */
+    private var raw: List<NoteUi> = emptyList()
+    /** [raw] as it stands; tests read it to see that no words keep nothing. */
+    @VisibleForTesting
+    internal val rawHits: List<NoteUi> get() = raw
     /** The first local people of this screen are marked once (spec perf 3.9). */
     private var peopleMarked = false
 
     fun start() {
-        scope.launch { profiles.updates.collect { byKey -> _state.update { s -> s.copy(notes = s.notes.map { it.withProfiles(byKey) }) } } }
+        scope.launch {
+            profiles.updates.collect { byKey ->
+                if (raw.isNotEmpty()) raw = raw.map { it.withProfiles(byKey) }
+                _state.update { s -> s.copy(notes = s.notes.map { it.withProfiles(byKey) }) }
+            }
+        }
         mentions.follow(_state.map { s -> s.notes.map { it.note } })
         recentSearches?.let { r -> scope.launch { r.recent.collect { list -> _state.update { it.copy(recent = list) } } } }
         bookmarks.ensureLoaded()
         scope.launch { bookmarks.changes.collect { _state.update { s -> s.copy(notes = s.notes.mapKeep(bookmarks::flags)) } } }
         scope.launch { actions.changes.collect { _state.update { s -> s.copy(notes = s.notes.mapKeep(actions::flags)) } } }
-        scope.launch { visibility.changes.collect { _state.update { s -> s.copy(notes = visibility.visible(s.notes)) } } }
+        // from the hits as found, not from what is shown: a removed word or a followed stranger brings notes back
+        scope.launch { visibility.changes.collect { refilter() } }
         // a request started on another screen greys the entry here too, and frees it again when it failed
         scope.launch { deletions.pending.collect { _state.update { s -> s.copy(notes = s.notes.mapKeep(actions::flags)) } } }
         decorations.start()
@@ -201,7 +217,10 @@ class SearchController(
             if (entry != null) scope.launch { recentSearches?.add(entry) }
         }
         when (q) {
-            SearchQuery.Empty -> _state.update { it.copy(mode = SearchMode.IDLE, people = emptyList(), notes = emptyList(), hashtag = null, loading = false, error = null, searched = false) }
+            SearchQuery.Empty -> {
+                raw = emptyList()
+                _state.update { it.copy(mode = SearchMode.IDLE, people = emptyList(), notes = emptyList(), hashtag = null, loading = false, error = null, searched = false) }
+            }
             is SearchQuery.Profile -> { _nav.tryEmit(SearchNav.Profile(q.pubkey)); _state.update { it.copy(query = "") } }
             is SearchQuery.Thread -> { _nav.tryEmit(SearchNav.Thread(q.noteId)); _state.update { it.copy(query = "") } }
             is SearchQuery.Hashtag -> running = scope.launch { hashtag(q.tag) }
@@ -213,6 +232,7 @@ class SearchController(
     private suspend fun text(q: String) {
         val relays = searchRelays.first()
         val local = try { search.profilesLocal(q) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        raw = emptyList()
         _state.update { it.copy(mode = SearchMode.TEXT, hashtag = null, people = local, notes = emptyList(), loading = true, error = null, noSearchRelays = relays.isEmpty(), searched = false) }
         if (!peopleMarked) { peopleMarked = true; PerfTrace.mark("search people shown") }
         try {
@@ -225,6 +245,7 @@ class SearchController(
                 val p = people.await()
                 val decorated = decorate(n.items)
                 val err = (p.error ?: n.error)?.userMessage()
+                raw = if (wordsMuted()) decorated else emptyList()
                 _state.update { it.copy(notes = visibility.visible(decorated.map(::flagged)), loading = false, error = err, searched = true) }
                 decorations.track(n.items)
             }
@@ -237,11 +258,13 @@ class SearchController(
 
     private suspend fun hashtag(tag: String, until: Long? = null) {
         if (until == null) {
+            raw = emptyList()
             _state.update { it.copy(mode = SearchMode.HASHTAG, hashtag = tag, people = emptyList(), notes = emptyList(), loading = true, error = null, searched = false) }
             // spec perf 3.8: what the database holds shows at once; the relays' page replaces it when it lands
             val stored = try { search.hashtagLocal(tag) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
             if (stored.isNotEmpty()) {
                 val decorated = decorate(stored)
+                raw = if (wordsMuted()) decorated else emptyList()
                 _state.update { s -> s.copy(notes = visibility.visible(decorated.map(::flagged))) }
                 decorations.track(stored)
             }
@@ -251,14 +274,24 @@ class SearchController(
             val decorated = decorate(out.items)
             if (until == null) { fillLeft = FILL_PAGES; oldestLoaded = null }
             decorated.minOfOrNull { it.note.createdAt }?.let { o -> oldestLoaded = minOf(oldestLoaded ?: o, o) }
-            _state.update { s ->
-                val decorated = decorated.map(::flagged)
-                val notes = visibility.visible(if (until == null) decorated else (s.notes + decorated).distinctBy { it.note.id })
-                s.copy(notes = notes, loading = false, loadingMore = false, error = out.error?.userMessage(), searched = true)
+            if (wordsMuted()) {
+                // raw is empty when the first word came after these results: nothing was hidden yet, so the shown notes are all
+                raw = if (until == null) decorated else (raw.ifEmpty { _state.value.notes } + decorated).distinctBy { it.note.id }
+                _state.update { s -> s.copy(notes = shown(s, raw), loading = false, loadingMore = false, error = out.error?.userMessage(), searched = true) }
+            } else {
+                // the last word just went and the list has not re-filtered yet: its notes come back here, not lost with raw
+                val before = raw
+                raw = emptyList()
+                _state.update { s ->
+                    val decorated = decorated.map(::flagged)
+                    val kept = if (before.isEmpty()) s.notes else shown(s, before)
+                    val notes = visibility.visible(if (until == null) decorated else (kept + decorated).distinctBy { it.note.id })
+                    s.copy(notes = notes, loading = false, loadingMore = false, error = out.error?.userMessage(), searched = true)
+                }
             }
             decorations.track(_state.value.notes.map { it.note })
-            // what the proof of work filter leaves can be nothing, and an empty list never asks for more
-            if (visibility.pow.value.on && out.items.isNotEmpty() && _state.value.notes.size < FILL_TARGET && fillLeft > 0) {
+            // what the proof of work filter or muted words leave can be nothing, and an empty list never asks for more
+            if (visibility.thinsPages && out.items.isNotEmpty() && _state.value.notes.size < FILL_TARGET && fillLeft > 0) {
                 fillLeft--
                 loadPage()
             }
@@ -283,7 +316,7 @@ class SearchController(
         // loading: the first page is still on its way (stored notes may show already); a paged fetch would race it
         if (s.mode != SearchMode.HASHTAG || s.loading || s.loadingMore) return
         val lastShown = s.notes.lastOrNull()?.note?.createdAt
-        val until = (if (visibility.pow.value.on) listOfNotNull(oldestLoaded, lastShown).minOrNull() else lastShown) ?: return
+        val until = (if (visibility.thinsPages) listOfNotNull(oldestLoaded, lastShown).minOrNull() else lastShown) ?: return
         _state.update { it.copy(loadingMore = true) }
         running = scope.launch { hashtag(tag, until = until) }
     }
@@ -339,6 +372,30 @@ class SearchController(
         _state.update { s -> s.copy(notes = s.notes.mapKeep(actions::flags), message = message.asMessage()) }
     }
 
+    /** Whether the word rule can drop notes, so [raw] must be kept to bring them back. */
+    private fun wordsMuted() = visibility.words.words.value.isNotEmpty()
+
+    /**
+     * Filters again after a filter change: from [raw] while words are muted, else from what is shown, as before the
+     * feature. The first word starts [raw] from what is shown (words hid nothing yet); after the last word the notes it
+     * hid come back from [raw] one last time, then it is let go.
+     */
+    private fun refilter() {
+        val words = wordsMuted()
+        var hits = raw
+        _state.update { s ->
+            hits = if (words) raw.ifEmpty { s.notes } else raw
+            s.copy(notes = if (hits.isEmpty()) visibility.visible(s.notes) else shown(s, hits))
+        }
+        raw = if (words) hits else emptyList()
+    }
+
+    /** What [visibility] leaves of [hits]; a note shown already keeps its card, the others get the current flags. */
+    private fun shown(s: SearchUiState, hits: List<NoteUi>): List<NoteUi> {
+        val byId = s.notes.associateBy { it.note.id }
+        return visibility.visible(hits.map { byId[it.note.id] ?: flagged(it) })
+    }
+
     /** [ui] with the current tips and flags; applied inside `_state.update`, so a change during a slow profile lookup is not undone. */
     private fun flagged(ui: NoteUi): NoteUi = withCounts(actions.flags(bookmarks.flags(decorations.decorate(ui))))
 
@@ -349,7 +406,7 @@ class SearchController(
     /** Visible hit ids from the list; counts are requested for their targets, as in the feed (spec 4.2). */
     fun visible(noteIds: List<String>) {
         val wanted = noteIds.toSet()
-        val targets = _state.value.notes.filter { it.note.id in wanted }.map { it.target.id }.distinct()
+        val targets = _state.value.notes.filter { it.note.id in wanted }.mapNotNull { it.actionTarget?.id }.distinct()
         if (targets.isNotEmpty()) { counts?.request(targets); actions.check(targets) }
     }
 

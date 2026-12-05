@@ -6,6 +6,7 @@ import com.monostr.nostr.RefreshGate
 import com.monostr.nostr.model.Nip10
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMapper
+import com.monostr.nostr.model.PostKinds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -39,6 +40,13 @@ interface ThreadRepository {
 
     /** One note from the local database, fetched once when missing; null when unknown. */
     suspend fun note(id: String): Note?
+
+    /**
+     * Backlog 135: whether [id] is known here as withdrawn (NIP-09), where [note] gives null as it does for an unknown id:
+     * stored with its author's deletion request, or not stored while a stored request names it (the database drops an event
+     * its author deleted). Local only, no relay is asked; false when nothing is known.
+     */
+    suspend fun withdrawn(id: String): Boolean = false
 }
 
 class NostrThreadRepository(
@@ -155,7 +163,20 @@ class NostrThreadRepository(
 
     override suspend fun note(id: String): Note? = loadNote(id)
 
+    override suspend fun withdrawn(id: String): Boolean {
+        if (!HEX_ID.matches(id)) return false
+        // backlog 136 (final review I1): found expired and deleted since, it stays gone (the composer refuses a comment on it)
+        if (engine.knownExpired(id)) return true
+        // stored: it arrived after its author's request, NIP-09 decides as everywhere else
+        engine.eventById(id)?.let { return Withdrawn.isWithdrawn(engine, it) }
+        // not stored, yet a deletion request names it: the database drops (and then refuses) an event once its author asks,
+        // and without the event the request's author cannot be checked against it, so any request counts here
+        return engine.query(Filter().kind(Kind(5u)).event(EventId.parse(id)).limit(1u)).isNotEmpty()
+    }
+
     private suspend fun loadNote(id: String): Note? {
+        // backlog 136 (final review I1): what a withdrawn note gives, without asking the relays for it again
+        if (engine.knownExpired(id)) return null
         val local = engine.eventById(id)
         val ev = local ?: run {
             quietly { engine.fetch(Filter().id(EventId.parse(id)), fetchTimeout, exit = Exit.AllIds(setOf(id))) }
@@ -163,7 +184,8 @@ class NostrThreadRepository(
         }
         // through NoteLoader: a repost opened here shows its stored original, not an empty card (backlog 60)
         val note = ev?.takeUnless { Withdrawn.isWithdrawn(engine, it) }?.let { NoteLoader.notes(engine, listOf(it)).firstOrNull() } ?: return null
-        val missing = note.repostedId?.takeIf { note.isRepost && note.repostOf == null } ?: return note
+        // backlog 135: a repost of an article has no original note to wait for, its card reads the article by address
+        val missing = note.repostedId?.takeIf { note.isRepost && note.repostOf == null && note.addressRef == null } ?: return note
         // the thread waits for the relays anyway: the original is asked for here, not only in the background
         quietly { engine.fetch(Filter().id(EventId.parse(missing)), fetchTimeout, exit = Exit.AllIds(setOf(missing))) }
         return NoteLoader.notes(engine, listOf(ev)).firstOrNull() ?: note
@@ -270,7 +292,8 @@ class NostrThreadRepository(
 
     private suspend fun rootAuthor(s: ThreadState): String? {
         if (s.rootId == s.focused.id) return s.focused.author
-        val stored = if (HEX_ID.matches(s.rootId)) engine.queryDecoded(idsFilter(listOf(s.rootId))).firstOrNull { it.kind == 1 || it.kind == Kinds.POLL || it.kind == Kinds.COMMENT }?.pubkey else null
+        // backlog 135: a picture or video post is a root as a poll is
+        val stored = if (HEX_ID.matches(s.rootId)) engine.queryDecoded(idsFilter(listOf(s.rootId))).firstOrNull { it.kind == 1 || it.kind == Kinds.COMMENT || it.kind in PostKinds.COMMENTED }?.pubkey else null
         return stored ?: s.focused.rootHint?.author
     }
 
@@ -311,13 +334,15 @@ class NostrThreadRepository(
         val taggedIds = tagged.mapTo(HashSet()) { it.second.id }
         val focusedNow = byId[s.focused.id]
         val rootNow = if (s.rootId == s.focused.id) focusedNow else byId[s.rootId]
+        // only kind 1 and 1111 are read as replies (REPLY_KINDS), so no repost is among them
         val replies = kept
             .filter { it.id in taggedIds && it.id != s.rootId && s.holds(it) }
             .distinctBy { it.id }
             .mapNotNull { NoteMapper.note(it) }
             .sortedBy { it.createdAt }
-        // the focused note as loaded (a repost with its original resolved, backlog 60) when it is the root itself
-        val root = if (rootNow != null && s.rootId == s.focused.id) s.focused else rootNow?.let { NoteMapper.note(it) }
+        // the focused note as loaded (a repost with its original resolved, backlog 60) when it is the root itself. A root that
+        // a reply names may be any event: a repost of a repost there would draw an empty card (backlog 135), so it is left out
+        val root = if (rootNow != null && s.rootId == s.focused.id) s.focused else rootNow?.let { NoteMapper.note(it) }?.takeIf { it.drawableRepost }
         return ThreadView(root, s.focused, replies, gone = focusedNow == null, ancestors = ancestors, repliesFetched = fetched)
     }
 

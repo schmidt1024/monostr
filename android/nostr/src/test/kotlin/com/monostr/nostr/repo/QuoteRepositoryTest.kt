@@ -155,6 +155,84 @@ class QuoteRepositoryTest {
         e.close()
     }
 
+    private fun mediaPost(kind: Int, text: String) = EventBuilder(Kind(kind.toUShort()), text).tags(listOf(
+        Tag.parse(listOf("title", "Alps")), Tag.parse(listOf("imeta", "url https://192.0.2.1/a.jpg", "m image/jpeg")),
+    )).signWithKeys(alice)
+
+    @Test
+    fun `a stored picture or video post is found with its title, text and media`() = runTest {
+        // backlog 135
+        val e = engine()
+        val r = repo(e)
+        for (kind in listOf(20, 21, 22)) {
+            val ev = mediaPost(kind, "view $kind")
+            e.save(ev)
+            val found = r.get(ev.id().toHex()) as QuoteResult.Found
+            assertEquals(kind, found.note.kind)
+            assertEquals("Alps", found.note.title)
+            assertEquals("view $kind", found.note.content)
+            assertEquals(listOf("https://192.0.2.1/a.jpg"), found.note.media.map { it.url })
+        }
+        assertEquals(0, r.loads)
+        e.close()
+    }
+
+    @Test
+    fun `a withdrawn picture post is not found, nor is a kind the app cannot draw`() = runTest {
+        val e = engine()
+        val ev = mediaPost(20, "gone")
+        // the request arrives first: the database keeps the post, the quote must not show it
+        e.save(EventBuilder(Kind(5u), "").tags(listOf(Tag.parse(listOf("e", ev.id().toHex())))).signWithKeys(alice))
+        e.save(ev)
+        val r = repo(e)
+        assertTrue(e.eventById(ev.id().toHex()) != null)
+        assertEquals(QuoteResult.Missing, r.get(ev.id().toHex()))
+        val list = EventBuilder(Kind(30000u), "").tags(listOf(Tag.parse(listOf("d", "x")))).signWithKeys(alice)
+        e.save(list)
+        assertEquals(QuoteResult.Missing, r.get(list.id().toHex()))
+        e.close()
+    }
+
+    @Test
+    fun `an expired note is not found, as a withdrawn one`() = runTest {
+        // backlog 136: an expiration long past in real time, the database stores it
+        val e = engine()
+        val ev = EventBuilder.textNote("expired").tags(listOf(Tag.parse(listOf("expiration", "1000")))).signWithKeys(alice)
+        e.save(ev)
+        assertTrue(e.eventById(ev.id().toHex()) != null)
+        assertEquals(QuoteResult.Missing, repo(e).get(ev.id().toHex()))
+        e.close()
+    }
+
+    @Test
+    fun `final review I3, a remembered quote that expires since is not shown any more`() = runTest {
+        // the repository's own clock decides (final review M4), not the real time
+        val e = engine()
+        val ev = EventBuilder.textNote("soon gone").tags(listOf(Tag.parse(listOf("expiration", (time + 60).toString())))).signWithKeys(alice)
+        e.save(ev)
+        val id = ev.id().toHex()
+        val repo = repo(e)
+        assertTrue(repo.get(id) is QuoteResult.Found)
+        time += 60
+        assertEquals(QuoteResult.Missing, repo.cached(id))
+        assertEquals(QuoteResult.Missing, repo.get(id))
+        e.close()
+    }
+
+    @Test
+    fun `a video post missing locally is fetched from the hint relay in the one request`() = runTest {
+        val ev = mediaPost(21, "from the hint")
+        SilentWsRelay(serve = listOf(ev.asJson())).use { relay ->
+            val e = engine()
+            val found = repo(e).get(ev.id().toHex(), listOf(relay.url))
+            assertEquals("from the hint", (found as QuoteResult.Found).note.content)
+            assertEquals(1, relay.requests.size)
+            val kinds = Regex("\"kinds\":\\[([^\\]]*)]").find(relay.requests.single())!!.groupValues[1].split(",").map { it.trim().toInt() }
+            assertTrue(kinds.containsAll(listOf(20, 21, 22)), relay.requests.single())
+            e.close()
+        }
+    }
+
     private fun relayList(k: Keys, vararg tags: List<String>) = EventBuilder(Kind(10002u), "").tags(tags.map { Tag.parse(it) }).signWithKeys(k)
 
     /** A real locator over an own relay that has nothing, the [indexer] serving kind 10002, and foreign relays on loopback. */

@@ -54,6 +54,7 @@ import com.monostr.app.ui.common.MessageSnackbar
 import com.monostr.app.ui.common.NoteCard
 import com.monostr.app.ui.common.NoteMenu
 import com.monostr.app.ui.common.MutedRow
+import com.monostr.app.ui.common.WordHiddenRow
 import com.monostr.app.ui.common.PendingRow
 import com.monostr.app.ui.common.ShowBarsWhenStuck
 import com.monostr.app.ui.common.ShowRepliesRow
@@ -129,10 +130,12 @@ internal fun FeedList(
                         chain?.ancestors?.forEachIndexed { i, id ->
                             val above = i > 0
                             val a = state.ancestors[id] ?: state.mutedAncestors[id]?.takeIf { id in shownMuted }
+                                ?: state.wordAncestors[id]?.note?.takeIf { id in shownMuted }
                             val article = state.articles[id]
                             if (article != null) ChainCardRow(lineBelow = true) { AddressCard(article, names, onOpenProfile = nav.onOpenProfile, modifier = Modifier.testTag("feed-article-root")) }
                             else if (a == null && id in state.pending) PendingRow(lineAbove = above, lineBelow = true)
                             else if (a == null && id in state.mutedAncestors) MutedRow(lineAbove = above, lineBelow = true, onShow = { shownMuted = shownMuted + id })
+                            else if (a == null && id in state.wordAncestors) WordHiddenRow(1, onShow = { shownMuted = shownMuted + id }, lineAbove = above, lineBelow = true)
                             else if (a == null) UnavailableRow(lineAbove = above, lineBelow = true)
                             else NoteCard(
                                 note = a,
@@ -155,6 +158,8 @@ internal fun FeedList(
                                 replyContext = false,
                                 lineAbove = above,
                                 lineBelow = true,
+                                // shown on tap: the line says which word hid it
+                                mutedWord = state.wordAncestors[id]?.word,
                             )
                             if (i == 0 && chain.cut) ShowRepliesRow(onClick = { nav.onOpenThread(n.target.id) })
                         }

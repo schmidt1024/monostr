@@ -584,6 +584,21 @@
     <string name="article_deleted">Article deleted</string>
     <string name="article_open_browser">Open in browser</string>
     <string name="conversation_show_muted">Show</string>
+    <string name="muted_word_placeholder">Note hidden by a muted word</string>
+    <plurals name="muted_words_placeholder_n">
+        <item quantity="one">%d note hidden by muted words</item>
+        <item quantity="other">%d notes hidden by muted words</item>
+    </plurals>
+    <string name="muted_word_line">Muted word: %1$s</string>
+    <string name="mute_settings_words">Muted words</string>
+    <string name="muted_words_explain">Notes with these words are hidden when they come from people you don\'t follow. Direct messages are not filtered.</string>
+    <string name="muted_words_field">Word or phrase</string>
+    <string name="muted_words_add">Add</string>
+    <string name="muted_words_empty">No muted words.</string>
+    <string name="muted_words_duplicate">Already in the list.</string>
+    <string name="muted_words_full">The list is full (100 words).</string>
+    <string name="muted_words_too_long">Too long in lower case (50 characters at most).</string>
+    <string name="muted_words_remove">Remove %1$s</string>
     <string name="action_quote">Quote</string>
     <string name="compose_quote_hint">Quote</string>
     <string name="profile_edit">Edit profile</string>
@@ -656,7 +671,7 @@
     <string name="settings_media_server_hint">Pictures you attach are uploaded to this Blossom server. They are public.</string>
     <string name="settings_media_server_invalid">Must be an https:// address without a path</string>
     <string name="settings_media_server_reset">Restore default</string>
-    <string name="about_media">Pictures you upload go to %1$s by default and are public to anyone who has the link. You can use your own Blossom server instead: Settings › Content &amp; media › Media server. To report a picture on %1$s, send its link to the Monostr project account on Nostr.</string>
+    <string name="about_media">Pictures you upload go to %1$s by default and are public to anyone who has the link. You can use your own Blossom server instead: Settings › Content &amp; media › Media server. To report a picture on %1$s, send its link to the Monostr project account on Nostr. To report a note or an account, use its menu.</string>
     <string name="note_menu">More</string>
     <string name="note_menu_copy_link">Copy link</string>
     <string name="note_menu_copy_text">Copy text</string>
@@ -989,6 +1004,18 @@
     <string name="poll_vote_failed">Vote not sent. Check your connection.</string>
     <string name="poll_your_vote">Your vote</string>
     <string name="compose_poll">Poll</string>
+    <string name="note_expired">Expired</string>
+    <string name="note_expires_minutes">Disappears in %1$d min</string>
+    <string name="note_expires_hours">Disappears in %1$d h</string>
+    <string name="note_expires_days">Disappears in %1$d d</string>
+    <string name="compose_expire">Disappears after</string>
+    <string name="compose_expire_off">Off</string>
+    <string name="compose_expire_hour">1 hour</string>
+    <string name="compose_expire_day">1 day</string>
+    <string name="compose_expire_week">1 week</string>
+    <string name="compose_expire_month">1 month</string>
+    <string name="compose_expire_hint">Relays and other apps are asked to delete the note then. Copies may remain.</string>
+    <string name="compose_expire_set">Disappears after: %1$s</string>
     <string name="poll_choice">Choice %d</string>
     <string name="poll_choice_optional">Choice %d (optional)</string>
     <string name="poll_add_choice">Add choice</string>
@@ -1029,4 +1056,23 @@
     <string name="compose_share_waiting_mark">Not uploaded</string>
     <string name="login_share_hint">Log in to share</string>
     <string name="share_too_large">This file is too large to share</string>
+    <!-- backlog 132: report by DM -->
+    <string name="report_action">Report</string>
+    <string name="report_title_note">Report this note</string>
+    <string name="report_title_account">Report this account</string>
+    <string name="report_explain">Goes privately to Monostr. We can remove notes and pictures from our relay and media server, not from Nostr as a whole.</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_illegal">Illegal content</string>
+    <string name="report_reason_harassment">Harassment</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_comment">Add a note (optional)</string>
+    <string name="report_also_mute">Also mute this account</string>
+    <string name="report_send">Send</string>
+    <string name="report_retry">Try again</string>
+    <string name="report_sent">Report sent</string>
+    <string name="report_sent_muted">Report sent and account muted</string>
+    <string name="report_failed">Report not sent</string>
+    <string name="report_already">Already reported</string>
+    <string name="report_mute">Mute this account</string>
+    <string name="report_muted">Account muted</string>
 </resources>

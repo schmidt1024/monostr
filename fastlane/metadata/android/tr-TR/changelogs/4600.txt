@@ -1,0 +1,6 @@
+- Sessize alınan kelimeler: sessize aldığın bir kelimeyi içeren notlar, takip etmediğin hesaplardan geliyorsa gizlenir (Ayarlar › Tor ve gizlilik › Sessize alınan kelimeler)
+- Bildir: bir notu veya hesabı menüsünden bize özel olarak gönder
+- Resim ve video gönderileri ile makale ve anket repostları artık akışta görünür
+- Notlar bir saat, bir gün, bir hafta veya bir ay sonra kaybolabilir
+- Anketler: oluştururken en fazla 12 seçenek ve çoklu cevap
+- Düzeltmeler

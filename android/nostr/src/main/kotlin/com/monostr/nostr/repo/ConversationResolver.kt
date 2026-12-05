@@ -316,7 +316,8 @@ class NostrConversationRepository(
             val shown = Withdrawn.filterDecoded(engine, rows)
             Local(
                 shown.mapNotNull { (_, ev) -> NoteMapper.note(ev)?.let { ev.id to it } }.toMap(),
-                rows.mapTo(HashSet()) { it.second.id },
+                // backlog 136 (final review I1): an id found expired counts as held after its delete, so no relay is asked again
+                rows.mapTo(HashSet()) { it.second.id }.also { held -> ids.filterTo(held) { engine.knownExpired(it) } },
             )
         }
     }

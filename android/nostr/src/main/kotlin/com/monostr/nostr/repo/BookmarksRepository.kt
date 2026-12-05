@@ -94,7 +94,7 @@ class NostrBookmarksRepository(
     private val entriesTimeout: Duration = Duration.ofSeconds(8),
     gate: StartupGate = StartupGate.OPEN,
 ) : BookmarksRepository {
-    private val list = NostrPrivateList(engine, signer, kind = 10003, tag = "e", now, send, fetchTimeout, refreshTimeout, watch, gate = gate, extraTag = "a")
+    private val list = NostrPrivateList(engine, signer, kind = 10003, tag = "e", now, send, fetchTimeout, refreshTimeout, watch, gate = gate, extraTags = listOf("a"))
     /** Runs (and joins) the relay lookups on the engine's scope so a left screen does not cancel them (spec 3.1); freshness is [missedAt], not the gate. */
     private val lookups = RefreshGate<String>(engine.backgroundScope, 0, now)
     private val clock = now

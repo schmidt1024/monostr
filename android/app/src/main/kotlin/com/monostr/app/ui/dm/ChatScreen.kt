@@ -74,6 +74,7 @@ import com.monostr.app.ui.common.LocalAllowForeign
 import androidx.compose.runtime.CompositionLocalProvider
 import com.monostr.nostr.model.AddressRef
 import com.monostr.app.ui.common.dmAddressRef
+import com.monostr.app.ui.common.LocalQuoteLoader
 import com.monostr.app.ui.common.QuoteCard
 import com.monostr.app.ui.common.asString
 import com.monostr.app.ui.common.relativeTime
@@ -121,7 +122,10 @@ fun ChatScreen(
 ) {
     val parent = LocalOpenArticle.current
     val open = remember(parent) { parent?.let { p -> { ref: AddressRef, _: Boolean -> p(dmAddressRef(ref), false) } } }
-    CompositionLocalProvider(LocalOpenArticle provides open, LocalOpenList provides null, LocalAllowForeign provides false) {
+    // backlog 130, owner: direct messages are not filtered by muted words, a quoted note included
+    val quotes = LocalQuoteLoader.current
+    val plainQuotes = remember(quotes) { quotes?.withoutWords() }
+    CompositionLocalProvider(LocalOpenArticle provides open, LocalOpenList provides null, LocalAllowForeign provides false, LocalQuoteLoader provides plainQuotes) {
         ChatScreenContent(onBack, onOpenProfile, onOpenThread, onHashtag, onOpenMedia, onOpenVideo, vm)
     }
 }

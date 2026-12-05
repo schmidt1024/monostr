@@ -2,6 +2,7 @@ package com.monostr.nostr.repo
 
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
+import com.monostr.nostr.model.PostKinds
 import com.monostr.tips.Kinds
 import com.monostr.tips.RelayHosts
 import com.monostr.nostr.Exit
@@ -28,7 +29,7 @@ interface AuthorRelaysRepository {
     suspend fun writeRelaysExact(pubkey: String): List<String> = writeRelays(pubkey)
     suspend fun attach(relays: List<String>)
     suspend fun detach(relays: List<String>)
-    /** Pulls the author's kind 1/6 from [relays] into the database (spec 5.2); never throws except on cancellation. */
+    /** Pulls the author's notes, polls, picture and video posts and reposts from [relays] into the database (spec 5.2); never throws except on cancellation. */
     suspend fun fetchNotes(relays: List<String>, pubkey: String, limit: Int = 50): Set<String>
     /** Pulls the author's articles (kind 30023) from [relays] into the database (article reader, final review M2); true when any came. Never throws except on cancellation. */
     suspend fun fetchArticles(relays: List<String>, pubkey: String, limit: Int): Boolean = false
@@ -154,7 +155,7 @@ class NostrAuthorRelaysRepository(
         val held = withContext(NonCancellable) { engine.attachTemporary(relays) }
         try {
             quietly {
-                val filter = Filter().kinds(listOf(Kind(1u), Kind(6u), Kind(Kinds.POLL.toUShort()))).author(PublicKey.parse(pubkey)).limit(limit.toULong())
+                val filter = Filter().kinds(NOTE_KINDS.map { Kind(it.toUShort()) }).author(PublicKey.parse(pubkey)).limit(limit.toULong())
                 ids = engine.fetchFrom(relays, filter, notesFetchTimeout, attach = false).map { it.id().toHex() }.toSet()
             }
         } finally {
@@ -182,6 +183,8 @@ class NostrAuthorRelaysRepository(
 
     companion object {
         private val VALID_KEY = Regex("[0-9a-f]{64}")
+        /** What the profile's tabs show of the author (backlog 135: picture and video posts and generic reposts too). */
+        private val NOTE_KINDS = listOf(1, 6, Kinds.POLL, PostKinds.GENERIC_REPOST) + PostKinds.MEDIA
         val INDEXERS = listOf("wss://relay.monostr.com", "wss://purplepag.es")
         /** How long the locator's batch waits for room in the foreign budget for the indexers (final review I2). */
         private val LOCATOR_WAIT = 500.milliseconds

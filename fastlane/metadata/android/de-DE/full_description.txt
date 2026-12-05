@@ -5,13 +5,14 @@ Monostr ist ein Nostr-Client für Android mit Tips in Monero.
 • Liken, reposten, zitieren, antworten; Erwähnungen, Hashtags und Links zum Antippen
 • Galerien mit bis zu 20 Bildern zum Wischen, Videos bis 2 Minuten mit angezeigter Länge, eigene Uploads (Blossom), sensible Inhalte verschwommen
 • Lange Artikel (NIP-23) direkt in der App lesen, mit Likes, Reposts, Antworten, Lesezeichen und Tips; Links zu Artikeln, Livestreams und anderen Events erscheinen als Karten
-• Umfragen (NIP-88): abstimmen und Resultate sehen oder eigene erstellen, mit 2 bis 4 Antworten für bis zu 7 Tage
+• Umfragen (NIP-88): abstimmen und Resultate sehen oder eigene erstellen, mit 2 bis 12 Antworten, Einfach- oder Mehrfachwahl, für bis zu 7 Tage
 • Private Nachrichten (NIP-17), private Lesezeichen und Stummschaltungen (NIP-51)
 • Suche nach Personen und Notes (NIP-50), Mitteilungen zu Likes, Reposts, Antworten und Tips
 • Deine Relay-Liste (NIP-65); die Schreib-Relays eines Autors kommen dazu, solange sein Profil offen ist
 • Anmeldung mit Amber (NIP-55), Schlüssel oder passwortgeschützter Schlüssel-Sicherung (ncryptsec, NIP-49); den Schlüssel kannst du auch mit einem Passwort sichern; helles und dunkles Design, 8 Sprachen
 • Mehrere Konten auf einem Telefon: Wechsel über den Avatar; jedes behält eigene Relays und Einstellungen und bekommt frische Tor-Verbindungen
 • Bilder, Videos, Text und Links aus anderen Apps in eine neue Note teilen; nichts wird hochgeladen, bis du auf Hochladen tippst
+• Bild- und Video-Posts (NIP-68, NIP-71) im Feed; Notes, die nach einer Stunde, einem Tag, einer Woche oder einem Monat verschwinden (NIP-40)
 
 <b>Tips in Monero</b>
 • Tip für eine Note oder ein Profil aus deiner eigenen Wallet-App (Unstoppable, monfluo, Cake …) über einen monero:-Link
@@ -25,6 +26,7 @@ Monostr ist ein Nostr-Client für Android mit Tips in Monero.
 • Onion-Relays in der eigenen Relay-Liste, wenn Tor an ist
 • Web-Links fragen vor dem Öffnen; mit Tor kannst du sie kopieren und in Tor Browser einfügen
 • Tor verbirgt deine IP-Adresse, nicht dein Konto, deine Wallet oder deinen Browser
+• Stummgeschaltete Wörter blenden Notes von Konten aus, denen du nicht folgst; eine Note oder ein Konto kannst du uns privat melden
 
 <b>Offen</b>
 Monostr ist freie Software (AGPL-3.0-or-later). Notes, Likes und Reposts tragen „via Monostr“ (standardmässig aus, einschaltbar).

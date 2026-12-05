@@ -18,7 +18,9 @@ import com.monostr.app.ui.common.GuardedPopup
 import androidx.compose.ui.window.PopupPositionProvider
 import com.monostr.app.ui.common.GuardedAlertDialog
 import com.monostr.app.ui.common.MonostrSnackbarHost
-import com.monostr.app.ui.common.SNACKBAR_MARGIN
+import com.monostr.app.ui.common.FEED_SNACKBAR_BOTTOM
+import com.monostr.app.ui.common.FEED_SNACKBAR_END
+import com.monostr.app.ui.common.FEED_SNACKBAR_START
 import com.monostr.app.ui.common.LocalCanSend
 import com.monostr.app.ui.discover.DiscoverFollowAllHost
 import com.monostr.app.ui.discover.DiscoverVisibility
@@ -423,11 +425,3 @@ private fun SupportHintCard(onSupport: () -> Unit, onDismiss: () -> Unit) {
 
 /** How see-through the compose button is while the bars are hidden. */
 private const val FAB_SCROLL_ALPHA = 0.45f
-
-/**
- * The feed's snackbar sits left of the compose FAB. Scaffold places the FAB 16 dp from the end and 16 dp above the bottom bar;
- * [SNACKBAR_MARGIN] surrounds the card. A one-line card (48 dp) is centred on the 56 dp FAB; longer ones grow upwards.
- */
-private val FEED_SNACKBAR_START = 16.dp - SNACKBAR_MARGIN
-private val FEED_SNACKBAR_END = 16.dp + 56.dp + 12.dp - SNACKBAR_MARGIN
-private val FEED_SNACKBAR_BOTTOM = 16.dp + 4.dp - SNACKBAR_MARGIN

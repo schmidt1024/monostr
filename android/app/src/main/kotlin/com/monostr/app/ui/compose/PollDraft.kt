@@ -9,13 +9,15 @@ data class PollDraft(
     val days: Int = 1,
     val hours: Int = 0,
     val minutes: Int = 0,
+    /** Voters may pick several choices (NIP-88 polltype multiplechoice). */
+    val multiple: Boolean = false,
 ) {
     val seconds: Long get() = days * 86_400L + hours * 3_600L + minutes * 60L
 
     /** The choices as they will be published: trimmed, empty ones dropped. */
     fun filled(): List<String> = choices.map { it.trim() }.filter { it.isNotEmpty() }
 
-    /** 2 to 4 non-blank choices of at most 25 characters (code points), a length from 5 minutes to 7 days. */
+    /** 2 to 12 non-blank choices of at most 25 characters (code points), a length from 5 minutes to 7 days. */
     fun valid(): Boolean {
         val f = filled()
         return f.size in MIN_CHOICES..MAX_CHOICES && f.all { it.codePointCount(0, it.length) <= MAX_CHOICE_LENGTH } &&
@@ -36,7 +38,7 @@ data class PollDraft(
 
     companion object {
         const val MIN_CHOICES = 2
-        const val MAX_CHOICES = 4
+        const val MAX_CHOICES = 12
         const val MAX_CHOICE_LENGTH = 25
         const val MIN_SECONDS = 300L
         const val MAX_SECONDS = 604_800L

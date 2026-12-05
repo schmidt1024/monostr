@@ -1,5 +1,6 @@
 package com.monostr.app.ui.article
 
+import com.monostr.app.ui.feed.actionTarget
 import com.monostr.app.net.SendGate
 import com.monostr.app.ui.common.mapKeep
 
@@ -9,6 +10,7 @@ import com.monostr.app.ui.common.MuteActions
 import com.monostr.app.ui.common.NoteDeletions
 import com.monostr.app.ui.common.NoteVisibility
 import com.monostr.app.ui.common.UiText
+import com.monostr.app.ui.common.WordHit
 import com.monostr.app.ui.thread.ThreadRow
 import com.monostr.app.ui.feed.withProfiles
 import com.monostr.nostr.model.Strands
@@ -68,6 +70,8 @@ data class ArticleReplies(
     val loaded: Boolean = false,
     /** Strand heads only a mute hides whose child is shown: they stay as "Note from a muted account" (like the thread screen), one tap shows them. */
     val muted: Map<String, NoteUi> = emptyMap(),
+    /** Backlog 130: notes of [rows] a muted word hides, with the word; the screen groups them through `visibleRows` like the thread. */
+    val wordHidden: Map<String, WordHit> = emptyMap(),
 )
 
 /** The parsed blocks of the last [capacity] articles by event id, so reopening one parses nothing. */
@@ -258,11 +262,14 @@ class ArticleController(
     /**
      * Applies [visibility] to the last build: a deleted note leaves, with its strand when it is the head; a head only a mute
      * hides stays as a muted row while its child is shown (the thread screen's rule), else it leaves with its strand.
+     * A note a muted word hides keeps its row (backlog 130): the screen turns it into a placeholder.
      */
     private fun rows(loaded: Boolean = true) {
         val current = all.map(::fresh)
         val items = visibility.visible(current)
-        val ok = items.mapTo(HashSet()) { it.note.id }
+        val wordHidden = visibility.wordHidden(current)
+        // a word hit counts as there: its row stays for the placeholder, and a muted head above it keeps its strand
+        val ok = items.mapTo(HashSet()) { it.note.id } + wordHidden.keys
         val mutedOnly = visibility.mutedOnly(current).associateBy { it.note.id }
         val kept = HashMap<String, NoteUi>()
         val rows = buildList {
@@ -278,10 +285,12 @@ class ArticleController(
                 if (s.hidden > 0) add(ThreadRow.More("more-${s.reply.id}", open = s.reply.id))
             }
         }
-        _replies.value = ArticleReplies(items, rows, loaded, kept)
+        _replies.value = ArticleReplies(items, rows, loaded, kept, wordHidden)
     }
 
-    private fun refreshReplies(f: (NoteUi) -> NoteUi) = _replies.update { r -> r.copy(items = r.items.map(f), muted = r.muted.mapValues { (_, v) -> f(v) }) }
+    private fun refreshReplies(f: (NoteUi) -> NoteUi) = _replies.update { r ->
+        r.copy(items = r.items.map(f), muted = r.muted.mapValues { (_, v) -> f(v) }, wordHidden = r.wordHidden.mapValues { (_, h) -> h.copy(note = f(h.note)) })
+    }
 
     private fun fresh(ui: NoteUi): NoteUi = withCounts(actions.flags(bookmarks?.flags(decorations.decorate(ui)) ?: decorations.decorate(ui)))
 
@@ -290,7 +299,7 @@ class ArticleController(
     /** Visible reply ids from the list: their counts are asked (like the thread screen). */
     fun visible(noteIds: List<String>) {
         val wanted = noteIds.toSet()
-        val targets = _replies.value.items.filter { it.note.id in wanted }.map { it.target.id }
+        val targets = _replies.value.items.filter { it.note.id in wanted }.mapNotNull { it.actionTarget?.id }
         if (targets.isNotEmpty()) { counts.request(targets); actions.check(targets) }
     }
 

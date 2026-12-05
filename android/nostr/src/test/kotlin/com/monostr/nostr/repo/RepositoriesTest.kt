@@ -60,6 +60,19 @@ class RepositoriesTest {
     }
 
     @Test
+    fun `an expired note is not in the feed`() = runTest {
+        // backlog 136: as a withdrawn note (WithdrawnTest); an expiration long past in real time, the database stores it
+        val e = engine()
+        e.save(EventBuilder.contactList(listOf(Contact(alice.publicKey(), null, null))).signWithKeys(me))
+        e.save(note(alice, "expired", 1000, listOf(Tag.parse(listOf("expiration", "1500")))))
+        e.save(note(alice, "kept", 2000))
+        val repo = NostrFeedRepository(e)
+        assertEquals(listOf("kept"), repo.notes().map { it.content })
+        assertEquals(listOf("kept"), repo.notesBy(alice.publicKey().toHex(), fetch = false).map { it.content })
+        e.close()
+    }
+
+    @Test
     fun `profile repository reads kind 0 from the database and falls back to empty`() = runTest {
         val e = engine()
         val meta = Metadata.fromJson("""{"name":"alice","display_name":"Alice A","picture":"https://x/a.png","about":"hi","nip05":"alice@x"}""")

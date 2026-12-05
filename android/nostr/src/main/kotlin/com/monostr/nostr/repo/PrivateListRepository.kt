@@ -33,7 +33,7 @@ data class ListState(
     val ids: List<String> = emptyList(),
     val writable: Boolean = false,
     val loaded: Boolean = false,
-    /** Values of the list's second tag (bookmarks: `a` coordinates), private + public; empty for lists without one. */
+    /** Values of the list's extra tags, all of them in one list (bookmarks: `a` coordinates; mutes: `e` roots and `word` entries), private + public; empty for lists without one. Tell them apart through [ordered]. */
     val extraIds: List<String> = emptyList(),
     /** Set by the list itself; null (hand-built states) = [ids] then [extraIds]. */
     private val order: List<Pair<String, String>>? = null,
@@ -55,7 +55,7 @@ sealed class ListOutcome {
  * One replaceable NIP-51 list of the user ([kind]) whose entries of [tag] this app edits: public
  * ones in the event's tags, private ones NIP-44-encrypted to the user in `content`. Everything else
  * in the list (other tags, other apps' private entries) is preserved verbatim. Bookmarks (kind 10003,
- * `e`) and the mute list (kind 10000, `p`) are the two instances; see their repositories for the
+ * `e`, extra `a`) and the mute list (kind 10000, `p`, extra `e` and `word`) are the two instances; see their repositories for the
  * load/toggle semantics, which live here unchanged from the bookmarks' original implementation.
  */
 class NostrPrivateList(
@@ -76,8 +76,8 @@ class NostrPrivateList(
     private val onState: (ListState) -> Unit = {},
     /** Spec perf2 A3: the background refresh of a stored list waits until the home feed's first page is in; the inline fetch without a local copy does not. */
     private val gate: StartupGate = StartupGate.OPEN,
-    /** A second tag whose entries are edited too, inside the encrypted part only when added by this app (bookmarks: `a` for articles). */
-    private val extraTag: String? = null,
+    /** More tags whose entries are edited too, inside the encrypted part only when added by this app (bookmarks: `a` for articles; mutes: `e` for conversations, `word` for words). */
+    private val extraTags: List<String> = emptyList(),
     /**
      * A write waits this long after the tap that started it, so a quick series of taps goes out as one list: one event per
      * tap got the user rate-limited and then banned by relay.damus.io (Pixel 2026-11-02). The screen shows each tap at once.
@@ -94,7 +94,7 @@ class NostrPrivateList(
     private var privateOther: List<List<String>> = emptyList()
     /** Our tags' private entries as written (hints, markers and all); only [0] and [1] are used to identify one. */
     private var privateEntries: List<List<String>> = emptyList()
-    private fun isMine(t: String) = t == tag || (extraTag != null && t == extraTag)
+    private fun isMine(t: String) = t == tag || t in extraTags
 
     /**
      * `created_at` of the last known list (loaded or published). The list's kind is replaceable

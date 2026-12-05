@@ -1,8 +1,10 @@
 package com.monostr.nostr.model
 
+import com.monostr.tips.Kinds
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A kind 1 note or a kind 6 repost as shown in feeds and threads. */
+/** A kind 1 note, comment, poll, picture or video post (backlog 135) or a repost (kind 6 or 16) as shown in feeds and threads. */
 @Serializable
 data class Note(
     val id: String,
@@ -14,7 +16,7 @@ data class Note(
     val rootId: String?,
     /** NIP-10 direct parent, null for roots. */
     val replyToId: String?,
-    /** For kind 6: the reposted note (embedded or referenced). */
+    /** For a repost (kind 6 or 16): the reposted note (embedded or referenced); null for a kind 16 of an article, see [addressRef]. */
     val repostOf: Note?,
     val mentionedPubkeys: List<String>,
     /** Pictures/videos from the text and `imeta` tags (spec 3.1); at most [NoteMedia.MAX]. */
@@ -39,14 +41,17 @@ data class Note(
     val replyHint: RefHint? = null,
     /** Author pubkey of the quoted note from the `q` tag or `nevent`, null if unknown. */
     val quoteAuthor: String? = null,
-    /** Spec 2026-10-29 naddr: the addressable event (kind 30000-39999) this note points at, shown as a card; null when it quotes a note or sits in a quote card. */
+    /**
+     * Spec 2026-10-29 naddr: the addressable event (kind 30000-39999) this note points at, shown as a card; null when it quotes a
+     * note or sits in a quote card. Backlog 135: for a kind 16, the reposted article.
+     */
     val addressRef: AddressRef? = null,
     /** Spec 2026-10-29 article reader: a NIP-22 comment (kind 1111) written directly under a long-form article (root `A` tag `30023:…`, parent `a` the same); null for any other note. */
     val articleParent: AddressRef? = null,
     /** Spec 2026-11-01: the BOLT11 invoice shown as a card; null with a quote or an naddr (one card per note). */
     val invoice: LightningInvoice? = null,
     /**
-     * Backlog 60: the id a repost (kind 6) names, also when [repostOf] could not be read (no valid embedded copy and the
+     * Backlog 60: the id a repost (kind 6 or 16) names, also when [repostOf] could not be read (no valid embedded copy and the
      * original not stored): the card offers to open it instead of showing nothing. Null for anything but a repost.
      */
     val repostedId: String? = null,
@@ -56,12 +61,64 @@ data class Note(
     val powBits: Int = 0,
     /** NIP-88 poll of a kind 1068, null for anything else and for a 1068 without two usable options. */
     val poll: Poll? = null,
-    /** Polls task 4: the poll a NIP-22 comment (kind 1111) sits under, from its root tags `E` and `K` = 1068; null for any other note. */
-    val pollRootId: String? = null,
+    /**
+     * Polls task 4, backlog 135: the poll or media post a NIP-22 comment (kind 1111) sits under, from its root tags `E` and
+     * `K` in [PostKinds.COMMENTED]; null for any other note. Stored under its old name so the feed snapshot still reads it.
+     */
+    @SerialName("pollRootId")
+    val commentRootId: String? = null,
+    /** Backlog 135: a picture or video post's `title` tag, one line of at most [PostKinds.TITLE_MAX] code points; null for other kinds or a blank title. */
+    val title: String? = null,
+    /** Backlog 136, NIP-40: the unix second the note expires at, from its `expiration` tag; null without a usable one. */
+    val expiresAt: Long? = null,
+    /**
+     * Backlog 135: the kind of a repost's original: its own once it is here, else (kind 16 only) the one the `k` tag names;
+     * null without either or for anything but a repost.
+     */
+    val repostedKind: Int? = null,
+    /** Backlog 135: the root kind `K` of a comment with a [commentRootId] (a poll or a media post, as the comment claims); null otherwise. */
+    val commentRootKind: Int? = null,
+    /** Backlog 135: the root author `P` (hex) of a comment with a [commentRootId]; null otherwise or for a malformed one. */
+    val commentRootAuthor: String? = null,
 ) {
+    /**
+     * Backlog 136 (final review I3): whether a note already held (a snapshot, an older page, a memo) has expired at [now]: its own
+     * expiration or, for a repost, its original's. Only for the kinds [Expiration.KINDS] names, as the loading filter.
+     */
+    fun isExpired(now: Long): Boolean =
+        (kind in Expiration.KINDS && Expiration.isExpired(expiresAt, now)) || repostOf?.isExpired(now) == true
+
     val isPoll: Boolean get() = poll != null
     val isReply: Boolean get() = replyToId != null
-    val isRepost: Boolean get() = kind == 6
+    /** A repost of a note (kind 6) or, backlog 135, of anything else (kind 16, NIP-18). */
+    val isRepost: Boolean get() = kind == 6 || kind == PostKinds.GENERIC_REPOST
+    /**
+     * Backlog 135: whether the card can draw this repost; a list leaves out one that cannot instead of showing an empty card.
+     * No repost of a repost can (it has no original note). Any other kind 6 can. A kind 16 can with an article address, with
+     * an original of a kind in [PostKinds.REPOSTABLE] or, while the original it names by id is not here yet, with such a kind
+     * in its `k` tag (it says «not available» until the original comes); without an id there is nothing to wait for.
+     */
+    val drawableRepost: Boolean get() = when {
+        !isRepost -> true
+        repostedKind == 6 || repostedKind == PostKinds.GENERIC_REPOST -> false
+        kind == 6 -> true
+        else -> addressRef != null ||
+            repostOf?.let { it.kind in PostKinds.REPOSTABLE } ?: (repostedId != null && repostedKind in PostKinds.REPOSTABLE)
+    }
+    /** Backlog 135: a kind 16 of an article: the card shows the article by [addressRef], there is no original note. */
+    val isArticleRepost: Boolean get() = kind == PostKinds.GENERIC_REPOST && repostOf == null && addressRef != null
+    /** Whose post a repost shows: the original's author, for an article repost the article's; null for anything else or a missing original. */
+    val repostedPubkey: String? get() = repostOf?.author ?: if (isArticleRepost) addressRef?.pubkey else null
+    /** Backlog 135: a picture or video post (NIP-68, NIP-71). */
+    val isMediaPost: Boolean get() = kind in PostKinds.MEDIA
+    /** Backlog 135: answers to it are NIP-22 comments by event id, not kind 1 replies. */
+    val takesComments: Boolean get() = kind in PostKinds.COMMENTED
+    /**
+     * Whether Reply is offered. A comment (kind 1111) is answered with a comment of its root, which the composer builds for
+     * an article it sits directly under and for a poll or a picture or video post it names by `E`; under anything else
+     * (a note, or an article it names only as root) there is no answer yet. Any other note is answerable.
+     */
+    val answerable: Boolean get() = kind != Kinds.COMMENT || articleParent != null || commentRootId != null
     /** Spec 3.1: NIP-36 tag, or an adult hashtag ([NoteMedia.ADULT_TAGS], `#nsfw` among them) as `t` tag or in the text. */
     val isSensitive: Boolean get() = contentWarning != null || hashtags.any { it in NoteMedia.ADULT_TAGS } || NoteMedia.NSFW.containsMatchIn(content)
 
@@ -81,6 +138,18 @@ data class RefHint(val relay: String? = null, val author: String? = null)
 fun Note.parentCandidates(): List<String> =
     replyHint?.author?.let(::listOf)
         ?: mentionedPubkeys.map { it.lowercase() }.filter { PUBKEY_HEX.matches(it) }.take(3)
+
+/**
+ * Backlog 135: the poll or picture or video post this comment names as its root by its own `E`, `K` and `P` tags, for
+ * answering it while the post itself is not loaded. It carries only what a comment's root tags are built from (id, kind,
+ * author) and is never shown. Null for anything but a comment that names all three.
+ */
+fun Note.namedCommentRoot(): Note? {
+    val id = commentRootId ?: return null
+    val rootKind = commentRootKind ?: return null
+    val rootAuthor = commentRootAuthor ?: return null
+    return Note(id, rootAuthor, "", 0, rootKind, null, null, null, emptyList())
+}
 
 private val PUBKEY_HEX = Regex("^[0-9a-f]{64}$") // regex
 

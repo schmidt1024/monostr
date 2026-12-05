@@ -485,6 +485,26 @@ class CountsRepositoryTest {
         assertEquals(7L, repo.counts.value.getValue(other).likes, "the batch in flight got no follow-up")
         assertEquals(3, bTargets.count { it == other })
     }
+
+    @Test
+    fun `one kind 6 and one kind 16 of a note are two reposts, counted in one request`() = runTest {
+        // backlog 135: a picture or video post (and a poll) is reposted with a kind 16; one COUNT per kind group, as before
+        val e = engine()
+        val asked = ArrayList<List<Int>>()
+        // what the relay holds for the note: one kind 6 and one kind 16; it counts what the filter's kinds name
+        val stored = listOf(6, 16)
+        val repo = NostrCountsRepository(
+            e, this, relays = { listOf("wss://a") },
+            counter = { _, f -> f.asRecord().kinds!!.map { it.asU16().toInt() }.also { synchronized(asked) { asked += listOf(it) } }.let { k -> stored.count { it in k }.toLong() } },
+            now = { 1000 }, batchDelayMs = 0,
+        )
+        repo.request(listOf(id))
+        advanceUntilIdle()
+        assertEquals(2L, repo.counts.value.getValue(id).reposts)
+        assertEquals(3, asked.size)
+        assertTrue(listOf(6, 16) in asked.map { it.sorted() }, "asked: $asked")
+    }
+
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

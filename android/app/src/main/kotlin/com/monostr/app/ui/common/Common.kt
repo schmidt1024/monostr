@@ -35,6 +35,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,16 +60,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.monostr.app.R
 import com.monostr.app.translate.TranslationState
 import com.monostr.app.ui.feed.NoteUi
+import com.monostr.app.ui.feed.actionTarget
 import com.monostr.app.ui.media.NoteMediaRow
 import com.monostr.app.ui.theme.Spacing
 import com.monostr.app.ui.theme.StatusColors
 import com.monostr.app.ui.theme.TabIcons
+import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.RelayState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.Locale
@@ -145,6 +151,18 @@ fun relativeTime(createdAt: Long, now: Long = System.currentTimeMillis() / 1000)
     }
 }
 
+/** NIP-40: when a note disappears, as the card says it; null for a note without expiration. A huge value (milliseconds written as seconds) is clamped, never overflows. */
+fun expiryLine(expiresAt: Long?, now: Long = System.currentTimeMillis() / 1000): UiText? {
+    if (expiresAt == null) return null
+    if (expiresAt <= now) return uiText(R.string.note_expired)
+    val d = expiresAt - now
+    return when {
+        d < 3600 -> uiText(R.string.note_expires_minutes, (d / 60).coerceAtLeast(1).toInt())
+        d < 86400 -> uiText(R.string.note_expires_hours, (d / 3600).toInt())
+        else -> uiText(R.string.note_expires_days, (d / 86400).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+    }
+}
+
 /** Label for the top-bar dot and the settings relay list. */
 fun RelayState.label(): UiText = when (this) {
     RelayState.CONNECTED -> uiText(R.string.relay_connected)
@@ -194,11 +212,15 @@ fun NoteCard(
     lineBelow: Boolean = false,
     /** A long press on the heart: react with this emoji (NIP-25). */
     onReact: (String) -> Unit = {},
+    /** Backlog 130: the muted word that hid this note before the user tapped «Show»; named in a grey line above the text. List cards only (the focused note is never hidden). */
+    mutedWord: String? = null,
+    /** Reply offered whatever the note claims (the article reader knows the root); null leaves it to [Note.answerable]. */
+    canReply: Boolean? = null,
 ) {
     if (detail) {
-        DetailNoteCard(note, onOpen, onOpenProfile, onReply, onLike, onRepost, onQuote, onTip, onShowTippers, onBookmark, onHashtag, onOpenNote, onOpenMedia, onOpenVideo, names, menu, showActions, lineAbove, onReact)
+        DetailNoteCard(note, onOpen, onOpenProfile, onReply, onLike, onRepost, onQuote, onTip, onShowTippers, onBookmark, onHashtag, onOpenNote, onOpenMedia, onOpenVideo, names, menu, showActions, lineAbove, onReact, canReply)
     } else {
-        ListNoteCard(note, onOpen, onOpenProfile, onReply, onLike, onRepost, onQuote, onTip, onShowTippers, onBookmark, onHashtag, onOpenNote, onOpenMedia, onOpenVideo, names, menu, showActions, collapsed, replyContext, lineAbove, lineBelow, onReact)
+        ListNoteCard(note, onOpen, onOpenProfile, onReply, onLike, onRepost, onQuote, onTip, onShowTippers, onBookmark, onHashtag, onOpenNote, onOpenMedia, onOpenVideo, names, menu, showActions, collapsed, replyContext, lineAbove, lineBelow, onReact, mutedWord, canReply)
     }
 }
 
@@ -227,7 +249,10 @@ private fun ListNoteCard(
     lineAbove: Boolean,
     lineBelow: Boolean,
     onReact: (String) -> Unit,
+    mutedWord: String?,
+    canReply: Boolean?,
 ) {
+    if (note.note.isArticleRepost) return ArticleRepostCard(note, names, onOpenProfile, Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = Spacing.m), indent = LIST_AVATAR + LIST_GAP)
     val shown = note.note.repostOf ?: note.note
     val shownAuthor = if (note.note.isRepost) note.repostedAuthor else note.author
     val id8 = shown.id.take(8)
@@ -277,10 +302,14 @@ private fun ListNoteCard(
             Spacer(Modifier.width(LIST_GAP))
             Column(Modifier.weight(1f)) {
                 NoteHeaderLine(note, onOpen = onOpen, onOpenProfile = onOpenProfile, menu = menu.takeIf { showActions })
+                // NIP-40: a line of its own under the header: next to the time it would squeeze the name and could push the menu out
+                ExpiryText(shown.expiresAt, Modifier.fillMaxWidth())
                 // spec 2026-11-03: «Translate» right under the header line, like X; nothing (no height) for a note that needs none
                 val translation = if (missingOriginal) TranslationState.None else rememberTranslation(shown.id, shown.displayContent, shown.language)
                 NoteTranslateRow(translation, shown.id)
                 if (replyContext) ReplyContextLine(shown, names, onOpenProfile)
+                // the user opened it by hand: the line says why it was hidden, so a wrong hit can be found
+                if (mutedWord != null) Text(stringResource(R.string.muted_word_line, mutedWord), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("note-muted-word"))
                 if (missingOriginal) {
                     val missingLabel = stringResource(R.string.repost_original_unavailable)
                     Text(
@@ -293,6 +322,7 @@ private fun ListNoteCard(
                     val foreign = LocalAllowForeign.current
                     val link = rememberNoteLink(shown)
                     val text = shownText(shown.displayContent, translation, link?.url)
+                    rememberCardTitle(shown)?.let { NoteTitle(it, MaterialTheme.typography.bodyMedium, maxLines = 1, Modifier.padding(top = Spacing.xxs)) }
                     if (text.isNotBlank()) {
                         Spacer(Modifier.height(Spacing.xxs))
                         NoteText(text, onOpen = onOpen, onHashtag = onHashtag, onOpenProfile = onOpenProfile, onOpenNote = onOpenNote, names = names, collapsible = collapsed, stateKey = shown.id, modifier = Modifier.fillMaxWidth().testTag("note-text-$id8"))
@@ -308,10 +338,11 @@ private fun ListNoteCard(
                     NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo)
                     NoteLinkPreview(shown, link)
                 }
-                // the actions stay: a repost bookmarked by mistake (backlog 60) can still be taken out of the bookmarks
-                if (showActions) {
+                // the actions stay: a repost bookmarked by mistake (backlog 60) can still be taken out of the bookmarks; not for a
+                // kind 16 still without its original (backlog 135): they would go to the reposter's event
+                if (showActions && note.actionTarget != null) {
                     Spacer(Modifier.height(Spacing.xs))
-                    NoteActionRow(note, shown, onReply, onRepost, onQuote, onLike, onBookmark, onTip, onShowTippers, onReact = onReact)
+                    NoteActionRow(note, shown, onReply, onRepost, onQuote, onLike, onBookmark, onTip, onShowTippers, onReact = onReact, canReply = canReply ?: shown.answerable)
                 }
             }
         }
@@ -360,7 +391,9 @@ private fun DetailNoteCard(
     showActions: Boolean,
     lineAbove: Boolean,
     onReact: (String) -> Unit,
+    canReply: Boolean?,
 ) {
+    if (note.note.isArticleRepost) return ArticleRepostCard(note, names, onOpenProfile, Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), indent = 0.dp)
     val shown = note.note.repostOf ?: note.note
     val id8 = shown.id.take(8)
     val lineColor = MaterialTheme.colorScheme.outlineVariant
@@ -398,6 +431,8 @@ private fun DetailNoteCard(
         val foreign = LocalAllowForeign.current
         val link = rememberNoteLink(shown)
         val text = shownText(shown.displayContent, translation, link?.url)
+        // the opened note has room: a long title wraps once before it is cut
+        rememberCardTitle(shown)?.let { NoteTitle(it, MaterialTheme.typography.bodyLarge, maxLines = 2, Modifier.padding(bottom = Spacing.xs)) }
         if (text.isNotBlank()) {
             // spec 2026-10-16 §4: the focused note is already open; its text selects instead of opening anything
             NoteText(text, onOpen = onOpen, onHashtag = onHashtag, onOpenProfile = onOpenProfile, onOpenNote = onOpenNote, names = names, style = MaterialTheme.typography.bodyLarge, selectable = true, modifier = Modifier.fillMaxWidth().testTag("note-text-$id8"))
@@ -413,11 +448,44 @@ private fun DetailNoteCard(
         NoteLinkPreview(shown, link)
         Spacer(Modifier.height(Spacing.m))
         Text(detailTimeLine(fullTime(shown.createdAt), shown.client, stringResource(R.string.note_via)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("note-time-$id8"))
+        ExpiryText(shown.expiresAt)
         HorizontalDivider(Modifier.padding(vertical = Spacing.s), color = MaterialTheme.colorScheme.outlineVariant)
-        if (showActions) NoteActionRow(note, shown, onReply, onRepost, onQuote, onLike, onBookmark, onTip, onShowTippers, spread = true, onReact = onReact)
+        if (showActions && note.actionTarget != null) NoteActionRow(note, shown, onReply, onRepost, onQuote, onLike, onBookmark, onTip, onShowTippers, spread = true, onReact = onReact, canReply = canReply ?: shown.answerable)
     }
 }
 
+/** Backlog 135: the title a card shows; none when the text already starts with it (many clients put the caption in both). */
+@Composable
+internal fun rememberCardTitle(note: Note): String? = remember(note.id, note.displayContent, note.title) {
+    note.title?.takeUnless { note.displayContent.trimStart().startsWith(it) }
+}
+
+/** Backlog 135: a picture or video post's `title`, bold above the text, cut after [maxLines] with an ellipsis. */
+@Composable
+internal fun NoteTitle(title: String, style: TextStyle, maxLines: Int, modifier: Modifier = Modifier) {
+    Text(title, style = style, fontWeight = FontWeight.Bold, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier.fillMaxWidth().testTag("note-title"))
+}
+
+/**
+ * Backlog 135: a kind 16 of an article is the «X reposted» line above the article's card, the card a quoted `naddr` gets.
+ * It has no actions and no counts: they would go to the reposter's kind 16, not to the article. A tap on the card opens
+ * the article as from a quote; the card loads the article like any address card, nothing more per note.
+ */
+@Composable
+private fun ArticleRepostCard(note: NoteUi, names: Map<String, String>, onOpenProfile: (String) -> Unit, modifier: Modifier, indent: Dp) {
+    val ref = note.note.addressRef ?: return
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = indent), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Repeat, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(Spacing.s))
+            Text(stringResource(R.string.note_reposted_by, note.author.shownName), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val (shownRef, foreign) = ForeignRule.address(ref, LocalAllowForeign.current)
+        Box(Modifier.padding(start = indent, top = Spacing.xs).testTag("repost-address")) {
+            AddressCard(shownRef, names, onOpenProfile = onOpenProfile, sensitive = note.note.isSensitive, allowForeign = foreign)
+        }
+    }
+}
 
 enum class BottomTab { FEED, SEARCH, BOOKMARKS, NOTIFICATIONS, MESSAGES }
 
@@ -476,6 +544,8 @@ private fun RowScope.BarTab(selected: Boolean, onClick: () -> Unit, icon: ImageV
 /** Bottom-bar icons are larger than Material's 24 dp: the bar has no labels (user decision 2026-09-29); 26 dp for the finer line icons (2026-11-10). */
 private val TAB_ICON = 26.dp
 private val TAB_BAR_HEIGHT = 60.dp
+/** What [MonostrBottomBar] takes above the navigation bar: its hairline and its row. */
+val TAB_BAR_ROOM = DividerDefaults.Thickness + TAB_BAR_HEIGHT
 private val TAB_RIPPLE = 26.dp
 
 /** The unread count of a tab or a list row; nothing at 0. */

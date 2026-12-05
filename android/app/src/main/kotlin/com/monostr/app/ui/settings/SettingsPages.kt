@@ -82,6 +82,7 @@ val SETTINGS_INDEX: List<SettingEntry> = listOf(
     SettingEntry("settings-client-tag", SettingsPage.PRIVACY, R.string.settings_client_tag, R.string.settings_client_tag_hint, listOf("client", "via")),
     SettingEntry("settings-muted", SettingsPage.PRIVACY, R.string.mute_settings_title, null, listOf("mute", "muted", "block", "blocked", "accounts", "stumm", "blockiert", "konten")),
     SettingEntry("settings-muted-threads", SettingsPage.PRIVACY, R.string.settings_muted_threads, null, listOf("mute", "conversation", "thread", "stumm", "unterhaltung")),
+    SettingEntry("settings-muted-words", SettingsPage.PRIVACY, R.string.mute_settings_words, null, listOf("mute", "muted", "word", "words", "keyword", "spam", "filter", "stumm", "wörter", "schlagwort")),
 
     page(SettingsPage.RELAYS, "nip-65", "server"),
     SettingEntry("settings-relay-input", SettingsPage.RELAYS, R.string.settings_relay_add, R.string.settings_suggested_relays_hint, listOf("wss", "server", "add", "hinzufügen", "publish", "reset")),

@@ -94,6 +94,22 @@ class EventLocatorTest {
     }
 
     @Test
+    fun `final review I1, a note known to have expired is not searched again`() = runTest {
+        // backlog 136: found expired, left out and deleted; a relay that ignores NIP-40 would hand it out again
+        val ev = EventBuilder.textNote("expired").tags(listOf(Tag.parse(listOf("expiration", "1000")))).signWithKeys(bob)
+        val id = ev.id().toHex()
+        serving(ev).use { f1 ->
+            setup { s ->
+                assertTrue(Withdrawn.filter(s.engine, listOf(ev)).isEmpty())
+                assertFalse(s.locator.searchable(id))
+                assertEquals(emptySet<String>(), s.locator.searchable(listOf(id)))
+                assertEquals(emptySet<String>(), s.locator.find(listOf(Wanted(id, relays = listOf(f1.url)))))
+                assertEquals(0, f1.requests.size)
+            }
+        }
+    }
+
+    @Test
     fun `author write relay finds the note`() = runTest {
         val ev = note("from the outbox")
         val id = ev.id().toHex()
@@ -119,6 +135,25 @@ class EventLocatorTest {
                     assertEquals(setOf(id), s.locator.find(listOf(Wanted(id, authors = listOf(bob.publicKey().toHex())))))
                     assertEquals(9735, s.engine.eventById(id)?.kind()?.asU16()?.toInt())
                     assertTrue(s.locator.searchable(id)) // not marked "searched, not found"
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a picture or video post or a poll on the author's write relay counts as found`() = runTest {
+        // backlog 135: only kind 1, comments and zap receipts counted, a quoted kind 20 was marked missing
+        for (kind in listOf(20, 21, 22, 1068)) {
+            // an author of its own each: the database keeps the relay list of the round before, with its closed relay
+            val author = Keys.generate()
+            val post = EventBuilder(Kind(kind.toUShort()), "post $kind").signWithKeys(author)
+            val id = post.id().toHex()
+            serving(post).use { f2 ->
+                indexer(relayList(author, listOf("r", f2.url, "write"))).use { idx ->
+                    setup(idx) { s ->
+                        assertEquals(setOf(id), s.locator.find(listOf(Wanted(id, authors = listOf(author.publicKey().toHex())))), "kind $kind")
+                        assertTrue(s.locator.searchable(id), "kind $kind marked as not found")
+                    }
                 }
             }
         }

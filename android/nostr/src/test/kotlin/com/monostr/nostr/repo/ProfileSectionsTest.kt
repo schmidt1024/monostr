@@ -86,14 +86,14 @@ class ProfileSectionsTest {
             val e = engine(relay)
             val hex = alice.publicKey().toHex()
             NostrFeedRepository(e).moreProfileNotes(hex, ProfileSection.POSTS, before = 5000)
-            val pages = relay.requests.filter { "\"kinds\":[1,1068]" in it.replace(" ", "") }
+            val pages = relay.requests.filter { "\"kinds\":[1,20,21,22,1068]" in it.replace(" ", "") }
             assertTrue(pages.any { "\"until\":5000" in it && hex in it }, "no author page below 5000: $pages")
             e.close()
         }
     }
 
     @Test
-    fun `the reposts tab asks the relays for kind 6 alone, so many notes cannot crowd it out`() = runTest {
+    fun `the reposts tab asks the relays for reposts alone (kinds 6 and 16), so many notes cannot crowd it out`() = runTest {
         SilentWsRelay(answerEose = true).use { relay ->
             val e = engine(relay)
             val bobs = note(bob, "bob root", 1000).also { e.save(it) }
@@ -102,7 +102,7 @@ class ProfileSectionsTest {
             val repo = NostrFeedRepository(e)
             val hex = alice.publicKey().toHex()
             assertEquals(listOf("bob root"), repo.profileNotes(hex, ProfileSection.REPOSTS).map { it.repostOf?.content })
-            assertTrue(relay.requests.any { "\"kinds\":[6]" in it && hex in it }, "no kind 6 page: ${relay.requests}")
+            assertTrue(relay.requests.any { "\"kinds\":[6,16]" in it && hex in it }, "no reposts page: ${relay.requests}")
             e.close()
         }
     }
@@ -114,15 +114,15 @@ class ProfileSectionsTest {
             var clock = 1_000L
             val repo = NostrFeedRepository(e, now = { clock })
             val hex = alice.publicKey().toHex()
-            fun asked(kind: Int) = relay.requests.count { "\"kinds\":[$kind]" in it.replace(" ", "") && hex in it }
-            // the posts page asks for notes and polls together (polls task 4)
-            fun askedPosts() = relay.requests.count { "\"kinds\":[1,1068]" in it.replace(" ", "") && hex in it }
+            fun asked(kinds: String) = relay.requests.count { "\"kinds\":[$kinds]" in it.replace(" ", "") && hex in it }
+            // the posts page asks for notes, polls (polls task 4) and picture and video posts (backlog 135) together
+            fun askedPosts() = relay.requests.count { "\"kinds\":[1,20,21,22,1068]" in it.replace(" ", "") && hex in it }
             repo.profileNotes(hex, ProfileSection.POSTS)
             repo.profileNotes(hex, ProfileSection.REPLIES)
             repo.profileNotes(hex, ProfileSection.REPOSTS)
             assertEquals(1, askedPosts(), "requests: ${relay.requests}")
-            assertEquals(1, asked(6))
-            assertEquals(1, asked(5))
+            assertEquals(1, asked("6,16"))
+            assertEquals(1, asked("5"))
             clock += 61
             repo.profileNotes(hex, ProfileSection.POSTS)
             assertEquals(2, askedPosts())

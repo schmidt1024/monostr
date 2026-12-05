@@ -5,13 +5,14 @@ Monostr, Monero ile bahşiş verilebilen bir Android Nostr istemcisidir.
 • Beğen, yeniden paylaş, alıntıla, yanıtla; dokunulabilir bahsetmeler, etiketler ve bağlantılar
 • Kaydırarak gezilen 20 görsele kadar galeriler, süresi gösterilen 2 dakikaya kadar videolar, kendi yüklemelerin (Blossom), hassas içerik bulanık
 • Uzun makaleleri (NIP-23) doğrudan uygulamada oku; beğeni, paylaşım, yanıt, yer imi ve bahşiş desteğiyle; makalelere, canlı yayınlara ve diğer olaylara giden bağlantılar kart olarak görünür
-• Anketler (NIP-88): oy ver ve sonuçları gör ya da 2–4 seçenekli, en fazla 7 gün süren kendi anketini oluştur
+• Anketler (NIP-88): oy ver ve sonuçları gör ya da 2–12 seçenekli, tek veya çok cevaplı, en fazla 7 gün süren kendi anketini oluştur
 • Özel mesajlar (NIP-17), özel yer imleri ve sessize alınanlar (NIP-51)
 • Kişi ve not arama (NIP-50), beğeni, paylaşım, yanıt ve bahşiş bildirimleri
 • Relay listen (NIP-65); bir yazarın yazma relay'leri profili açıkken eklenir
 • Amber (NIP-55), anahtar veya parola korumalı anahtar yedeğiyle (ncryptsec, NIP-49) giriş; anahtarını bir parolayla yedekleyebilirsin de; açık ve koyu tema, 8 dil
 • Tek telefonda birden fazla hesap: avatarından geç; her biri kendi relay'lerini ve ayarlarını korur ve yeni Tor devreleri alır
 • Diğer uygulamalardan resim, video, metin ve bağlantıları yeni bir nota paylaş; Yükle'ye dokunana kadar hiçbir şey yüklenmez
+• Akışta resim ve video gönderileri (NIP-68, NIP-71); bir saat, bir gün, bir hafta veya bir ay sonra kaybolan notlar (NIP-40)
 
 <b>Monero ile bahşiş</b>
 • Bir nota veya profile kendi cüzdan uygulamandan (Unstoppable, monfluo, Cake …) monero: bağlantısıyla bahşiş ver
@@ -25,6 +26,7 @@ Monostr, Monero ile bahşiş verilebilen bir Android Nostr istemcisidir.
 • Tor açıkken kendi relay listende onion relay'ler
 • Web bağlantıları açılmadan önce sorar; Tor ile onları kopyalayıp Tor Browser'a yapıştırabilirsin
 • Tor IP adresini gizler; hesabını, cüzdanını veya tarayıcını değil
+• Sessize alınan kelimeler, takip etmediğin hesapların notlarını gizler; bir notu veya hesabı bize özel olarak bildirebilirsin
 
 <b>Açık</b>
 Monostr özgür yazılımdır (AGPL-3.0-or-later). Notlar, beğeniler ve paylaşımlar “via Monostr” taşır (varsayılan olarak kapalı, açılabilir).

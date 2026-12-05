@@ -1,0 +1,6 @@
+- Stummgeschaltete Wörter: Notes mit einem stummgeschalteten Wort werden ausgeblendet, wenn sie von Konten kommen, denen du nicht folgst (Einstellungen › Tor & Privatsphäre)
+- Melden: Schick uns eine Note oder ein Konto privat über das Menü
+- Bild- und Video-Posts sowie Reposts von Artikeln und Umfragen erscheinen jetzt im Feed
+- Notes können nach einer Stunde, einem Tag, einer Woche oder einem Monat verschwinden
+- Umfragen: bis 12 Antworten und Mehrfachwahl beim Erstellen
+- Korrekturen

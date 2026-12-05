@@ -20,7 +20,7 @@ import com.monostr.app.ui.settings.settingAnchor
  * then what the app tells other parties, one card per section (round 2).
  */
 @Composable
-fun PrivacyPage(vm: SettingsViewModel, focus: String?, onBack: () -> Unit, onMuted: () -> Unit, onMutedThreads: () -> Unit) {
+fun PrivacyPage(vm: SettingsViewModel, focus: String?, onBack: () -> Unit, onMuted: () -> Unit, onMutedThreads: () -> Unit, onMutedWords: () -> Unit) {
     SettingsPageScaffold(SettingsPage.PRIVACY, focus, onBack, vm) {
         SettingsCard(Modifier.settingAnchor("settings-tor")) { TorSettingsRow() }
         SettingsGroup(stringResource(R.string.settings_label_links)) {
@@ -40,6 +40,8 @@ fun PrivacyPage(vm: SettingsViewModel, focus: String?, onBack: () -> Unit, onMut
             val threads by vm.mutedThreadsCount.collectAsStateWithLifecycle()
             SettingsLinkRow(stringResource(R.string.mute_settings_accounts), accounts.takeIf { it > 0 }?.toString(), "settings-muted", anchor = "settings-muted", onClick = onMuted)
             SettingsLinkRow(stringResource(R.string.mute_settings_threads), threads.takeIf { it > 0 }?.toString(), "settings-muted-threads", anchor = "settings-muted-threads", onClick = onMutedThreads)
+            val words by vm.mutedWordsCount.collectAsStateWithLifecycle()
+            SettingsLinkRow(stringResource(R.string.mute_settings_words), words.takeIf { it > 0 }?.toString(), "settings-muted-words", anchor = "settings-muted-words", onClick = onMutedWords)
         }
     }
 }

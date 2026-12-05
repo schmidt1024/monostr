@@ -195,7 +195,7 @@ fun MoneroPage(vm: SettingsViewModel, focus: String?, onBack: () -> Unit, onMone
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = if (separator == ',') v.replace('.', ',') else v, onValueChange = { nv -> vm.monero.editPreset(i, nv) }, singleLine = true,
-                            label = { Text(stringResource(R.string.settings_preset_n, i + 1)) }, isError = monero.error != null, modifier = Modifier.weight(1f).testTag("settings-preset-$i"),
+                            label = { Text(stringResource(R.string.settings_preset_n, i + 1)) }, isError = monero.error != null, modifier = Modifier.weight(1f).focusedWithRoomBelow().testTag("settings-preset-$i"),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = MaterialTheme.shapes.medium,
                         )
                         IconButton(onClick = { vm.monero.removePreset(i) }, enabled = monero.presets.size > 1, modifier = Modifier.testTag("settings-preset-remove-$i")) {

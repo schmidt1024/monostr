@@ -1,12 +1,13 @@
 package com.monostr.nostr.repo
 
-import com.monostr.tips.Kinds
 import rust.nostr.sdk.Filter
 import com.monostr.nostr.ClientTag
 import com.monostr.nostr.NOTE_NOT_IN_DATABASE
 import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.PublishResult
+import com.monostr.nostr.model.Expiration
 import com.monostr.nostr.model.NoPreview
+import com.monostr.nostr.model.PostKinds
 import com.monostr.nostr.model.HashtagTags
 import com.monostr.nostr.model.MentionTags
 import com.monostr.nostr.model.Note
@@ -23,25 +24,28 @@ import rust.nostr.sdk.PublicKey
 import rust.nostr.sdk.RelayUrl
 import rust.nostr.sdk.Tag
 
-/** Writes: posts, replies, likes (kind 7 "+") and reposts (kind 6). */
+/** Writes: posts, replies, comments, likes (kind 7 "+") and reposts (kind 6, or 16 for anything but a kind 1). */
 interface PublishRepository {
     /** [attachments] are appended to the text as URLs and described by `imeta` tags (spec 5.2); [sensitive] marks a note with pictures by a `content-warning` tag. */
-    /** [noPreview]: the author put the link card away while writing; the note carries [NoPreview.TAG] (owner 2026-11-12). */
-    suspend fun post(text: String, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, noPreview: Boolean = false): PublishResult
-    suspend fun reply(text: String, to: Note, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, noPreview: Boolean = false): PublishResult
+    /**
+     * [noPreview]: the author put the link card away while writing; the note carries [NoPreview.TAG] (owner 2026-11-12).
+     * [lifetime] (post, reply, quote, comment): seconds from sending until the note expires, an `expiration` tag (NIP-40); null for none.
+     */
+    suspend fun post(text: String, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, noPreview: Boolean = false, lifetime: Long? = null): PublishResult
+    suspend fun reply(text: String, to: Note, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, noPreview: Boolean = false, lifetime: Long? = null): PublishResult
     /** NIP-18 quote (spec 4.1): [text], the pictures, a blank line and `nostr:nevent…` of [of]; tags `q` and `p` plus the text's mentions. An empty [text] is allowed. */
-    suspend fun quote(text: String, of: Note, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false): PublishResult
+    suspend fun quote(text: String, of: Note, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, lifetime: Long? = null): PublishResult
     suspend fun like(note: Note): PublishResult = react(note, LIKE)
     /** NIP-25 reaction (kind 7) to [note] with [content]: "+" is a like, anything else an emoji reaction. */
     suspend fun react(note: Note, content: String): PublishResult
     suspend fun repost(note: Note): PublishResult
     /**
-     * NIP-22 comment (kind 1111) on [root], an article (kind 30023) or a poll (kind 1068): top level, or a reply to the comment
-     * [parent]. Tags and attachments as in [reply].
+     * NIP-22 comment (kind 1111) on [root], an article (kind 30023), a poll (kind 1068) or a picture or video post (kinds 20,
+     * 21, 22): top level, or a reply to the comment [parent]. Tags and attachments as in [reply].
      */
-    suspend fun comment(text: String, root: Note, parent: Note? = null, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, noPreview: Boolean = false): PublishResult
+    suspend fun comment(text: String, root: Note, parent: Note? = null, attachments: List<NoteAttachment> = emptyList(), sensitive: Boolean = false, noPreview: Boolean = false, lifetime: Long? = null): PublishResult
     /**
-     * Unlike (kind 7) or undo repost (kind 6): a NIP-09 request naming every own event of [kind] that targets
+     * Unlike (kind 7) or undo repost (kind 6 or 16): a NIP-09 request naming every own event of [kind] that targets
      * [noteId]. Stored locally only once a relay accepted it, like [delete]. Null when the database holds none.
      */
     suspend fun withdraw(noteId: String, kind: Int): PublishResult?
@@ -50,7 +54,7 @@ interface PublishRepository {
      * accepted it; the stored request is what removes the note from the local database.
      */
     suspend fun delete(note: Note): PublishResult
-    /** `nostr:nevent1…` of [note] with its author, kind 1 and up to two connected own relays as hints. */
+    /** `nostr:nevent1…` of [note] with its author, its kind and up to two connected own relays as hints. */
     suspend fun noteLink(note: Note): String
     /** Publishes kind 0 with [json] as content; stored locally only once a relay accepted it (spec 7: offline = no local change). */
     suspend fun profile(json: String): PublishResult
@@ -84,35 +88,48 @@ class NostrPublishRepository(
     private val powBits: suspend () -> Int = { 0 },
     /** Which relay may be named as a hint in a public event; tests open it for their loopback relay. A `.onion` never is. */
     private val hintAllowed: (String) -> Boolean = RelayHosts::isPublicWss,
+    /** The clock for [Expiration.tag], in unix seconds; tests fix it. */
+    private val now: () -> Long = { System.currentTimeMillis() / 1000 },
 ) : PublishRepository {
     /** [b] with the user's proof of work: rust-nostr mines the nonce when the event is built, before any signer sees it. */
     private suspend fun withPow(b: EventBuilder): EventBuilder = powBits().takeIf { it > 0 }?.let { b.pow(it.coerceAtMost(MAX_POW).toUByte()) } ?: b
     /** The [ClientTag] for the kinds other clients attribute (1, 6, 7), when the user allows it; never on lists, the profile or deletions. */
     private suspend fun viaTag(): List<Tag> = if (clientTag()) listOf(ClientTag.tag()) else emptyList()
+    /** The NIP-40 `expiration` tag of a note, reply, quote or comment sent with a [lifetime] in seconds; none for null. A lifetime of 0 or less throws before anything is signed. */
+    private fun expirationTag(lifetime: Long?): List<Tag> {
+        if (lifetime == null) return emptyList()
+        require(lifetime > 0) { "a lifetime must be positive" }
+        return listOf(Tag.parse(Expiration.tag(now(), lifetime)))
+    }
 
     // raw kind 1 builder: the tags are exactly the mentions, the hashtags and the attachments, nothing else is extracted from the content
-    override suspend fun post(text: String, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean): PublishResult =
-        engine.signAndSend(withPow(EventBuilder(Kind(1u), NoteAttachment.content(text, attachments)).tags(MentionTags.from(text) + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + previewTag(noPreview) + viaTag())))
+    override suspend fun post(text: String, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult =
+        engine.signAndSend(withPow(EventBuilder(Kind(1u), NoteAttachment.content(text, attachments)).tags(MentionTags.from(text) + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + previewTag(noPreview) + viaTag() + expirationTag(lifetime))))
 
-    override suspend fun reply(text: String, to: Note, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean): PublishResult {
+    override suspend fun reply(text: String, to: Note, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult {
+        val expiration = expirationTag(lifetime)
+        // a NIP-10 kind 1 reply answers a kind 1 only: comments, polls, articles, picture and video posts and the rest are
+        // answered with comment()
+        require(to.kind == 1) { "a kind 1 reply needs a kind 1 parent, not kind ${to.kind}" }
         val parent = requireNotNull(engine.eventById(to.id)) { NOTE_NOT_IN_DATABASE }
         // NIP-10: the root is marked "root"; when replying to the root itself it is the only e tag.
         val root = to.rootId?.takeIf { it != to.id }?.let { engine.eventById(it) } ?: parent
         // the reply builder tags only the parent's author (not the parent's other p tags); every mention is added and dedupTags collapses repeats
         val mentions = MentionTags.pubkeys(text).map { Tag.parse(listOf("p", it)) }
         return engine.signAndSend(
-            withPow(EventBuilder.textNoteReply(NoteAttachment.content(text, attachments), parent, root, null).tags(mentions + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + previewTag(noPreview) + viaTag()).dedupTags()),
+            withPow(EventBuilder.textNoteReply(NoteAttachment.content(text, attachments), parent, root, null).tags(mentions + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + previewTag(noPreview) + viaTag() + expiration).dedupTags()),
         )
     }
 
-    override suspend fun quote(text: String, of: Note, attachments: List<NoteAttachment>, sensitive: Boolean): PublishResult {
+    override suspend fun quote(text: String, of: Note, attachments: List<NoteAttachment>, sensitive: Boolean, lifetime: Long?): PublishResult {
+        val expiration = expirationTag(lifetime)
         val hint = relayHint()
-        val uri = Nip19Event(EventId.parse(of.id), PublicKey.parse(of.author), Kind(1u), listOfNotNull(hint).map { RelayUrl.parse(it) }).toNostrUri()
+        val uri = neventUri(of, listOfNotNull(hint))
         val body = NoteAttachment.content(text, attachments)
         val content = if (body.isEmpty()) uri else "$body\n\n$uri"
         val tags = (listOf(listOf("q", of.id, hint ?: "", of.author), listOf("p", of.author)) + MentionTags.pubkeys(text).map { listOf("p", it) }).distinct()
         // raw kind 1 builder: exactly these tags and the hashtags, nothing else extracted from the content
-        return engine.signAndSend(withPow(EventBuilder(Kind(1u), content).tags(tags.map { Tag.parse(it) } + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + viaTag())))
+        return engine.signAndSend(withPow(EventBuilder(Kind(1u), content).tags(tags.map { Tag.parse(it) } + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + viaTag() + expiration)))
     }
 
     private fun previewTag(noPreview: Boolean): List<Tag> = if (noPreview) listOf(Tag.parse(NoPreview.TAG)) else emptyList()
@@ -141,16 +158,19 @@ class NostrPublishRepository(
     override suspend fun repost(note: Note): PublishResult {
         val target = requireNotNull(engine.eventById(note.id)) { NOTE_NOT_IN_DATABASE }
         // NIP-18: a repost of anything but kind 1 is kind 16. An article can be far larger than a relay takes in one event
-        // (relay.monostr.com: 64 KiB), so the content stays empty and the e and a tags carry a relay hint instead (final review I2)
-        (articleTags(note, relayHint()) ?: pollTags(note, relayHint()))?.let { return engine.signAndSend(EventBuilder(Kind(16u), "").tags(it.map { t -> Tag.parse(t) } + viaTag())) }
+        // (relay.monostr.com: 64 KiB), so the content stays empty and the e and a tags carry a relay hint instead (final review I2).
+        // A poll or a picture or video post the same way (backlog 135): the library's kind 16 would carry the whole event
+        (articleTags(note, relayHint()) ?: eventRepostTags(note, relayHint()))?.let { return engine.signAndSend(EventBuilder(Kind(16u), "").tags(it.map { t -> Tag.parse(t) } + viaTag())) }
         return engine.signAndSend(EventBuilder.repost(target, null).tags(viaTag()))
     }
 
-    override suspend fun comment(text: String, root: Note, parent: Note?, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean): PublishResult {
-        // an article is the root by its coordinate too (`A`); a poll (polls task 4) has no address, only its id
+    override suspend fun comment(text: String, root: Note, parent: Note?, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean, lifetime: Long?): PublishResult {
+        val expiration = expirationTag(lifetime)
+        // an article is the root by its coordinate too (`A`); a poll (polls task 4) or a picture or video post (backlog 135)
+        // has no address, only its id, and K/k name its own kind
         val ref = root.addressRef?.takeIf { root.kind == ARTICLE_KIND }
-        require(ref != null || root.kind == Kinds.POLL) { "comment needs an article or a poll" }
-        val rootKind = if (ref != null) ARTICLE_KIND else Kinds.POLL
+        require(ref != null || root.takesComments) { "comment needs an article, a poll or a picture or video post" }
+        val rootKind = if (ref != null) ARTICLE_KIND else root.kind
         val rootTags = listOfNotNull(ref?.let { listOf("A", it.coordinate) }, listOf("E", root.id), listOf("K", rootKind.toString()), listOf("P", root.author))
         val scope = if (parent == null) {
             rootTags + listOfNotNull(ref?.let { listOf("a", it.coordinate) }, listOf("e", root.id), listOf("k", rootKind.toString()), listOf("p", root.author))
@@ -160,7 +180,7 @@ class NostrPublishRepository(
         }
         val mentions = MentionTags.pubkeys(text).map { listOf("p", it) }
         return engine.signAndSend(
-            withPow(EventBuilder(Kind(COMMENT_KIND.toUShort()), NoteAttachment.content(text, attachments)).tags((scope + mentions).distinct().map { Tag.parse(it) } + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + previewTag(noPreview) + viaTag())),
+            withPow(EventBuilder(Kind(COMMENT_KIND.toUShort()), NoteAttachment.content(text, attachments)).tags((scope + mentions).distinct().map { Tag.parse(it) } + HashtagTags.from(text) + attachmentTags(attachments, sensitive) + previewTag(noPreview) + viaTag() + expiration)),
         )
     }
 
@@ -185,8 +205,15 @@ class NostrPublishRepository(
     override suspend fun noteLink(note: Note): String {
         val connected = engine.connectedNormalRelayUrls()
         val hints = engine.relayUrls().filter { it in connected && !RelayHosts.isOnionHost(it) && hintAllowed(it) }.take(2)
-        return Nip19Event(EventId.parse(note.id), PublicKey.parse(note.author), Kind(1u), hints.map { RelayUrl.parse(it) }).toNostrUri()
+        return neventUri(note, hints)
     }
+
+    /**
+     * `nostr:nevent1…` of [note] with its own kind: a client that reads the kind (a picture or video post, a poll, a comment)
+     * must not take it for a kind 1 (backlog 135).
+     */
+    private fun neventUri(note: Note, hints: List<String>): String =
+        Nip19Event(EventId.parse(note.id), PublicKey.parse(note.author), Kind(note.kind.toUShort()), hints.map { RelayUrl.parse(it) }).toNostrUri()
 
     override suspend fun resend(eventId: String): PublishResult = engine.resend(eventId)
 
@@ -248,12 +275,12 @@ internal fun articleTags(note: Note, hint: String? = null): List<List<String>>? 
 }
 
 /**
- * The tags of a repost of a poll (kind 16, empty content, polls task 4): `e` with the relay [hint], `p`, `k` = 1068.
- * Null when [note] is no poll.
+ * The tags of a generic repost (kind 16, empty content) of a poll (polls task 4) or a picture or video post (backlog 135):
+ * `e` with the relay [hint], `p`, `k` = the note's kind. Null for any other kind.
  */
-internal fun pollTags(note: Note, hint: String? = null): List<List<String>>? {
-    if (note.kind != Kinds.POLL) return null
-    return listOf(listOfNotNull("e", note.id, hint), listOf("p", note.author), listOf("k", Kinds.POLL.toString()))
+internal fun eventRepostTags(note: Note, hint: String? = null): List<List<String>>? {
+    if (note.kind !in PostKinds.COMMENTED) return null
+    return listOf(listOfNotNull("e", note.id, hint), listOf("p", note.author), listOf("k", note.kind.toString()))
 }
 
 /** The content of a plain like (NIP-25). */

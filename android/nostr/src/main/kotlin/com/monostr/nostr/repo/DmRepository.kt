@@ -1,12 +1,16 @@
 package com.monostr.nostr.repo
 
+import android.util.Log
 import kotlin.random.Random
 import kotlinx.coroutines.launch
+import com.monostr.nostr.ClientTag
 import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.PublishResult
+import com.monostr.nostr.model.Report
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -18,6 +22,7 @@ import rust.nostr.sdk.Filter
 import rust.nostr.sdk.Kind
 import rust.nostr.sdk.PublicKey
 import rust.nostr.sdk.RelayUrl
+import rust.nostr.sdk.Tag
 import rust.nostr.sdk.Timestamp
 import rust.nostr.sdk.UnwrappedGift
 import rust.nostr.sdk.giftWrap
@@ -51,6 +56,14 @@ data class DmSendResult(val rumorId: String, val createdAt: Long, val sentToPeer
 interface DmRepository {
     /** Builds the rumor once, wraps it for the peer and for ourselves, sends each wrap to its relays. */
     suspend fun send(peer: String, text: String, peerRelays: List<String>, ownRelays: List<String>): DmSendResult
+    /**
+     * Sends [report] privately to the project account as one NIP-17 message (backlog 132): a kind 14 rumor with
+     * [Report.tags] and [Report.content], sealed and wrapped for the project account only, sent to [relays]
+     * (through the detached leg in Tor mode, as [send] does for the peer wrap). No copy for the sender, so the
+     * report never shows up in the sender's own messages. True when at least one relay took the wrap.
+     * Throws like [send] when the signer refuses or the detached leg fails (no fallback to the session).
+     */
+    suspend fun sendReport(report: Report, relays: List<String>): Boolean
     /** Unwraps a kind 1059 addressed to us. [silent] never prompts the signer. Never throws except on cancellation; see [Unwrap] for the outcomes. */
     suspend fun unwrap(wrap: Event, silent: Boolean): Unwrap
     /**
@@ -93,6 +106,8 @@ class NostrDmRepository(
     private val deferSelf: (suspend () -> Unit) -> Unit = { block ->
         engine.backgroundScope.launch { delay(torSelfDelayMs()); block() }
     },
+    /** Where [sendReport] goes; a parameter only so tests can use an account whose key they hold. */
+    private val projectPubkey: String = ClientTag.PROJECT_PUBKEY,
 ) : DmRepository {
 
     private val me: String get() = requireNotNull(engine.pubkey) { "DMs need a signer" }
@@ -115,6 +130,31 @@ class NostrDmRepository(
             engine.sendTo(ownRelays, selfId).sentToAny
         }
         return DmSendResult(rumor.id()!!.toHex(), rumor.createdAt().asSecs().toLong(), toPeer.sentToAny, sentToSelf, selfWrapId = selfId)
+    }
+
+    override suspend fun sendReport(report: Report, relays: List<String>): Boolean {
+        val signer = requireNotNull(engine.nostrSigner)
+        val project = PublicKey.parse(projectPubkey)
+        // Built by hand, not with privateMsgRumor: that adds the receiver's p itself, and Report.tags already has it.
+        val rumor = EventBuilder(Kind(14u), report.content())
+            .tags(report.tags(projectPubkey).map { Tag.parse(it) })
+            .build(PublicKey.parse(me))
+        val wrap = withContext(engine.ffiDispatcher) { giftWrap(signer, project, rumor, emptyList()) }
+        // No lasting local record that this account sent a wrap to the project account (final review item 1):
+        // the Tor leg takes the event itself, and sendTo, which reads the event from the database, gets a copy
+        // only for the send.
+        if (torMode()) return torPeerLeg(wrap, relays).sentToAny
+        val id = wrap.id().toHex()
+        // the save inside the try: a cancellation during it must not leave the wrap stored (deleting an unsaved id is a no-op)
+        try {
+            engine.save(wrap)
+            return engine.sendTo(relays, id).sentToAny
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { engine.deleteLocal(id) }
+                    .onFailure { Log.w(NostrEngine.LOG_TAG, "report: the wrap could not be deleted locally (${it.javaClass.simpleName})") }
+            }
+        }
     }
 
     override suspend fun unwrap(wrap: Event, silent: Boolean): Unwrap {

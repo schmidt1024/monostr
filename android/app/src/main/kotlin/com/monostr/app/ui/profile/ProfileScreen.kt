@@ -1,5 +1,6 @@
 package com.monostr.app.ui.profile
 
+import com.monostr.app.ui.feed.actionTarget
 import com.monostr.app.ui.common.GuardedDropdownMenu
 import com.monostr.app.ui.common.MonostrSnackbarHost
 import com.monostr.app.ui.common.GuardedAlertDialog
@@ -128,6 +129,7 @@ import com.monostr.app.ui.feed.NoteUi
 import com.monostr.app.ui.feed.withProfiles
 import com.monostr.app.ui.common.attempt
 import com.monostr.app.ui.feed.target
+import com.monostr.app.ui.report.ReportTarget
 import com.monostr.app.ui.tips.TipDecorations
 import com.monostr.app.ui.tips.TipSheetFactory
 import com.monostr.app.ui.tips.TipSheetHost
@@ -676,7 +678,7 @@ class ProfileController(
     /** Visible note ids from the list; counts are requested for their targets (spec 4.2). */
     fun visible(noteIds: List<String>) {
         val wanted = noteIds.toSet()
-        val targets = _state.value.shown.filter { it.note.id in wanted }.map { it.target.id }
+        val targets = _state.value.shown.filter { it.note.id in wanted }.mapNotNull { it.actionTarget?.id }
         if (targets.isNotEmpty()) { counts.request(targets); actions.check(targets) }
     }
 
@@ -713,6 +715,9 @@ class ProfileViewModel @Inject constructor(
     val deletions = ready.deletions
     val menu = ready.noteMenu(delete = controller::delete, mute = controller::mute, muteThread = controller::muteThread, unmuteThread = controller::unmuteThread)
     val tipSheet = factory.tipSheet(viewModelScope)
+    /** Backlog 132: the profile menu's «Report»; the navigation root's sheet shows it. Never for the own profile. */
+    val canReport: Boolean = ready.reports.available(pubkey)
+    fun report() = ready.reports.open(ReportTarget(pubkey, null))
     /** The user's own pending profile tips to this person; idle on the own profile (no tip button there). */
     val tipWatch = factory.profileTipWatch(pubkey, viewModelScope)
     /** The Lists tab (spec 2026-10-18 §2.2); pin writes run on the background scope so leaving does not cancel them. */
@@ -798,6 +803,13 @@ fun ProfileScreen(
                                 text = { Text(if (state.isMuted) stringResource(R.string.unmute_account) else stringResource(R.string.mute_account, state.profile.shownName)) },
                                 onClick = { open = false; if (state.isMuted) vm.controller.unmute() else vm.controller.mute() },
                                 modifier = Modifier.testTag("profile-menu-mute"),
+                            )
+                        }
+                        if (vm.canReport) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.report_action)) },
+                                onClick = { open = false; vm.report() },
+                                modifier = Modifier.testTag("profile-menu-report"),
                             )
                         }
                     }

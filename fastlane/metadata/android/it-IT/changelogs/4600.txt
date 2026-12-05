@@ -1,0 +1,6 @@
+- Parole silenziate: le note con una parola silenziata vengono nascoste quando arrivano da account che non segui (Impostazioni › Tor e privacy › Parole silenziate)
+- Segnala: inviaci una nota o un account in privato dal suo menu
+- I post con immagini e video e i repost di articoli e sondaggi ora compaiono nel feed
+- Le note possono scomparire dopo un'ora, un giorno, una settimana o un mese
+- Sondaggi: fino a 12 scelte e più risposte quando ne crei uno
+- Correzioni

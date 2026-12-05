@@ -232,4 +232,102 @@ class MuteRepositoryTest {
         assertTrue(signer.nip44Decrypt(signer.pubkey, stored.content()).let { it.contains(b) && it.contains(c) })
         e.close()
     }
+
+    private fun wTag(w: String) = JsonArray(listOf(JsonPrimitive("word"), JsonPrimitive(w)))
+
+    private suspend fun stored(e: NostrEngine) = e.query(Filter().kind(Kind(10000u)).author(me.publicKey())).single()
+    private fun publicTags(ev: rust.nostr.sdk.Event) = ev.tags().toVec().map { it.asVec() }
+    private suspend fun privateEntries(ev: rust.nostr.sdk.Event) =
+        (kotlinx.serialization.json.Json.parseToJsonElement(signer.nip44Decrypt(signer.pubkey, ev.content())) as JsonArray)
+            .map { t -> (t as JsonArray).map { (it as JsonPrimitive).content } }
+
+    @Test
+    fun `a word is written into the private part only`() = runTest {
+        val e = engine(); seedEmptyList(e)
+        val repo = NostrMuteRepository(e, signer, now = { 2000 }, send = okSend(e))
+        repo.ensureLoaded()
+        assertEquals(ListOutcome.Ok, repo.muteWord(" Free  Sats "))
+        val ev = stored(e)
+        assertTrue(publicTags(ev).none { it.firstOrNull() == "word" })
+        assertEquals(listOf(listOf("word", "free sats")), privateEntries(ev))
+        assertEquals(listOf("free sats"), repo.mutedWords.value)
+        e.close()
+    }
+
+    @Test
+    fun `public and private words are read, accounts and conversations are untouched`() = runTest {
+        val e = engine()
+        val private = JsonArray(listOf(wTag("casino"))).toString()
+        e.save(EventBuilder(Kind(10000u), signer.nip44Encrypt(signer.pubkey, private))
+            .tags(listOf(Tag.parse(listOf("word", "Airdrop ")), Tag.parse(listOf("p", a)), Tag.parse(listOf("e", b))))
+            .customCreatedAt(Timestamp.fromSecs(1000u)).signWithKeys(me))
+        val repo = NostrMuteRepository(e, signer, now = { 2000 }, send = okSend(e))
+        repo.ensureLoaded()
+        assertEquals(listOf("casino", "Airdrop "), repo.mutedWords.value)
+        assertEquals(setOf(a), repo.muted.value)
+        assertEquals(setOf(b), repo.mutedThreads.value)
+        e.close()
+    }
+
+    @Test
+    fun `adding and removing a word keeps every other entry`() = runTest {
+        val e = engine()
+        // a private word of another app, in its own spelling, must survive our write as written
+        val private = JsonArray(listOf(pTag(b), JsonArray(listOf(JsonPrimitive("foo"), JsonPrimitive("bar"))), wTag("Casino "))).toString()
+        e.save(EventBuilder(Kind(10000u), signer.nip44Encrypt(signer.pubkey, private))
+            .tags(listOf(Tag.parse(listOf("p", a)), Tag.parse(listOf("e", c)), Tag.parse(listOf("t", "nsfw"))))
+            .customCreatedAt(Timestamp.fromSecs(1000u)).signWithKeys(me))
+        val repo = NostrMuteRepository(e, signer, now = { 2000 }, send = okSend(e))
+        repo.ensureLoaded()
+        val startPublic = publicTags(stored(e)); val startPrivate = privateEntries(stored(e))
+        assertEquals(ListOutcome.Ok, repo.muteWord("x"))
+        assertEquals(ListOutcome.Ok, repo.unmuteWord("x"))
+        val ev = stored(e)
+        assertEquals(startPublic, publicTags(ev))
+        assertEquals(startPrivate.toSet(), privateEntries(ev).toSet())
+        assertEquals(startPrivate.size, privateEntries(ev).size)
+        assertTrue(listOf("word", "Casino ") in privateEntries(ev))
+        assertEquals(listOf("Casino "), repo.mutedWords.value)
+        e.close()
+    }
+
+    @Test
+    fun `a foreign public word can be removed by its stored value`() = runTest {
+        val e = engine()
+        e.save(EventBuilder(Kind(10000u), signer.nip44Encrypt(signer.pubkey, "[]"))
+            .tags(listOf(Tag.parse(listOf("word", "Airdrop ")), Tag.parse(listOf("p", a))))
+            .customCreatedAt(Timestamp.fromSecs(1000u)).signWithKeys(me))
+        val repo = NostrMuteRepository(e, signer, now = { 2000 }, send = okSend(e))
+        repo.ensureLoaded()
+        assertEquals(ListOutcome.Ok, repo.unmuteWord("Airdrop "))
+        assertEquals(listOf(listOf("p", a)), publicTags(stored(e)))
+        assertTrue(repo.mutedWords.value.isEmpty())
+        e.close()
+    }
+
+    @Test
+    fun `words of an unreadable private part - the public ones still count, writing is refused`() = runTest {
+        val e = engine()
+        e.save(EventBuilder(Kind(10000u), "not-nip44-ciphertext").tags(listOf(Tag.parse(listOf("word", "Airdrop "))))
+            .customCreatedAt(Timestamp.fromSecs(1000u)).signWithKeys(me))
+        val repo = NostrMuteRepository(e, signer, now = { 2000 }, send = { throw IllegalStateException("must not send") })
+        repo.ensureLoaded()
+        assertFalse(repo.state.value.writable)
+        assertEquals(listOf("Airdrop "), repo.mutedWords.value)
+        assertEquals(ListOutcome.Unsupported, repo.muteWord("x"))
+        e.close()
+    }
+
+    @Test
+    fun `a 64-hex word is a word, not a conversation`() = runTest {
+        val e = engine()
+        val hex = "a".repeat(64)
+        e.save(EventBuilder(Kind(10000u), signer.nip44Encrypt(signer.pubkey, "[]"))
+            .tags(listOf(Tag.parse(listOf("word", hex)))).customCreatedAt(Timestamp.fromSecs(1000u)).signWithKeys(me))
+        val repo = NostrMuteRepository(e, signer, now = { 2000 }, send = okSend(e))
+        repo.ensureLoaded()
+        assertTrue(hex in repo.mutedWords.value)
+        assertFalse(hex in repo.mutedThreads.value)
+        e.close()
+    }
 }

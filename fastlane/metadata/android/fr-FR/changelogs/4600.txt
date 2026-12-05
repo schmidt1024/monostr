@@ -1,0 +1,6 @@
+- Mots masqués : les notes contenant un mot masqué sont cachées quand elles viennent de comptes que vous ne suivez pas (Paramètres › Tor et confidentialité)
+- Signaler : envoyez-nous une note ou un compte en privé depuis son menu
+- Publications d'images et de vidéos, reposts d'articles et de sondages : maintenant dans le fil
+- Les notes peuvent disparaître après une heure, un jour, une semaine ou un mois
+- Sondages : jusqu'à 12 choix et plusieurs réponses à la création
+- Corrections

@@ -2,6 +2,7 @@ package com.monostr.app.ui.notifications
 
 import com.monostr.app.ui.common.PowFilter
 import com.monostr.app.ui.common.UiText
+import com.monostr.app.ui.common.WordMute
 import com.monostr.nostr.repo.AboutNote
 import com.monostr.nostr.repo.NotificationItem
 import com.monostr.nostr.repo.NotificationKind
@@ -62,9 +63,11 @@ object NotificationFilter {
         pow: PowFilter = PowFilter.OFF,
         threads: Set<String> = emptySet(),
         about: Map<String, AboutNote> = emptyMap(),
+        words: WordMute = WordMute.OFF,
     ): List<NotificationItem> =
-        if (muted.isEmpty() && !pow.on && threads.isEmpty()) items else items.filter { i ->
-            i.kind == NotificationKind.TIP || (i.from !in muted && !(i.kind in POW_KINDS && pow.hides(i.from, i.powBits)) && (threads.isEmpty() || !inThread(i, threads, about)))
+        if (muted.isEmpty() && !pow.on && threads.isEmpty() && words.words.value.isEmpty()) items else items.filter { i ->
+            // a tip stays whatever its message says; a like's text is a sign (+ or an emoji), not a note, so only notes of others are judged
+            i.kind == NotificationKind.TIP || (i.from !in muted && !(i.kind in NOTE_KINDS && pow.hides(i.from, i.powBits)) && (threads.isEmpty() || !inThread(i, threads, about)) && !(i.kind in NOTE_KINDS && words.hitText(i.id, i.from, i.text) != null))
         }
 
     /** Backlog 81: the event, the note it is about or that note's thread root is a muted conversation; no allocation. */
@@ -73,8 +76,8 @@ object NotificationFilter {
         return (i.noteId?.let { it in threads } == true) || (i.rootId?.let { it in threads } == true) || (a != null && (a in threads || ((about[a] as? AboutNote.Found)?.note?.rootId?.let { it in threads } == true)))
     }
 
-    /** What is a note of someone; a like or repost carries no proof of work of its own. */
-    private val POW_KINDS = setOf(NotificationKind.REPLY, NotificationKind.MENTION, NotificationKind.QUOTE)
+    /** What is a note of someone: proof of work and muted words judge these; a like or repost has no text or work of its own. */
+    private val NOTE_KINDS = setOf(NotificationKind.REPLY, NotificationKind.MENTION, NotificationKind.QUOTE)
 }
 
 object Unread {

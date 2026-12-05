@@ -5,7 +5,11 @@ import com.monostr.app.ui.FakePendingTips
 import com.monostr.app.ui.FakeProfiles
 import com.monostr.app.ui.FakePublish
 import com.monostr.app.ui.FakeTips
+import com.monostr.app.ui.common.NoteDeletions
+import com.monostr.app.ui.common.NoteVisibility
+import com.monostr.app.ui.common.WordMute
 import com.monostr.app.ui.thread.ThreadRow
+import com.monostr.app.ui.thread.visibleRows
 import com.monostr.app.ui.tips.TipDecorations
 import com.monostr.nostr.model.AddressRef
 import com.monostr.nostr.model.AddressableEvent
@@ -105,6 +109,30 @@ class ArticleRepliesTest {
         assertTrue((r.rows[0] as ThreadRow.Reply).keepWhenHidden)
         assertEquals(setOf(head.id), r.muted.keys)
         assertEquals(listOf(child.id), r.items.map { it.note.id })
+    }
+
+    @Test
+    fun `replies a muted word hides keep their rows and group like the thread's`() = runTest {
+        val spam1 = note('1', carol, 10).copy(content = "free airdrop")
+        val spam2 = note('2', carol, 11).copy(content = "airdrop now")
+        val fine = note('3', bob, 12)
+        val words = WordMute(MutableStateFlow(listOf("airdrop")), MutableStateFlow(setOf(bob)), author)
+        val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        val profiles = FakeProfiles()
+        val publish = FakePublish()
+        val c = ArticleController(
+            ref, Addresses(AddressResult.Found(event)), profiles, publish, TipDecorations(FakeTips(), FakePendingTips(), profiles, publish, scope), FakeCounts(), scope,
+            visibility = NoteVisibility(NoteDeletions(), MutableStateFlow(emptySet()), words = words),
+            replies = Replies(MutableStateFlow(listOf(spam1, spam2, fine))), parseContext = kotlin.coroutines.EmptyCoroutineContext, cache = ArticleBlockCache(),
+        )
+        c.start(); advanceUntilIdle()
+        val r = c.repliesState.value
+        assertEquals(listOf(spam1.id, spam2.id, fine.id), r.rows.map { it.id })
+        assertEquals(mapOf(spam1.id to "airdrop", spam2.id to "airdrop"), r.wordHidden.mapValues { it.value.word })
+        assertEquals(
+            listOf(ThreadRow.WordHidden("words-${spam1.id}", listOf(spam1.id, spam2.id)), r.rows[2]),
+            visibleRows(r.rows, r.items.mapTo(HashSet()) { it.note.id }, r.wordHidden.keys),
+        )
     }
 
     @Test

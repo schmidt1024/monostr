@@ -125,6 +125,8 @@ class FakeFeed : FeedRepository {
     val liveUpdates = MutableSharedFlow<List<Note>>(replay = 0)
     var refreshCalls = 0
     var loadMoreCalls = 0
+    /** The `before` cursor of every loadMore call, in order. */
+    val loadMoreBefore = ArrayList<Long>()
     /** When set, `loadMore` suspends here before returning, to test overlapping calls. */
     var loadMoreGate: CompletableDeferred<Unit>? = null
     /** When set, `loadMore` throws it. */
@@ -153,6 +155,7 @@ class FakeFeed : FeedRepository {
     override suspend fun loadMore(source: FeedSource, before: Long, limit: Int): List<Note> {
         seenSources += source
         loadMoreCalls++
+        loadMoreBefore += before
         loadMoreGate?.await()
         loadMoreError?.let { throw it }
         return of(source, older)
@@ -267,10 +270,15 @@ class FakeProfiles(known: Map<String, Profile> = emptyMap()) : ProfileRepository
     override suspend fun invalidate(pubkey: String): Profile { invalidated += pubkey; return current.value[pubkey] ?: Profile.empty(pubkey) }
 }
 
-class FakeQuotes(var notes: Map<String, Note> = emptyMap(), var zaps: Map<String, com.monostr.nostr.model.ZapQuote> = emptyMap()) : QuoteRepository {
+class FakeQuotes(
+    var notes: Map<String, Note> = emptyMap(),
+    var zaps: Map<String, com.monostr.nostr.model.ZapQuote> = emptyMap(),
+    /** True: [cached] answers from [notes], like a repository that already stored them. */
+    private val stored: Boolean = false,
+) : QuoteRepository {
     /** (id, hints) of every get, in order. */
     val calls = ArrayList<Pair<String, List<String>>>()
-    override fun cached(id: String, author: String?): QuoteResult? = null
+    override fun cached(id: String, author: String?): QuoteResult? = if (stored) notes[id]?.let { QuoteResult.Found(it) } else null
     override suspend fun get(id: String, hints: List<String>, author: String?, guesses: List<String>): QuoteResult {
         calls += id to hints
         return notes[id]?.let { QuoteResult.Found(it) } ?: zaps[id]?.let { QuoteResult.Zap(it) } ?: QuoteResult.Missing
@@ -279,6 +287,8 @@ class FakeQuotes(var notes: Map<String, Note> = emptyMap(), var zaps: Map<String
 
 class FakePublish(var relaysOk: Boolean = true, private val fail: Boolean = false) : PublishRepository {
     val calls = ArrayList<String>()
+    /** The lifetime of every post, reply, quote and comment, in call order (null: none). */
+    val lifetimes = ArrayList<Long?>()
     private var counter = 0
     /** When set, every publish suspends here first, to test optimistic UI before the relay answers. */
     var gate: CompletableDeferred<Unit>? = null
@@ -298,18 +308,20 @@ class FakePublish(var relaysOk: Boolean = true, private val fail: Boolean = fals
         lastSensitive = sensitive
         return (if (attachments.isEmpty()) "" else "|${attachments.size}img") + (if (sensitive) "|cw" else "")
     }
-    override suspend fun post(text: String, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean) =
-        result(1).also { calls += "post:$text" + suffix(attachments, sensitive) + (if (noPreview) "|nopreview" else "") }
-    override suspend fun reply(text: String, to: Note, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean) =
-        result(1).also { calls += "reply:${to.id.take(4)}:$text" + suffix(attachments, sensitive) + (if (noPreview) "|nopreview" else "") }
-    override suspend fun quote(text: String, of: Note, attachments: List<NoteAttachment>, sensitive: Boolean) =
-        result(1).also { calls += "quote:${of.id.take(4)}:$text" + suffix(attachments, sensitive) }
+    override suspend fun post(text: String, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean, lifetime: Long?) =
+        result(1).also { lifetimes += lifetime; calls += "post:$text" + suffix(attachments, sensitive) + (if (noPreview) "|nopreview" else "") }
+    override suspend fun reply(text: String, to: Note, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean, lifetime: Long?) =
+        result(1).also { lifetimes += lifetime; calls += "reply:${to.id.take(4)}:$text" + suffix(attachments, sensitive) + (if (noPreview) "|nopreview" else "") }
+    override suspend fun quote(text: String, of: Note, attachments: List<NoteAttachment>, sensitive: Boolean, lifetime: Long?) =
+        result(1).also { lifetimes += lifetime; calls += "quote:${of.id.take(4)}:$text" + suffix(attachments, sensitive) }
     /** JSON of every profile publish, in order. */
     val profileJson = ArrayList<String>()
     override suspend fun profile(json: String) = result(0).also { calls += "profile"; profileJson += json }
     override suspend fun react(note: Note, content: String) = result(7).also { calls += if (content == "+") "like:${note.id.take(4)}" else "react:${note.id.take(4)}:$content" }
     override suspend fun repost(note: Note) = result(6).also { calls += "repost:${note.id.take(4)}" }
-    override suspend fun comment(text: String, root: Note, parent: Note?, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean) = result(1111).also { calls += "comment:${root.id.take(4)}:${parent?.id?.take(4) ?: "-"}:$text" }
+    /** The root of the latest comment, as the caller built it (backlog 135: also one named only by a comment's tags). */
+    var lastCommentRoot: Note? = null
+    override suspend fun comment(text: String, root: Note, parent: Note?, attachments: List<NoteAttachment>, sensitive: Boolean, noPreview: Boolean, lifetime: Long?) = result(1111).also { lifetimes += lifetime; lastCommentRoot = root; calls += "comment:${root.id.take(4)}:${parent?.id?.take(4) ?: "-"}:$text" }
     val withdrawKinds = ArrayList<Int>()
     override suspend fun withdraw(noteId: String, kind: Int) = result(5).also { withdrawKinds += kind; calls += (if (kind == 7) "unlike:" else "unrepost:") + noteId.take(4) }
     override suspend fun delete(note: Note) = result(5).also { calls += "delete:${note.id.take(4)}" }
@@ -895,6 +907,29 @@ class FakeMute(initial: Set<String> = emptySet(), writable: Boolean = true, var 
     // the sets iterate newest first: a new mute goes to the front, like the real list
     override val mutedNewestFirst: Flow<List<String>> = muted.map { it.toList() }
     override val mutedThreadsNewestFirst: Flow<List<String>> = mutedThreads.map { it.toList() }
+    override val mutedWords = MutableStateFlow<List<String>>(emptyList())
+    /** Arguments of every muteWord / unmuteWord call, in order. */
+    val mutedWordCalls = ArrayList<String>()
+    val unmutedWordCalls = ArrayList<String>()
+    // like the real list: the stored form is the normalized one, newest first; the list flips at once, [gate] holds the
+    // publish, a failed write flips it back
+    override suspend fun muteWord(text: String): ListOutcome {
+        mutedWordCalls += text
+        val before = mutedWords.value
+        val word = com.monostr.nostr.model.MutedWords.normalize(text)!!
+        mutedWords.value = listOf(word) + before.filter { it != word }
+        gate?.await()
+        if (outcome != ListOutcome.Ok) mutedWords.value = before
+        return outcome
+    }
+    override suspend fun unmuteWord(stored: String): ListOutcome {
+        unmutedWordCalls += stored
+        val before = mutedWords.value
+        mutedWords.value = before - stored
+        gate?.await()
+        if (outcome != ListOutcome.Ok) mutedWords.value = before
+        return outcome
+    }
     override suspend fun muteThread(rootId: String): ListOutcome { mutedThreads.value = linkedSetOf(rootId) + mutedThreads.value; return outcome }
     override suspend fun unmuteThread(rootId: String): ListOutcome { mutedThreads.value -= rootId; return outcome }
     override suspend fun mute(pubkey: String) = set(pubkey, present = true)
@@ -945,6 +980,20 @@ class FakeDmRepository : DmRepository {
         sendGate?.await()
         sendError?.let { throw it }
         return sendResult
+    }
+    /** (report, relays) of every sendReport call, in order. */
+    val reports = ArrayList<Pair<com.monostr.nostr.model.Report, List<String>>>()
+    /** What sendReport returns: true means a relay took the wrap. */
+    var reportResult = true
+    /** When set, `sendReport` suspends here after recording the call (the wrap in flight). */
+    var reportGate: CompletableDeferred<Unit>? = null
+    /** When set, `sendReport` throws it (signer refused, Tor leg failed). */
+    var reportError: Exception? = null
+    override suspend fun sendReport(report: com.monostr.nostr.model.Report, relays: List<String>): Boolean {
+        reports += report to relays
+        reportGate?.await()
+        reportError?.let { throw it }
+        return reportResult
     }
     override suspend fun unwrap(wrap: Event, silent: Boolean): Unwrap {
         unwrapCalls += wrap.id().toHex()

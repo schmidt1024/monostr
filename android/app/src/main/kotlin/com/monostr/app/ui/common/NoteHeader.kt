@@ -56,6 +56,10 @@ class NoteMenu(
     val threadMuted: (Note) -> Boolean = { false },
     /** Whether the menu offers muting the conversation: also for own notes, but not on a read-only list. */
     val canMuteThread: (Note) -> Boolean = { false },
+    /** Backlog 132: opens the report sheet for the note and its author. */
+    val report: (Note) -> Unit = {},
+    /** Whether the menu offers «Report»: someone else's note and a signer that can encrypt; the mute list plays no part. */
+    val canReport: (Note) -> Boolean = { false },
 )
 
 /** Spec 11.5 §3: avatar, name and handle of the focused note; the menu at the right. */
@@ -93,6 +97,13 @@ fun NoteHeaderLine(note: NoteUi, onOpen: () -> Unit, onOpenProfile: (String) -> 
         }
         if (menu != null) NoteMenuButton(note, shown, shownAuthor.shownName, menu)
     }
+}
+
+/** NIP-40: "Disappears in 2 h" / "Expired" for a note that carries an expiration; nothing (no height) for one that does not. Computed when the card composes, like the relative time. */
+@Composable
+fun ExpiryText(expiresAt: Long?, modifier: Modifier = Modifier) {
+    val line = expiryLine(expiresAt) ?: return
+    Text(line.asString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.testTag("note-expiry"))
 }
 
 @Composable
@@ -142,6 +153,14 @@ private fun NoteMenuButton(note: NoteUi, shown: Note, authorName: String, menu: 
                         modifier = Modifier.testTag("note-menu-mute-thread"),
                     )
                 }
+            }
+            // the shown note's author decides: an own repost of a stranger's note can still report the note
+            if (menu.canReport(shown)) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.report_action)) },
+                    onClick = { open = false; menu.report(shown) },
+                    modifier = Modifier.testTag("note-menu-report"),
+                )
             }
             if (note.isOwn) {
                 DropdownMenuItem(

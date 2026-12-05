@@ -1,5 +1,7 @@
 package com.monostr.app.ui.compose
 
+import com.monostr.tips.Kinds
+import com.monostr.nostr.model.namedCommentRoot
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Poll
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
@@ -59,6 +62,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,6 +102,7 @@ import com.monostr.app.session.NostrSession
 import com.monostr.app.share.PendingShare
 import com.monostr.app.share.SharedIntake
 import com.monostr.app.ui.common.Avatar
+import com.monostr.app.ui.common.LocalQuoteLoader
 import com.monostr.app.ui.common.QuoteCard
 import com.monostr.app.ui.media.LinkPreviewCard
 import com.monostr.app.ui.media.LinkPreviewRules
@@ -112,6 +117,7 @@ import com.monostr.app.ui.theme.Spacing
 import com.monostr.nostr.Npub
 import com.monostr.nostr.model.AddressRef
 import com.monostr.nostr.model.Article
+import com.monostr.nostr.model.Expiration
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteAddress
 import com.monostr.nostr.repo.AddressResult
@@ -195,6 +201,8 @@ data class ComposeUiState(
     val sharedTextHeld: Boolean = false,
     /** Backlog 128: another app's share came into this composer, so Post and ✕ lead back to that app. */
     val fromShare: Boolean = false,
+    /** NIP-40: the note disappears this many seconds after sending (one of [Expiration.LIFETIMES]), or null. Never remembered between notes. */
+    val lifetime: Long? = null,
 ) {
     /** Shared pictures or a video wait for «Upload». */
     val hasWaiting: Boolean get() = attachments.any { it.waiting }
@@ -282,8 +290,18 @@ class ComposeController(
     private var saveJob: Job? = null
     /** The SHA-256s the stored draft names, as last read or written: a failed leave-save must not delete them. */
     @Volatile private var stored: Set<String> = emptySet()
-    /** Polls task 4: the poll the answered comment sits under, once loaded; null when the target is no such comment or the poll did not load. */
-    @Volatile private var pollRoot: Note? = null
+    /**
+     * Polls task 4, backlog 135: the poll or picture or video post the answered comment sits under: loaded, else as the
+     * comment's own `E`, `K` and `P` name it; null when the target is no such comment or neither gives a root.
+     */
+    @Volatile private var commentRoot: Note? = null
+    /**
+     * Backlog 135: the article an answered comment sits under when the composer came by `replyTo` (a thread, a notification),
+     * found by the comment's `A` tag as the article screen's route finds it by its own; null otherwise.
+     */
+    @Volatile private var commentArticle: Note? = null
+    /** A comment whose root did not load is asked for once more on send, not on every tap. */
+    private var rootRetried = false
 
     fun start() {
         prefill?.takeIf { it.isNotEmpty() }?.let { p ->
@@ -307,17 +325,9 @@ class ComposeController(
             try {
                 // spec perf2 C6: the reply target is one note; the thread's root, walk and replies are not needed for it
                 val n = threads.note(replyToId)
-                // polls task 4: an answer to a comment under a poll stays a NIP-22 comment of that poll, when the poll loads.
+                // polls task 4: an answer to a comment under a poll, a media post or an article stays a NIP-22 comment of its root.
                 // Resolved before replyTo is shown: the send waits for replyTo, so it never goes out as kind 1 meanwhile
-                n?.pollRootId?.let { rootId ->
-                    pollRoot = try {
-                        threads.note(rootId)?.takeIf { it.isPoll }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        null // the poll does not load: an ordinary reply, as when it is unknown
-                    }
-                }
+                n?.let { resolveCommentRoot(it) }
                 n?.let { _state.update { s -> s.copy(replyTo = it) } }
                 if (n == null) {
                     _state.update { it.copy(replyUnresolved = true, error = uiText(R.string.compose_error_reply_target)) }
@@ -341,11 +351,41 @@ class ComposeController(
         }
     }
 
+    /**
+     * The root [n] (a comment) is answered under: its poll or picture or video post as it loaded, its own id, kind and author
+     * (never the comment's claim), and only when it is of the kind the comment names; else, while nothing is known of it, as
+     * the comment names it in its own tags (NIP-22: the parent's root scope); its article. A root that loaded as something
+     * else (a stranger's comment may name a kind 1 note as a picture post), one its author withdrew and a failed read stay
+     * null, and the send refuses.
+     */
+    private suspend fun resolveCommentRoot(n: Note) {
+        if (n.kind != Kinds.COMMENT) return
+        n.commentRootId?.let { rootId -> commentRoot = quietRead { lookUpRoot(n, rootId) } }
+        if (articleRef == null) n.articleParent?.let { ref -> commentArticle = quietRead { loadArticle(ref)?.asNote() } }
+    }
+
+    private suspend fun lookUpRoot(n: Note, rootId: String): Note? {
+        val loaded = threads.note(rootId)
+        if (loaded != null) return loaded.takeIf { it.takesComments && (n.commentRootKind == null || it.kind == n.commentRootKind) }
+        return if (threads.withdrawn(rootId)) null else n.namedCommentRoot()
+    }
+
+    private suspend fun <T> quietRead(read: suspend () -> T?): T? = try {
+        read()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** The article at [ref], as the article screen's route loads it: only the user's own relays and the database are asked. */
+    private suspend fun loadArticle(ref: AddressRef): Article? =
+        (addresses?.let { (it.cached(ref, false) as? AddressResult.Found) ?: it.get(ref, false) } as? AddressResult.Found)?.let { Article.parse(it.event) }
+
     /** The article and, when answering a comment, that comment; a target that does not load blocks the send with the reply-target error. */
     private suspend fun loadArticleTarget(ref: AddressRef) {
         try {
-            val found = addresses?.let { (it.cached(ref, false) as? AddressResult.Found) ?: it.get(ref, false) } as? AddressResult.Found
-            val article = found?.let { Article.parse(it.event) }
+            val article = loadArticle(ref)
             val parent = commentParentId?.let { threads.note(it) }
             if (article == null || (commentParentId != null && parent == null)) {
                 _state.update { it.copy(articleUnresolved = true, error = uiText(R.string.compose_error_reply_target)) }
@@ -378,6 +418,8 @@ class ComposeController(
                     s.copy(attachments = restored, sensitive = draft.sensitive && restored.isNotEmpty())
                 }
             }
+            // a lifetime chosen meanwhile wins, Off too (final review M1); one that is no choice any more restores none
+            if (!lifetimeTouched) _state.update { it.copy(lifetime = draft.lifetime?.takeIf { l -> l in Expiration.LIFETIMES }) }
             if (text.isEmpty() && draft.text.isNotEmpty()) {
                 text = draft.text
                 val names = restoredNames(draft.text)
@@ -404,7 +446,7 @@ class ComposeController(
     /** The field took (or ignored) [ComposeUiState.restoredText]. */
     fun restoreApplied() = _state.update { it.copy(restoredText = null) }
 
-    private fun currentDraft() = Draft(text, _state.value.sensitive, _state.value.attachments.mapNotNull { it.uploaded }, now())
+    private fun currentDraft() = Draft(text, _state.value.sensitive, _state.value.attachments.mapNotNull { it.uploaded }, now(), _state.value.lifetime)
 
     private fun scheduleSave() {
         if (drafts == null || !draftLoaded || consumed) return
@@ -715,6 +757,22 @@ class ComposeController(
     /** The composer is gone: the local copies of received pictures go too, sent or not. */
     fun releaseSources() = _state.value.attachments.forEach { release(it.source) }
 
+    /** Chooses how long the note lives; a value that is no [Expiration.LIFETIMES] entry means none. Frozen while sending. */
+    fun setLifetime(seconds: Long?) {
+        // marked first: a draft read ending in between must not overwrite the choice (while sending the lifetime is frozen anyway)
+        lifetimeTouched = true
+        var taken = false
+        _state.update { s ->
+            taken = !s.sending && !s.pendingResend
+            if (taken) s.copy(lifetime = seconds?.takeIf { l -> l in Expiration.LIFETIMES }) else s
+        }
+        if (!taken) return // ignored: nothing changed, nothing to save (final review M7)
+        scheduleSave()
+    }
+
+    /** Final review M1: the user chose a lifetime (Off too); the draft read that ends later leaves it alone. */
+    @Volatile private var lifetimeTouched = false
+
     fun setSensitive(on: Boolean) {
         _state.update { if (it.sending) it else it.copy(sensitive = on && it.attachments.isNotEmpty()) }
         scheduleSave()
@@ -759,6 +817,9 @@ class ComposeController(
 
     fun setLength(days: Int, hours: Int, minutes: Int) = changePoll { it.withLength(days, hours, minutes) }
 
+    /** Voters may pick several choices, or one. */
+    fun setMultiple(multiple: Boolean) = changePoll { it.copy(multiple = multiple) }
+
     private fun changePoll(change: (PollDraft) -> PollDraft) = _state.update { s -> if (s.sending || s.pendingResend) s else s.poll?.let { s.copy(poll = change(it)) } ?: s }
 
     /** [noPreview]: the link card was put away while writing (owner 2026-11-12): the note says so with [com.monostr.nostr.model.NoPreview]. */
@@ -791,6 +852,21 @@ class ComposeController(
             _state.update { it.copy(error = uiText(R.string.compose_error_reply_target)) }
             return
         }
+        val answered = _state.value.replyTo
+        // a comment is answered with a comment of the root it found here (the card's cheap rule only reads the comment's
+        // claim); without one it would fall through to a kind 1 reply, never right
+        val refused = answered?.kind == Kinds.COMMENT && commentRoot == null && articleRef == null && commentArticle == null
+        if (refused && answered?.kind == Kinds.COMMENT && !rootRetried) {
+            // its root was not found when the composer opened: asked once more, then sent or refused
+            rootRetried = true
+            scope.launch { resolveCommentRoot(answered); send(text, noPreview) }
+            return
+        }
+        if (refused) {
+            // nothing was sent: the root the comment hangs under could not be loaded as what it claims to be
+            _state.update { it.copy(error = uiText(R.string.compose_error_reply_target)) }
+            return
+        }
         // refused before anything is frozen: the text and pictures stay an ordinary draft
         if (!sendGate.canSend.value) {
             _state.update { it.copy(error = uiText(R.string.send_blocked_tor)) }
@@ -810,17 +886,20 @@ class ComposeController(
                     val pending = pendingEventId
                     val media = attachments.mapNotNull { it.uploaded?.toAttachment() }
                     val sensitive = _state.value.sensitive
+                    val lifetime = _state.value.lifetime
                     val result = when {
                         pending != null -> publish.resend(pending)
                         // polls task 6: the end counts from the moment of sending
-                        poll != null -> checkNotNull(polls).create(text, poll.filled(), now() + poll.seconds, noPreview)
-                        articleRef != null -> publish.comment(text, checkNotNull(_state.value.article), parent, media, sensitive, noPreview)
-                        // polls task 4: a reply to a poll is a comment (NIP-22), also one to a comment under it when the poll is known
-                        parent != null && parent.isPoll -> publish.comment(text, parent, null, media, sensitive, noPreview)
-                        parent != null && pollRoot != null -> publish.comment(text, checkNotNull(pollRoot), parent, media, sensitive, noPreview)
-                        parent != null -> publish.reply(text, parent, media, sensitive, noPreview)
-                        quoted != null -> publish.quote(text, quoted, media, sensitive)
-                        else -> publish.post(text, media, sensitive, noPreview)
+                        poll != null -> checkNotNull(polls).create(text, poll.filled(), now() + poll.seconds, poll.multiple, noPreview, lifetime)
+                        articleRef != null -> publish.comment(text, checkNotNull(_state.value.article), parent, media, sensitive, noPreview, lifetime)
+                        // polls task 4, backlog 135: a reply to a poll or a picture or video post is a comment (NIP-22), also one to
+                        // a comment under it once its root is found
+                        parent != null && parent.takesComments -> publish.comment(text, parent, null, media, sensitive, noPreview, lifetime)
+                        parent != null && commentRoot != null -> publish.comment(text, checkNotNull(commentRoot), parent, media, sensitive, noPreview, lifetime)
+                        parent != null && commentArticle != null -> publish.comment(text, checkNotNull(commentArticle), parent, media, sensitive, noPreview, lifetime)
+                        parent != null -> publish.reply(text, parent, media, sensitive, noPreview, lifetime)
+                        quoted != null -> publish.quote(text, quoted, media, sensitive, lifetime)
+                        else -> publish.post(text, media, sensitive, noPreview, lifetime)
                     }
                     PerfTrace.mark("compose send result ok=${result.successRelays.size} failed=${result.failedRelays}")
                     pendingEventId = if (result.sentToAny) null else result.eventId
@@ -990,6 +1069,7 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
     val self by vm.self.collectAsStateWithLifecycle()
     // the link whose card was put away with its X: the sent note then says «no card» too (owner 2026-11-12)
     var dismissedLink by rememberSaveable { mutableStateOf<String?>(null) }
+    var expireOpen by rememberSaveable { mutableStateOf(false) }
     val canSend = !state.sending && (field.text.isNotBlank() || vm.quoteId != null || state.attachments.isNotEmpty()) &&
         (state.poll?.let { it.valid() && field.text.isNotBlank() } ?: true) &&
         state.attachmentsReady && !state.replyUnresolved && !state.quoteUnresolved && !state.articleUnresolved
@@ -1084,15 +1164,19 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
                 Spacer(Modifier.height(Spacing.m))
                 Text(stringResource(R.string.compose_quote_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(Spacing.xs))
-                // spec 4.1: shown, not editable; taps on the card do nothing here
-                Box(Modifier.testTag("compose-quote")) { QuoteCard(id, hints = emptyList(), names = emptyMap(), onOpenNote = {}, onOpenProfile = {}) }
+                // spec 4.1: shown, not editable; taps on the card do nothing here. Backlog 130: the user chose this note, so no muted word hides it
+                val quotes = LocalQuoteLoader.current
+                val plainQuotes = remember(quotes) { quotes?.withoutWords() }
+                CompositionLocalProvider(LocalQuoteLoader provides plainQuotes) {
+                    Box(Modifier.testTag("compose-quote")) { QuoteCard(id, hints = emptyList(), names = emptyMap(), onOpenNote = {}, onOpenProfile = {}) }
+                }
             }
             state.poll?.let { poll ->
                 Spacer(Modifier.height(Spacing.m))
                 PollBlock(
                     poll, enabled = !state.sending && !state.pendingResend,
                     onChoice = vm.controller::setChoice, onAdd = vm.controller::addChoice,
-                    onLength = vm.controller::setLength, onRemove = vm.controller::removePoll,
+                    onLength = vm.controller::setLength, onMultiple = vm.controller::setMultiple, onRemove = vm.controller::removePoll,
                 )
             }
             if (state.attachments.isNotEmpty()) {
@@ -1143,7 +1227,34 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
                     // rotated right: the bars grow from the left like the poll card's result bars (owner 2026-11-13)
                     Icon(Icons.Outlined.Poll, contentDescription = stringResource(R.string.compose_poll), modifier = Modifier.rotate(90f), tint = if (state.canAddPoll) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f))
                 }
+                // NIP-40: the note disappears after a chosen time; offered to every kind of note, also with pictures and a poll
+                val canExpire = !state.sending && !state.pendingResend
+                // final review I4: a set lifetime is spelled out beside the clock (a reopened draft shows it too); none, no label
+                val lifetimeLabel = state.lifetime?.let { lifetimeLabel(it) }
+                IconButton(
+                    onClick = { expireOpen = true },
+                    enabled = canExpire,
+                    modifier = Modifier.testTag("compose-expire"),
+                ) {
+                    Icon(
+                        Icons.Outlined.Timer,
+                        contentDescription = lifetimeLabel?.let { stringResource(R.string.compose_expire_set, it) } ?: stringResource(R.string.compose_expire),
+                        tint = if (canExpire) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                    )
+                }
+                if (lifetimeLabel != null) Text(
+                    lifetimeLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (canExpire) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.CenterVertically).testTag("compose-expire-value"),
+                )
             }
+            if (expireOpen) ExpireSheet(
+                selected = state.lifetime,
+                onPick = { vm.controller.setLifetime(it); expireOpen = false },
+                onDismiss = { expireOpen = false },
+            )
             }
             }
         }

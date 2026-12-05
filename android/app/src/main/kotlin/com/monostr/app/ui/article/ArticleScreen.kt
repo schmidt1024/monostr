@@ -103,6 +103,8 @@ import com.monostr.app.ui.common.MutedRow
 import com.monostr.app.ui.common.VisibleNotes
 import com.monostr.app.ui.common.noteMenu
 import com.monostr.app.ui.thread.ThreadRow
+import com.monostr.app.ui.thread.visibleRows
+import com.monostr.app.ui.common.WordHiddenRow
 import com.monostr.app.ui.common.NoteLinks
 import com.monostr.app.ui.common.NoteSpan
 import com.monostr.app.ui.common.QuoteCard
@@ -406,6 +408,17 @@ private fun Reader(
     val listState = rememberLazyListState()
     // backlog 28: muted strand heads the user tapped open, for this screen only (the account stays muted)
     var shownMuted by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    // a strand head only a mute hides stays as a muted row while its child shows (thread screen); a tap shows it here
+    // backlog 130: notes a muted word hides group into one row like the thread's; «Show» opens them for this visit.
+    // Built once per change, not on every frame of the reader.
+    val byId = remember(replies, shownMuted) {
+        val base = replies.items.associateBy { it.note.id } + replies.muted.filterKeys { it in shownMuted }
+        if (replies.wordHidden.isEmpty()) base else base + replies.wordHidden.filterKeys { it in shownMuted }.mapValues { it.value.note }
+    }
+    val rows = remember(replies.rows, byId.keys, replies.wordHidden.keys) {
+        if (replies.wordHidden.isEmpty()) replies.rows else visibleRows(replies.rows, byId.keys, replies.wordHidden.keys)
+    }
+    val childIds = remember(replies.rows) { replies.rows.mapNotNullTo(HashSet()) { (it as? ThreadRow.Child)?.id } }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag("article-body")) {
         // the translation keeps the block structure: same count, each block shows its translation once it arrived
         val blocks = translation.blocks?.takeIf { it.size == s.blocks.size && translation.row !is TranslationState.Original } ?: s.blocks
@@ -431,15 +444,15 @@ private fun Reader(
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             }
         }
-        // a strand head only a mute hides stays as a muted row while its child shows (thread screen); a tap shows it here
-        val byId = replies.items.associateBy { it.note.id } + replies.muted.filterKeys { it in shownMuted }
-        itemsIndexed(replies.rows, key = { _, row -> row.id }) { i, row ->
-            val next = replies.rows.getOrNull(i + 1)
+        itemsIndexed(rows, key = { _, row -> row.id }) { i, row ->
+            val next = rows.getOrNull(i + 1)
             if (row is ThreadRow.More) {
                 ShowRepliesRow(onClick = { onOpenThread(row.open) })
+            } else if (row is ThreadRow.WordHidden) {
+                WordHiddenRow(row.ids.size, onShow = { shownMuted = shownMuted + row.ids }, lineAbove = row.ids.first() in childIds, lineBelow = next is ThreadRow.Child)
             } else {
                 val n = byId[row.id]
-                val lineBelow = row is ThreadRow.Reply && row.lineBelow && next is ThreadRow.Child
+                val lineBelow = row is ThreadRow.Reply && row.lineBelow && (next is ThreadRow.Child || (next is ThreadRow.WordHidden && next.ids.first() in childIds))
                 if (n == null && row.id in replies.muted) {
                     MutedRow(lineAbove = false, lineBelow = lineBelow, onShow = { shownMuted = shownMuted + row.id })
                 } else if (n != null) {
@@ -465,10 +478,13 @@ private fun Reader(
                         collapsed = true,
                         lineAbove = row is ThreadRow.Child,
                         lineBelow = lineBelow,
+                        mutedWord = replies.wordHidden[row.id]?.word,
+                        // the reader's route answers every comment it lists under its own article, the second level too
+                        canReply = true,
                     )
                 }
             }
-            if (next == null || next is ThreadRow.Reply) HorizontalDivider()
+            if (next == null || next is ThreadRow.Reply || (next is ThreadRow.WordHidden && next.ids.first() !in childIds)) HorizontalDivider()
         }
     }
     VisibleNotes(listState, controller::visible)

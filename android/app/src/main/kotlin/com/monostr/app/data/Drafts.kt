@@ -21,6 +21,8 @@ data class Draft(
     val attachments: List<UploadedMedia> = emptyList(),
     /** Epoch seconds of the last save. */
     val updatedAt: Long,
+    /** NIP-40: seconds the note lives after sending, or null. Kept with the draft of its target only; a lifetime alone is no draft. */
+    val lifetime: Long? = null,
 ) {
     /** Blank text and no pictures: nothing to keep, the key goes. */
     val isEmpty: Boolean get() = text.isBlank() && attachments.isEmpty()

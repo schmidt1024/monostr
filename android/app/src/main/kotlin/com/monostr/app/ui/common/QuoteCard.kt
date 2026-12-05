@@ -79,6 +79,8 @@ sealed interface QuoteUi {
      * the receipt itself never opens as a thread (owner 2026-11-12).
      */
     data class MutedZap(val zappedNote: String?) : QuoteUi
+    /** Backlog 130: a muted word hides the quoted note of an account the user does not follow; a plain placeholder, the note opens on tap. */
+    data object WordMuted : QuoteUi
 }
 
 /** Where a tap on a quote card goes. */
@@ -103,16 +105,34 @@ sealed interface QuoteTap {
  * the author and the names of the note's own mentions from [ProfileRepository]. Resolved cards are
  * kept, so scrolling back never shows the spinner again.
  */
-class QuoteLoader(
+class QuoteLoader private constructor(
     private val quotes: QuoteRepository,
     private val profiles: ProfileRepository,
-    private val muted: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
+    private val muted: StateFlow<Set<String>>,
+    private val words: WordMute,
+    /** Resolved cards: [QuoteUi.Found] and [QuoteUi.Zap] only; every rule is applied when one is shown, so loaders can share them. */
+    private val found: ConcurrentHashMap<String, QuoteUi>,
 ) {
-    /** Resolved cards: [QuoteUi.Found] and [QuoteUi.Zap] only. */
-    private val found = ConcurrentHashMap<String, QuoteUi>()
+    constructor(
+        quotes: QuoteRepository,
+        profiles: ProfileRepository,
+        muted: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
+        /** Backlog 130: the quoted note is judged on its own (its author, its text), not by the note that quotes it. */
+        words: WordMute = WordMute.OFF,
+    ) : this(quotes, profiles, muted, words, ConcurrentHashMap())
 
-    /** A kept card, or [QuoteUi.Muted] when its author (a zap's sender) is muted now. */
-    private fun shown(ui: QuoteUi): QuoteUi = if (owner(ui)?.let { it in muted.value } == true) mutedOf(ui) else ui
+    /**
+     * Backlog 130, owner: direct messages are not filtered, and a note the user chose to quote is shown in the composer.
+     * The same kept cards and the same account mute, only no word rule.
+     */
+    fun withoutWords(): QuoteLoader = QuoteLoader(quotes, profiles, muted, WordMute.OFF, found)
+
+    /** A kept card, or [QuoteUi.Muted] when its author (a zap's sender) is muted now, or [QuoteUi.WordMuted] when a word hides it now. */
+    private fun shown(ui: QuoteUi): QuoteUi = when {
+        owner(ui)?.let { it in muted.value } == true -> mutedOf(ui)
+        ui is QuoteUi.Found && words.hit(ui.note) != null -> QuoteUi.WordMuted
+        else -> ui
+    }
 
     private fun mutedOf(ui: QuoteUi): QuoteUi = if (ui is QuoteUi.Zap) QuoteUi.MutedZap(ui.zap.zappedNote) else QuoteUi.Muted
 
@@ -126,7 +146,11 @@ class QuoteLoader(
         found[id]?.let { return shown(it) }
         return when (val c = quotes.cached(id, author)) {
             is QuoteResult.Missing -> QuoteUi.Missing
-            is QuoteResult.Found -> if (c.note.author in muted.value) QuoteUi.Muted else null
+            is QuoteResult.Found -> when {
+                c.note.author in muted.value -> QuoteUi.Muted
+                words.hit(c.note) != null -> QuoteUi.WordMuted
+                else -> null
+            }
             is QuoteResult.Zap -> if (c.zap.sender?.let { it in muted.value } == true) QuoteUi.MutedZap(c.zap.zappedNote) else null
             null -> null
         }
@@ -147,7 +171,9 @@ class QuoteLoader(
         }
         if (result is QuoteResult.Zap) return zap(id, result.zap)
         val note = (result as? QuoteResult.Found)?.note ?: return QuoteUi.Missing
+        // the account mute first: its placeholder wins when both apply
         if (note.author in muted.value) return QuoteUi.Muted
+        if (words.hit(note) != null) return QuoteUi.WordMuted
         val author = try {
             profiles.prefetch(listOf(note.author))
             profiles.get(note.author, MentionNames.LOCAL_MAX_AGE)
@@ -201,8 +227,8 @@ class QuoteLoader(
 val LocalQuoteLoader = staticCompositionLocalOf<QuoteLoader?> { null }
 
 /**
- * Spec 3: the quoted note in an `outlineVariant` frame: 24 dp avatar, name, time, up to six lines of
- * text, the first picture as a 16:9 preview (same cover rules as note media). Depth 1: the text of a
+ * Spec 3: the quoted note in an `outlineVariant` frame: 24 dp avatar, name, time, a picture or video post's title, up to
+ * six lines of text, the first picture as a 16:9 preview (same cover rules as note media). Depth 1: the text of a
  * card never gets a card of its own. Tap on the card opens the thread, tap on avatar/name the profile.
  */
 @Composable
@@ -252,6 +278,13 @@ fun QuoteCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("quote-muted-${quotedId.take(8)}"),
             )
+            // no «Show» here, as for a muted account: the tap opens the note
+            QuoteUi.WordMuted -> Text(
+                stringResource(R.string.muted_word_placeholder),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("quote-word-muted-${quotedId.take(8)}"),
+            )
             QuoteUi.Missing -> {
                 // the relays asked have nothing (old notes get pruned, user 2026-10-30): say so, not «not found»
                 Text(stringResource(R.string.quote_gone), style = MaterialTheme.typography.bodyMedium)
@@ -267,6 +300,8 @@ fun QuoteCard(
                     Spacer(Modifier.width(Spacing.s))
                     Text(relativeTime(q.note.createdAt).asString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                // a picture or video post's title, one line as on its own card (backlog 135)
+                rememberCardTitle(q.note)?.let { NoteTitle(it, MaterialTheme.typography.bodyMedium, maxLines = 1, Modifier.padding(top = Spacing.xs)) }
                 if (q.note.displayContent.isNotBlank()) {
                     Spacer(Modifier.height(Spacing.xs))
                     NoteText(

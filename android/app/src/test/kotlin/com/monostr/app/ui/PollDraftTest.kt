@@ -22,7 +22,8 @@ class PollDraftTest {
         assertFalse(PollDraft(choices = listOf("a", "   ")).valid())
         assertTrue(PollDraft(choices = listOf(" a ", "b")).valid())
         assertTrue(PollDraft(choices = listOf("a", "b", "c", "d")).valid())
-        assertFalse(PollDraft(choices = listOf("a", "b", "c", "d", "e")).valid())
+        assertTrue(PollDraft(choices = List(12) { "c$it" }).valid())
+        assertFalse(PollDraft(choices = List(13) { "c$it" }).valid())
     }
 
     @Test

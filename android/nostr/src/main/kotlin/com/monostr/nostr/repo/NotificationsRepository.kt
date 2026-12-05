@@ -1,11 +1,13 @@
 package com.monostr.nostr.repo
 
+import com.monostr.nostr.model.Expiration
 import com.monostr.nostr.model.Nip13
 import com.monostr.nostr.Exit
 import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.model.Nip10
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMapper
+import com.monostr.nostr.model.PostKinds
 import com.monostr.tips.Kinds
 import com.monostr.tips.PaymentInfo
 import com.monostr.tips.ReceiptValidator
@@ -82,7 +84,7 @@ interface NotificationsRepository {
     fun incoming(): Flow<Unit>
 }
 
-/** kind 1 / 6 / 7 / 9739 with `#p` = the user (spec 5.7, 11-C); receipts are validated against the user's own payment info. */
+/** kind 1 / 6 / 16 / 7 / 9739 with `#p` = the user (spec 5.7, 11-C); receipts are validated against the user's own payment info. */
 class NostrNotificationsRepository(
     private val engine: NostrEngine,
     private val tips: TipsRepository,
@@ -109,7 +111,7 @@ class NostrNotificationsRepository(
         // spec perf 3.6: each event crosses the FFI once, as JSON, and is read in Kotlin through Withdrawn and map
         // (was 10-20 rust calls per event); NIP-09 for what the database could not refuse (spec 11-C §2.3)
         val decoded = engine.query(filter(limit, null)).map { it to NoteMapper.decoded(it) }
-        Withdrawn.filterDecoded(engine, decoded).mapNotNull { map(it.second, ownInfo) }.sortedByDescending { it.createdAt }
+        Withdrawn.filterDecoded(engine, decoded, now()).mapNotNull { map(it.second, ownInfo) }.sortedByDescending { it.createdAt }
     }
 
     /** The last [MEMO_CAPACITY] found or withdrawn notes; a missing one is asked for again after [missingTtlSeconds]. */
@@ -117,6 +119,16 @@ class NostrNotificationsRepository(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AboutNote>?): Boolean = size > MEMO_CAPACITY
     }
     private val memoLock = Any()
+
+    /** The memo's entry for [id]; a found note that has expired since is withdrawn from now on (backlog 136, final review I3). */
+    private fun remembered(id: String): AboutNote? = synchronized(memoLock) {
+        val note = memo[id]
+        val t = now()
+        if (note !is AboutNote.Found || !note.note.isExpired(t)) return@synchronized note
+        // S1: only its own expiration marks and deletes this id; a repost whose original expired is only shown as withdrawn
+        if (note.note.kind in Expiration.KINDS && Expiration.isExpired(note.note.expiresAt, t)) engine.forgetExpired(id)
+        AboutNote.Withdrawn.also { memo[id] = it }
+    }
 
     /** When each id was last found nowhere (epoch s), the last [MEMO_CAPACITY]; guarded by [memoLock]. */
     private val missingAt = object : LinkedHashMap<String, Long>(32, 0.75f, true) {
@@ -127,7 +139,7 @@ class NostrNotificationsRepository(
         val valid = ids.filter { HEX64.matches(it) }
         if (valid.isEmpty()) return@withContext emptySet()
         try {
-            engine.query(idsFilter(valid).author(PublicKey.parse(me)).kinds(listOf(Kind(1u), Kind(6u), Kind(Kinds.POLL.toUShort()))))
+            engine.query(idsFilter(valid).author(PublicKey.parse(me)).kinds(OWN_KINDS.map { Kind(it.toUShort()) }))
                 .map { it.id().toHex() }.toSet()
         } catch (e: CancellationException) {
             throw e
@@ -138,7 +150,7 @@ class NostrNotificationsRepository(
 
     override suspend fun localNotes(ids: Set<String>): Map<String, AboutNote> = withContext(Dispatchers.IO) {
         val result = HashMap<String, AboutNote>()
-        val wanted = ids.filter { HEX64.matches(it) }.filter { id -> synchronized(memoLock) { memo[id] }?.also { result[id] = it } == null }
+        val wanted = ids.filter { HEX64.matches(it) }.filter { id -> remembered(id)?.also { result[id] = it } == null }
         if (wanted.isNotEmpty()) readStored(wanted, result)
         synchronized(memoLock) { result.forEach { (id, note) -> if (note != AboutNote.Missing) memo[id] = note } }
         result
@@ -148,7 +160,7 @@ class NostrNotificationsRepository(
         val result = HashMap<String, AboutNote>()
         val t = now()
         // ids come from event tags: a malformed one is Missing, never a parse exception
-        val wanted = ids.filter { HEX64.matches(it) }.filter { id -> synchronized(memoLock) { memo[id] }?.also { result[id] = it } == null }
+        val wanted = ids.filter { HEX64.matches(it) }.filter { id -> remembered(id)?.also { result[id] = it } == null }
         if (wanted.isNotEmpty()) {
             readStored(wanted, result)
             // a remembered miss skips the relays only: the database may have got the note since (another screen, a subscription)
@@ -172,15 +184,15 @@ class NostrNotificationsRepository(
     }
 
     /**
-     * Stored notes (kind 1, a NIP-22 comment, or a kind 6 — a like of my repost names the repost) of [ids] into [into]: found, or
+     * Stored notes ([ABOUT_KINDS]: a like of my repost names the repost) of [ids] into [into]: found, or
      * withdrawn when the author's kind 5 names them. A failing read leaves the ids out (they end up Missing): the
      * list must not die of one bad lookup.
      */
     private suspend fun readStored(ids: List<String>, into: MutableMap<String, AboutNote>) {
         try {
-            val stored = engine.query(idsFilter(ids).kinds(listOf(Kind(1u), Kind(6u), Kind(Kinds.COMMENT.toUShort()), Kind(Kinds.POLL.toUShort())))).map { it to NoteMapper.decoded(it) }
+            val stored = engine.query(idsFilter(ids).kinds(ABOUT_KINDS.map { Kind(it.toUShort()) })).map { it to NoteMapper.decoded(it) }
             if (stored.isEmpty()) return
-            val kept = Withdrawn.filterDecoded(engine, stored).mapTo(HashSet()) { it.second.id }
+            val kept = Withdrawn.filterDecoded(engine, stored, now()).mapTo(HashSet()) { it.second.id }
             val byId = stored.associate { it.second.id to it.first }
             for ((_, ev) in stored) {
                 into[ev.id] = if (ev.id in kept) NoteMapper.note(ev, resolveRepost = { rid -> byId[rid] })?.let { AboutNote.Found(it) } ?: AboutNote.Missing else AboutNote.Withdrawn
@@ -251,7 +263,8 @@ class NostrNotificationsRepository(
                     else -> NotificationItem(id, NotificationKind.MENTION, author, at, id, null, event.content, null, Nip13.effectiveBits(id, event.tags))
                 }
             }
-            6 -> {
+            // backlog 135: a generic repost (kind 16) of a poll or a picture or video post reads like a kind 6
+            6, PostKinds.GENERIC_REPOST -> {
                 // NIP-18: the original is the last `e` tag (a relay-hint `e` may precede it)
                 val target = tags.lastOrNull { it.size >= 2 && it[0] == "e" && HEX64.matches(it[1]) }?.get(1) ?: return null
                 NotificationItem(id, NotificationKind.REPOST, author, at, target, target, "", null)
@@ -273,7 +286,11 @@ class NostrNotificationsRepository(
     }
 
     private companion object {
-        val KINDS = listOf(1, 6, 7, Kinds.TIP_RECEIPT, Kinds.COMMENT, Kinds.POLL)
+        val KINDS = listOf(1, 6, 7, Kinds.TIP_RECEIPT, Kinds.COMMENT, Kinds.POLL, PostKinds.GENERIC_REPOST)
+        /** What a like or repost may call "your note": the user's notes, polls, picture and video posts and reposts. */
+        val OWN_KINDS = listOf(1, 6, Kinds.POLL, PostKinds.GENERIC_REPOST) + PostKinds.MEDIA
+        /** What a notification may be about: [OWN_KINDS] and comments (a reply's parent). */
+        val ABOUT_KINDS = OWN_KINDS + Kinds.COMMENT
         const val MEMO_CAPACITY = 200
         const val LIVE_LIMIT = 100
         /** How far ahead of the clock a notification may be dated (clock drift between devices); later ones are left out. */
@@ -289,7 +306,7 @@ class NostrNotificationsRepository(
  * decoded once: the kind and a `p` tag naming the user, no FFI call. Never throws.
  */
 internal object LiveMatch {
-    private val KINDS = setOf(1, 6, 7, Kinds.TIP_RECEIPT, Kinds.COMMENT, Kinds.POLL)
+    private val KINDS = setOf(1, 6, 7, Kinds.TIP_RECEIPT, Kinds.COMMENT, Kinds.POLL, PostKinds.GENERIC_REPOST)
 
     fun matches(event: JsonEvent, me: String): Boolean =
         event.kind in KINDS && event.tags.any { it.size >= 2 && it[0] == "p" && it[1] == me }

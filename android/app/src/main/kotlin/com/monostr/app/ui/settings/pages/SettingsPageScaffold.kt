@@ -5,6 +5,12 @@ import com.monostr.app.ui.common.MonostrSnackbarHost
 import com.monostr.app.ui.settings.LocalSettingFocus
 import com.monostr.app.ui.settings.LocalSettingFocusDone
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -84,9 +90,29 @@ fun SettingsPageScaffold(page: SettingsPage, focus: String?, onBack: () -> Unit,
         snackbarHost = { MonostrSnackbarHost(snackbar) },
     ) { padding ->
         CompositionLocalProvider(LocalSettingFocus provides focus.takeUnless { focusConsumed }, LocalSettingFocusDone provides { focusConsumed = true }, LocalSettingsSnackbar provides snackbar) {
-            Column(Modifier.padding(padding).padding(Spacing.l).fillMaxSize().verticalScroll(rememberScrollState()).testTag("settings-page-${page.id}"), content = content)
+            // edge to edge: the window does not shrink for the keyboard, so the scroll area does (the focused field then scrolls into view)
+            Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().padding(Spacing.l).fillMaxSize().verticalScroll(rememberScrollState()).testTag("settings-page-${page.id}"), content = content)
         }
     }
+}
+
+/**
+ * For a text field in a column of fields: when it has the focus it scrolls into view together with [roomBelow] under it,
+ * so the next field can be tapped without closing the keyboard. Asked again while the keyboard slides in, because the
+ * scroll area only keeps the focused field itself in view when it shrinks.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.focusedWithRoomBelow(roomBelow: androidx.compose.ui.unit.Dp = 80.dp): Modifier {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val keyboard = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density)
+    LaunchedEffect(focused, keyboard, size) {
+        if (focused) requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height + with(density) { roomBelow.toPx() }))
+    }
+    return this.bringIntoViewRequester(requester).onSizeChanged { size = it }.onFocusEvent { focused = it.hasFocus }
 }
 
 /** The page's snackbar, for a page part with its own message (the relay editors' «Relay removed · Undo»). */
