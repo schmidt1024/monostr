@@ -3,6 +3,7 @@ package com.monostr.app.ui.common
 import com.monostr.nostr.model.Bolt11
 import com.monostr.nostr.model.HashtagTags
 import com.monostr.nostr.model.LightningInvoice
+import com.monostr.nostr.model.LinkDisplay
 import com.monostr.nostr.model.NoteAddress
 import com.monostr.nostr.model.NostrRefs
 import com.monostr.nostr.search.SearchQuery
@@ -46,41 +47,10 @@ object NoteLinks {
     fun hasCashtag(text: String, symbol: String): Boolean =
         "$$symbol" in text && annotate(text).any { it is NoteSpan.Cashtag && it.symbol == symbol }
 
-    /**
-     * How a link reads (user 2026-10-11, like X): no scheme, no "www.", no slash that only ends the
-     * host; longer than [MAX_SHOWN] the path is cut with "…" (user 2026-10-19: no links over several
-     * lines). The host is never cut, it decides where the link goes; a link with a user part
-     * ("paypal.com@evil.example") is never cut at all. A tap still opens the full URL.
-     */
-    fun shownUrl(url: String): String {
-        val bare = asciiHost(url.replaceFirst(SCHEME, "")).removePrefix("www.")
-        val shown = if (bare.indexOf('/') == bare.length - 1) bare.dropLast(1) else bare
-        if (shown.length <= MAX_SHOWN) return shown
-        val hostEnd = shown.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) shown.length else it }
-        if ('@' in shown.substring(0, hostEnd)) return shown
-        if (hostEnd == shown.length) return shown
-        val budget = MAX_SHOWN - 1 - hostEnd
-        return if (budget <= 1) shown.substring(0, hostEnd + 1) + "…" else shown.take(hostEnd + budget) + "…"
-    }
+    /** How a link reads: [LinkDisplay.shownUrl], shared with a highlight's source url. */
+    fun shownUrl(url: String): String = LinkDisplay.shownUrl(url)
 
-    const val MAX_SHOWN = 32
-
-    /**
-     * A host with non-ASCII letters in its punycode form, as browsers show it: "pаypal.com" with a Cyrillic "а" must not
-     * read as paypal.com. Left as it is when it cannot be converted.
-     */
-    private fun asciiHost(bare: String): String {
-        val end = bare.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) bare.length else it }
-        val authority = bare.substring(0, end)
-        if (authority.all { it.code < 128 }) return bare
-        val at = authority.lastIndexOf('@')
-        val hostPort = authority.substring(at + 1)
-        val colon = hostPort.lastIndexOf(':').takeIf { it > 0 && hostPort.substring(it + 1).all(Char::isDigit) } ?: hostPort.length
-        val ascii = runCatching { java.net.IDN.toASCII(hostPort.substring(0, colon), java.net.IDN.ALLOW_UNASSIGNED) }.getOrNull() ?: return bare
-        return authority.substring(0, at + 1) + ascii + hostPort.substring(colon) + bare.substring(end)
-    }
-
-    private val SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE) // regex
+    const val MAX_SHOWN = LinkDisplay.MAX_SHOWN
 
     /**
      * The spans of the last texts read, by content: a note is annotated by its text, its link preview and the feed's mention

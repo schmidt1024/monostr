@@ -59,4 +59,15 @@ class NoteMenusTest {
         menu(r).report(stranger)
         assertEquals(ReportTarget(bob, stranger.id), r.requests.value)
     }
+
+    @Test
+    fun `a highlight is reported as a note is, by its author and its own id`() {
+        val r = reports()
+        val h = highlight('1', bob, comment = "mine", sourceAuthors = listOf("c".repeat(64)))
+        assertTrue(menu(r).canReport(h))
+        assertFalse(menu(r).canReport(highlight('2', me)))
+        menu(r).report(h)
+        // the highlighter, not the source's author
+        assertEquals(ReportTarget(bob, h.id), r.requests.value)
+    }
 }

@@ -17,6 +17,14 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import com.monostr.app.R
+import com.monostr.app.data.ArticleDraft
+import com.monostr.app.data.FileArticleDraftStore
+import com.monostr.app.ui.common.uiText
+import com.monostr.app.ui.profile.OwnArticleActions
+import kotlinx.coroutines.Dispatchers
+import java.io.File
 
 /** Profile "Articles" tab (article reader task 6): visibility, the probe after the header, lazy list. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,11 +36,20 @@ class ProfileArticlesTabTest {
     )!!
 
     private fun TestScope.eager(): CoroutineScope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-    private fun TestScope.controller(feed: FakeFeed, profiles: FakeProfiles = FakeProfiles(), relays: FakeAuthorRelays = FakeAuthorRelays(), authorRelaysOn: Boolean = false): ProfileController {
+    @TempDir lateinit var dir: File
+
+    private fun TestScope.controller(
+        feed: FakeFeed, profiles: FakeProfiles = FakeProfiles(), relays: FakeAuthorRelays = FakeAuthorRelays(), authorRelaysOn: Boolean = false,
+        self: String = "a".repeat(64), own: OwnArticleActions? = null,
+    ): ProfileController {
         val scope = eager()
         val decorations = TipDecorations(FakeTips(), FakePendingTips(), FakeProfiles(), FakePublish(), scope) { 5_000 }
-        return ProfileController(bob, "a".repeat(64), feed, profiles, FakePublish(), decorations, BookmarkActions(FakeBookmarks(), scope), FakeCounts(), relays, { authorRelaysOn }, scope, refreshMs = 1_000)
+        return ProfileController(bob, self, feed, profiles, FakePublish(), decorations, BookmarkActions(FakeBookmarks(), scope), FakeCounts(), relays, { authorRelaysOn }, scope, refreshMs = 1_000, ownArticles = own)
     }
+
+    private val drafts by lazy { FileArticleDraftStore(dir, Dispatchers.Unconfined) }
+    private fun TestScope.own(publish: FakePublish = FakePublish(), uploader: FakeMediaUploader = FakeMediaUploader(), pictures: MutableList<String> = ArrayList()) =
+        OwnArticleActions(bob, publish, drafts, uploader, background = eager(), afterDelete = { a -> pictures += a.event.identifier; null })
 
     @Test
     fun `tab hidden without articles`() = runTest {
@@ -113,5 +130,88 @@ class ProfileArticlesTabTest {
         c.selectTab(ProfileSection.ARTICLES); runCurrent()
         assertEquals(emptyList<Pair<List<String>, Int>>(), relays.articleFetches)
         c.close()
+    }
+
+    @Test
+    fun `the own profile shows the articles tab without articles`() = runTest {
+        val c = controller(FakeFeed(), self = bob)
+        c.start(); runCurrent()
+        assertFalse(c.state.value.hasArticles)
+        assertTrue(ProfileSection.ARTICLES in c.state.value.tabs)
+        c.close()
+    }
+
+    @Test
+    fun `another profile shows it only with articles`() = runTest {
+        val none = controller(FakeFeed())
+        none.start(); runCurrent()
+        assertFalse(ProfileSection.ARTICLES in none.state.value.tabs)
+        none.close()
+        val some = controller(FakeFeed().apply { storedArticles = mapOf(bob to listOf(article("a", 10))) })
+        some.start(); runCurrent()
+        assertTrue(ProfileSection.ARTICLES in some.state.value.tabs)
+        some.close()
+    }
+
+    @Test
+    fun `the drafts are read for the own profile only`() = runTest {
+        drafts.save(bob, ArticleDraft("x", title = "Kept", updatedAt = 5))
+        val other = controller(FakeFeed(), own = own())
+        other.start(); other.resumed(); runCurrent()
+        assertEquals(emptyList<ArticleDraft>(), other.state.value.drafts)
+        other.close()
+        val self = controller(FakeFeed(), self = bob, own = own())
+        self.start(); runCurrent()
+        // not at start: the screen asks once it is shown
+        assertEquals(emptyList<ArticleDraft>(), self.state.value.drafts)
+        self.resumed(); runCurrent()
+        assertEquals(listOf("Kept"), self.state.value.drafts.map { it.title })
+        self.close()
+    }
+
+    @Test
+    fun `a delete removes the article, its draft and its pictures`() = runTest {
+        val a = article("gone", 10)
+        drafts.save(bob, ArticleDraft("gone", title = "Edit", body = "b", updatedAt = 5, baseEventId = a.event.id))
+        val publish = FakePublish()
+        val pictures = ArrayList<String>()
+        val c = controller(FakeFeed().apply { storedArticles = mapOf(bob to listOf(a, article("kept", 20))) }, self = bob, own = own(publish, pictures = pictures))
+        c.start(); c.resumed(); c.selectTab(ProfileSection.ARTICLES); runCurrent()
+        c.deleteArticle(a); runCurrent()
+        assertTrue("deletearticle:gone" in publish.calls)
+        assertEquals(listOf("kept"), c.state.value.articles!!.map { it.event.identifier })
+        assertEquals(emptyList<ArticleDraft>(), c.state.value.drafts)
+        assertNull(drafts.load(bob, "gone"))
+        assertEquals(listOf("gone"), pictures)
+        assertEquals(uiText(R.string.note_deleted), c.state.value.message?.text)
+        c.close()
+    }
+
+    @Test
+    fun `a delete no relay accepted removes nothing`() = runTest {
+        val a = article("stays", 10)
+        drafts.save(bob, ArticleDraft("stays", title = "Edit", body = "b", updatedAt = 5, baseEventId = a.event.id))
+        val pictures = ArrayList<String>()
+        val c = controller(FakeFeed().apply { storedArticles = mapOf(bob to listOf(a)) }, self = bob, own = own(FakePublish(relaysOk = false), pictures = pictures))
+        c.start(); c.resumed(); c.selectTab(ProfileSection.ARTICLES); runCurrent()
+        c.deleteArticle(a); runCurrent()
+        assertEquals(listOf("stays"), c.state.value.articles!!.map { it.event.identifier })
+        assertEquals(listOf("stays"), c.state.value.drafts.map { it.identifier })
+        assertEquals(emptyList<String>(), pictures)
+        assertEquals(uiText(R.string.error_send_failed), c.state.value.message?.text)
+        c.close()
+    }
+
+    @Test
+    fun `discarding a draft removes it with its fresh pictures`() = runTest {
+        val uploader = FakeMediaUploader()
+        val upload = com.monostr.app.media.UploadedMedia("https://media.test", "https://media.test/${"1".repeat(64)}.jpg", "image/jpeg", "1".repeat(64), 1, 1, 1, null, true)
+        drafts.save(bob, ArticleDraft("d1", title = "Draft", body = "![](${upload.url})", pictures = listOf(upload), updatedAt = 5))
+        val c = controller(FakeFeed(), self = bob, own = own(uploader = uploader))
+        c.start(); c.resumed(); runCurrent()
+        c.discardDraft("d1"); runCurrent()
+        assertEquals(emptyList<ArticleDraft>(), c.state.value.drafts)
+        assertNull(drafts.load(bob, "d1"))
+        assertEquals(listOf("1".repeat(64)), uploader.discarded)
     }
 }

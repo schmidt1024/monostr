@@ -23,11 +23,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** Every screen's snackbar host, so all of them look the same ([MonostrSnackbar]). */
 @Composable
@@ -121,3 +124,16 @@ fun RootSnackbarHost(state: SnackbarHostState, slot: SnackbarSlot) {
         }
     }
 }
+
+/**
+ * Snackbars that outlive the screen that asked for them, drawn by one [RootSnackbarHost] at the navigation root: a screen
+ * that closes («Saved as draft») says it on the screen returned to.
+ */
+class RootMessages(val state: SnackbarHostState, private val scope: CoroutineScope) {
+    fun show(message: String) {
+        scope.launch { state.showSnackbar(message) }
+    }
+}
+
+/** Null outside the logged-in navigation (isolated UI tests): nothing is said then. */
+val LocalRootMessages = staticCompositionLocalOf<RootMessages?> { null }

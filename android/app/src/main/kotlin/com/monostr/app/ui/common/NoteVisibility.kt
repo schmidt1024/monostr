@@ -70,7 +70,7 @@ class NoteVisibility(
     fun mutedOnly(notes: List<NoteUi>, keep: String? = null): List<NoteUi> {
         val m = muted.value
         if (m.isEmpty()) return emptyList()
-        return deletions.visible(notes).filter { n -> n.note.id != keep && (n.note.author in m || n.note.repostedPubkey in m) }
+        return deletions.visible(notes).filter { n -> n.note.id != keep && n.note.mutedBy(m) }
     }
 
     /**
@@ -86,7 +86,7 @@ class NoteVisibility(
         val p = pow.value
         val out = LinkedHashMap<String, WordHit>()
         for (n in deletions.visible(notes)) {
-            if (n.note.id == keep || n.note.author in m || n.note.repostedPubkey in m) continue
+            if (n.note.id == keep || n.note.mutedBy(m)) continue
             if (t.isNotEmpty() && threadHidden(n.note, t, keep)) continue
             // what the proof of work filter takes out vanishes silently, as without words: no placeholder
             if (p.on && n.note.id !in powKeep && p.hides(n.note.author, n.note.powBits)) continue

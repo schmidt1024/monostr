@@ -101,6 +101,27 @@ fun note(id: Char, author: String = "a".repeat(64), createdAt: Long = 1000, cont
 fun repostOf(original: Note, by: String, createdAt: Long) =
     Note("f".repeat(63) + createdAt.toString().last(), by, "", createdAt, 6, null, null, original, emptyList())
 
+/** Backlog 137: a kind 9802 as NoteMapper builds it: the passage in content, the comment (or "") as displayContent. */
+fun highlight(
+    id: Char, author: String, passage: String = "passage $id", comment: String? = null,
+    sourceAuthors: List<String> = emptyList(), quotedId: String? = null, quoteAuthor: String? = null,
+) = note(id, author, content = passage).copy(
+    kind = com.monostr.nostr.model.PostKinds.HIGHLIGHT, displayContent = comment.orEmpty(), quotedId = quotedId, quoteAuthor = quoteAuthor,
+    highlight = com.monostr.nostr.model.Highlight(passage, comment, sourceAuthors = sourceAuthors),
+)
+
+/** A kind 16 of [original], as a repost of a highlight arrives. */
+fun genericRepostOf(original: Note, by: String, createdAt: Long) =
+    repostOf(original, by, createdAt).copy(kind = com.monostr.nostr.model.PostKinds.GENERIC_REPOST, repostedId = original.id, repostedKind = original.kind)
+
+/** A signed kind 9802 with [tags], decoded by NoteMapper as a feed ([withQuote] true) or a quote card (false) reads it. */
+fun mappedHighlight(passage: String, tags: List<List<String>>, withQuote: Boolean = true): Note =
+    com.monostr.nostr.model.NoteMapper.note(
+        rust.nostr.sdk.EventBuilder(rust.nostr.sdk.Kind(9802u), passage).tags(tags.map { rust.nostr.sdk.Tag.parse(it) })
+            .signWithKeys(rust.nostr.sdk.Keys.generate()),
+        withQuote,
+    )!!
+
 class FakeConversations(var chains: Map<String, com.monostr.nostr.repo.Chain> = emptyMap()) : com.monostr.nostr.repo.ConversationRepository {
     val calls = ArrayList<List<String>>()
     /** When set, `chains` suspends here after recording the call, to test that nothing waits for it. */
@@ -325,7 +346,20 @@ class FakePublish(var relaysOk: Boolean = true, private val fail: Boolean = fals
     val withdrawKinds = ArrayList<Int>()
     override suspend fun withdraw(noteId: String, kind: Int) = result(5).also { withdrawKinds += kind; calls += (if (kind == 7) "unlike:" else "unrepost:") + noteId.take(4) }
     override suspend fun delete(note: Note) = result(5).also { calls += "delete:${note.id.take(4)}" }
+    var articleBytes = 0
+    override suspend fun article(input: com.monostr.nostr.model.ArticleInput, base: com.monostr.nostr.model.ArticleBase?) = result(30023).also { calls += "article:${input.identifier}:${input.title}" + (if (base != null) "|edit" else "") }
+    override suspend fun articleBytes(input: com.monostr.nostr.model.ArticleInput, base: com.monostr.nostr.model.ArticleBase?) = articleBytes
+    override suspend fun deleteArticle(article: com.monostr.nostr.model.Article) = result(5).also { calls += "deletearticle:${article.event.identifier}" }
     override suspend fun noteLink(note: Note) = "nostr:nevent1fake${note.id.take(8)}"
+    /** What [articleHints] answers; with [failHints] it throws. The accepted relays it was asked with land in [hintsAsked]. */
+    var hints: List<String> = emptyList()
+    var failHints = false
+    val hintsAsked = ArrayList<List<String>>()
+    override suspend fun articleHints(accepted: List<String>): List<String> {
+        hintsAsked += accepted
+        if (failHints) throw IllegalStateException("hints boom")
+        return hints
+    }
     /** When set, a resend throws. */
     var failResend = false
     override suspend fun resend(eventId: String) = result(1, eventId).also { if (failResend) throw IllegalStateException("resend boom") }.also { calls += "resend:${eventId.takeLast(4)}" }

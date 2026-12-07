@@ -62,6 +62,18 @@ fun rememberMediaCover(note: Note, hasImages: Boolean): MediaCover {
     return MediaCover(covered, waiting)
 }
 
+/**
+ * Backlog 137: [rememberMediaCover]'s «covered» for a note without pictures (a highlight's passage and source), from a
+ * [sensitive] the caller judged once per note: the text is not scanned again on each recomposition. The reveals are read
+ * only where a cover can show at all.
+ */
+@Composable
+fun rememberTextCover(noteId: String, sensitive: Boolean): Boolean {
+    if (!sensitive || !LocalMediaSettings.current.blurSensitive) return false
+    val revealed by MediaReveals.revealed.collectAsStateWithLifecycle()
+    return noteId !in revealed
+}
+
 /** Decoded blurhashes by hash: a cell scrolled back in (its `remember` gone) does not decode on the main thread again. */
 private val blurhashes = android.util.LruCache<String, ImageBitmap>(200)
 

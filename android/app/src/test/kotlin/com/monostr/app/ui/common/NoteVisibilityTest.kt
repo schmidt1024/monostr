@@ -1,6 +1,7 @@
 package com.monostr.app.ui.common
 
 import com.monostr.app.ui.feed.NoteUi
+import com.monostr.app.ui.highlight
 import com.monostr.app.ui.note
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.Profile
@@ -52,5 +53,17 @@ class NoteVisibilityTest {
         val fired = async(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { vis.changes.first() }
         threads.value = setOf(root.id)
         fired.await()
+    }
+
+    @Test
+    fun `mutedOnly lists a highlight hidden only by its source author`() {
+        val alice = "1".repeat(64)
+        val h = highlight('h', author = "2".repeat(64), passage = "a secret", sourceAuthors = listOf(alice))
+        val words = WordMute(MutableStateFlow(listOf("secret")), MutableStateFlow(emptySet()), null)
+        val vis = NoteVisibility(NoteDeletions(), MutableStateFlow(setOf(alice)), words = words)
+        assertEquals(listOf('h'), ids(vis.mutedOnly(listOf(ui(h), ui(other)))))
+        assertEquals(listOf('c'), ids(vis.visible(listOf(ui(h), ui(other)))))
+        // the account mute wins: no word placeholder for it
+        assertEquals(emptyMap<String, WordHit>(), vis.wordHidden(listOf(ui(h))))
     }
 }

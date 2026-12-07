@@ -86,7 +86,7 @@ class ProfileSectionsTest {
             val e = engine(relay)
             val hex = alice.publicKey().toHex()
             NostrFeedRepository(e).moreProfileNotes(hex, ProfileSection.POSTS, before = 5000)
-            val pages = relay.requests.filter { "\"kinds\":[1,20,21,22,1068]" in it.replace(" ", "") }
+            val pages = relay.requests.filter { "\"kinds\":[1,20,21,22,1068,9802]" in it.replace(" ", "") }
             assertTrue(pages.any { "\"until\":5000" in it && hex in it }, "no author page below 5000: $pages")
             e.close()
         }
@@ -116,7 +116,7 @@ class ProfileSectionsTest {
             val hex = alice.publicKey().toHex()
             fun asked(kinds: String) = relay.requests.count { "\"kinds\":[$kinds]" in it.replace(" ", "") && hex in it }
             // the posts page asks for notes, polls (polls task 4) and picture and video posts (backlog 135) together
-            fun askedPosts() = relay.requests.count { "\"kinds\":[1,20,21,22,1068]" in it.replace(" ", "") && hex in it }
+            fun askedPosts() = relay.requests.count { "\"kinds\":[1,20,21,22,1068,9802]" in it.replace(" ", "") && hex in it }
             repo.profileNotes(hex, ProfileSection.POSTS)
             repo.profileNotes(hex, ProfileSection.REPLIES)
             repo.profileNotes(hex, ProfileSection.REPOSTS)

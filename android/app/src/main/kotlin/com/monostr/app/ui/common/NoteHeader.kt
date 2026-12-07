@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import com.monostr.app.R
 import com.monostr.app.ui.feed.NoteUi
 import com.monostr.app.ui.feed.target
 import com.monostr.app.ui.theme.Spacing
+import com.monostr.nostr.model.Highlights
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.Npub
 import kotlinx.coroutines.launch
@@ -64,7 +66,7 @@ class NoteMenu(
 
 /** Spec 11.5 §3: avatar, name and handle of the focused note; the menu at the right. */
 @Composable
-fun NoteDetailHeader(note: NoteUi, onOpenProfile: (String) -> Unit, menu: NoteMenu?, avatarModifier: Modifier = Modifier) {
+internal fun NoteDetailHeader(note: NoteUi, onOpenProfile: (String) -> Unit, menu: NoteMenu?, avatarModifier: Modifier = Modifier, highlightSource: State<SourceCheck>? = null) {
     val shown = note.target
     val author = if (note.note.isRepost) note.repostedAuthor else note.author
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -79,13 +81,13 @@ fun NoteDetailHeader(note: NoteUi, onOpenProfile: (String) -> Unit, menu: NoteMe
             // claim the address of a known account (owner 2026-11-26; checking it would tell its server whose profile is read)
             Text(Npub.short(shown.author), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (menu != null) NoteMenuButton(note, shown, author.shownName, menu)
+        if (menu != null) NoteMenuButton(note, shown, author.shownName, menu, highlightSource)
     }
 }
 
 /** Name · time · menu of the shown note (the original of a repost), in one line, without the avatar (the list card keeps the avatar in its own column, spec 11.5 §2). */
 @Composable
-fun NoteHeaderLine(note: NoteUi, onOpen: () -> Unit, onOpenProfile: (String) -> Unit, menu: NoteMenu?) {
+internal fun NoteHeaderLine(note: NoteUi, onOpen: () -> Unit, onOpenProfile: (String) -> Unit, menu: NoteMenu?, highlightSource: State<SourceCheck>? = null) {
     val shown = note.target
     val shownAuthor = if (note.note.isRepost) note.repostedAuthor else note.author
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,7 +97,7 @@ fun NoteHeaderLine(note: NoteUi, onOpen: () -> Unit, onOpenProfile: (String) -> 
             Spacer(Modifier.width(Spacing.s))
             Text(relativeTime(shown.createdAt).asString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.testTag("note-reltime-${shown.id.take(8)}"))
         }
-        if (menu != null) NoteMenuButton(note, shown, shownAuthor.shownName, menu)
+        if (menu != null) NoteMenuButton(note, shown, shownAuthor.shownName, menu, highlightSource)
     }
 }
 
@@ -107,7 +109,7 @@ fun ExpiryText(expiresAt: Long?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NoteMenuButton(note: NoteUi, shown: Note, authorName: String, menu: NoteMenu) {
+private fun NoteMenuButton(note: NoteUi, shown: Note, authorName: String, menu: NoteMenu, highlightSource: State<SourceCheck>?) {
     var open by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -125,10 +127,12 @@ private fun NoteMenuButton(note: NoteUi, shown: Note, authorName: String, menu: 
                 onClick = { open = false; scope.launch { runCatching { menu.link(shown) }.onSuccess(::copy) } },
                 modifier = Modifier.testTag("note-menu-copy-link"),
             )
-            if (shown.content.isNotEmpty()) {
+            // what the card shows: a highlight's passage only while its card draws it; read when the menu opens, from the card's own check
+            val copyText = noteCopyText(shown, highlightSource?.value)
+            if (copyText.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.note_menu_copy_text)) },
-                    onClick = { open = false; copy(shown.content) },
+                    onClick = { open = false; copy(copyText) },
                     modifier = Modifier.testTag("note-menu-copy-text"),
                 )
             }
@@ -180,4 +184,16 @@ private fun NoteMenuButton(note: NoteUi, shown: Note, authorName: String, menu: 
             onConfirm = { confirm = false; menu.delete(shown) }, onDismiss = { confirm = false },
         )
     }
+}
+
+/**
+ * «Copy text» copies what the card shows (owner, backlog 137). A note: its text. A highlight: comment, empty line, passage
+ * while the card shows the passage (an article or web source, or an `e` source the card's [source] check cleared, «not
+ * found» included); the comment alone while the passage is held back or its source is muted, and "" without a comment.
+ * Without the card's check an `e` source counts as held back. A sensitive cover plays no part, as for a note's text.
+ */
+internal fun noteCopyText(shown: Note, source: SourceCheck?): String {
+    val h = shown.highlight ?: return shown.content
+    val passageShown = shown.quotedId == null || source == SourceCheck.CLEAR
+    return if (passageShown) Highlights.plainText(h) else h.comment?.trim().orEmpty()
 }

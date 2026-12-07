@@ -56,6 +56,7 @@ class ComposeCommentRoutesTest {
         var asked = 0
         override fun cached(ref: AddressRef, allowForeign: Boolean): AddressResult? = null
         override suspend fun get(ref: AddressRef, allowForeign: Boolean): AddressResult { asked++; return result }
+        override suspend fun newest(ref: AddressRef, timeoutMs: Long): com.monostr.nostr.model.AddressableEvent? = null
     }
 
     private fun TestScope.eager(): CoroutineScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))

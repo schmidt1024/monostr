@@ -45,6 +45,7 @@ class ArticleRepliesTest {
     private class Addresses(val result: AddressResult) : AddressableRepository {
         override fun cached(ref: AddressRef, allowForeign: Boolean): AddressResult? = result
         override suspend fun get(ref: AddressRef, allowForeign: Boolean): AddressResult = result
+        override suspend fun newest(ref: AddressRef, timeoutMs: Long): com.monostr.nostr.model.AddressableEvent? = null
     }
 
     private class Replies(val flow: Flow<List<Note>>) : ArticleRepliesRepository {

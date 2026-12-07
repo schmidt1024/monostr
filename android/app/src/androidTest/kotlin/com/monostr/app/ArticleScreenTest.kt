@@ -1,6 +1,25 @@
 package com.monostr.app
 
 import androidx.compose.ui.geometry.Offset
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuItem
+import androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMenuToolbarProvider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.monostr.app.nav.Routes
+import com.monostr.app.translate.TranslationState
+import com.monostr.app.ui.article.ArticleMenuKeys
+import com.monostr.app.ui.article.ArticleScreen
+import com.monostr.app.ui.article.ArticleViewModel
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -407,6 +426,185 @@ class ArticleScreenTest {
                 entry.translationSettings().setCustomUrl("")
                 myPrefs.edit { it.remove(booleanPreferencesKey("translate.consent")) }
             }
+            server.shutdown()
+        }
+    }
+
+    /**
+     * Final review 7a: the real reader on its real route, opened by an naddr with a relay hint, with [foreign] as the route
+     * says; «Quote» of a selected passage hands this ref to the composer. Only the reader's own relay permission decides
+     * whether the hint travels: from a message (foreign = false) it must not.
+     */
+    private fun quotedRefOpenedWith(foreign: Boolean): AddressRef {
+        runBlocking { runCatching { entry.session().logout() } }
+        entry.accountPrefs().activate(me.publicKey().toHex())
+        reachFeed()
+        val ready = entry.session().requireReady()
+        val bob = Keys.generate()
+        val d = "quote-hint-${System.currentTimeMillis()}"
+        val text = "The harbour lights came on one by one while the ferry waited for the last passengers to board."
+        val article = EventBuilder(Kind(30023u), text)
+            .tags(listOf(Tag.parse(listOf("d", d)), Tag.parse(listOf("title", "Harbour evening"))))
+            .signWithKeys(bob)
+        val opened = AddressRef(30023, bob.publicKey().toHex(), d, listOf("wss://relay.example.com"))
+        val menu = RecordingMenu()
+        var quoted: AddressRef? = null
+        LoopbackRelay().use { relay ->
+            runBlocking {
+                entry.session().applyRelays(listOf(relay.url))
+                ready.engine.save(article)
+            }
+            rule.runOnUiThread {
+                rule.activity.setContent {
+                    CompositionLocalProvider(LocalTextContextMenuToolbarProvider provides menu) {
+                        MaterialTheme {
+                            val nav = rememberNavController()
+                            NavHost(nav, startDestination = "home") {
+                                composable("home") { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("home")) }
+                                composable(
+                                    "article/{naddr}?foreign={foreign}",
+                                    arguments = listOf(navArgument("naddr") { type = NavType.StringType }, navArgument("foreign") { type = NavType.BoolType; defaultValue = true }),
+                                ) {
+                                    ArticleScreen(
+                                        onBack = {}, onOpenProfile = {}, onOpenThread = {}, onOpenArticle = { _, _ -> }, onHashtag = {}, onOpenMedia = { _, _ -> },
+                                        onQuotePassage = { ref, _ -> quoted = ref },
+                                    )
+                                }
+                            }
+                            androidx.compose.runtime.LaunchedEffect(Unit) { nav.navigate(Routes.article(opened.toBech32(), foreign)) }
+                        }
+                    }
+                }
+            }
+            rule.waitUntil(15_000) { nodes("article-screen").isNotEmpty() && nodes("article-body").isNotEmpty() }
+            val words = "ferry waited"
+            rule.waitUntil(10_000) { rule.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            rule.onAllNodes(hasText(words, substring = true))[0].performTouchInput { longClick(Offset(20.dp.toPx(), centerY)) }
+            rule.waitUntil(5_000) { menu.components?.any { (it as? TextContextMenuItem)?.key == ArticleMenuKeys.QUOTE } == true }
+            rule.runOnIdle { menu.click(ArticleMenuKeys.QUOTE) }
+            rule.waitUntil(5_000) { quoted != null }
+        }
+        return quoted!!
+    }
+
+    @Test
+    fun aQuoteFromAReaderOpenedInAMessageNamesNoRelayHint() {
+        val ref = quotedRefOpenedWith(foreign = false)
+        assertEquals(emptyList<String>(), ref.relays)
+    }
+
+    @Test
+    fun aQuoteFromAReaderOpenedElsewhereKeepsThePublicRelayHint() {
+        // the other side of the same call site: a reader that may name foreign hints passes them on
+        val ref = quotedRefOpenedWith(foreign = true)
+        assertEquals(listOf("wss://relay.example.com"), ref.relays)
+    }
+
+    /**
+     * Backlog 137: a translated text is not the article's words, so the real reader offers no «Quote» while the translation shows
+     * (only «Copy») and offers it again on the original. The reader runs on its real route with a recording menu in place of the
+     * system toolbar; the translation comes from a MockWebServer as the own server.
+     */
+    @Test
+    fun theReaderOffersNoQuoteWhileATranslationShows() {
+        val l = LocaleListCompat.getAdjustedDefault()
+        val target = Languages.target((0 until l.size()).mapNotNull { l[it] })
+        assumeTrue("the reader's language is French", target != "fr")
+        val words = mapOf(
+            "Le marché du matin" to "Der Markt am Morgen",
+            "aujourd'hui il fait très beau et nous allons tous ensemble au marché ce matin" to "heute ist das Wetter schön",
+            "Le pain est encore chaud et les fromages sentent très bon dans toute la rue" to "das Brot ist noch warm",
+        )
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val q = JSONObject(request.body.readUtf8()).getJSONArray("q")
+                val out = JSONArray()
+                for (i in 0 until q.length()) out.put(words.entries.fold(q.getString(i)) { t, (fr, de) -> t.replace(fr, de) })
+                return MockResponse().setHeader("Content-Type", "application/json").setBody(JSONObject().put("translatedText", out).toString())
+            }
+        }
+        server.start()
+        runBlocking { runCatching { entry.session().logout() } }
+        entry.accountPrefs().activate(me.publicKey().toHex())
+        try {
+            runBlocking {
+                entry.translationSettings().setCustomUrl("http://127.0.0.1:${server.port}")
+                entry.translationSettings().setMode(TranslationMode.CUSTOM)
+            }
+            reachFeed()
+            val ready = entry.session().requireReady()
+            val bob = Keys.generate()
+            val ts = System.currentTimeMillis()
+            val d = "frq-$ts"
+            val content = "aujourd'hui il fait très beau et nous allons tous ensemble au marché ce matin.\n\n" +
+                "Le pain est encore chaud et les fromages sentent très bon dans toute la rue."
+            val article = EventBuilder(Kind(30023u), content)
+                .tags(listOf(Tag.parse(listOf("d", d)), Tag.parse(listOf("title", "Le marché du matin"))))
+                .signWithKeys(bob)
+            val ref = AddressRef(30023, bob.publicKey().toHex(), d)
+            val menu = RecordingMenu()
+            var vm: ArticleViewModel? = null
+            LoopbackRelay().use { relay ->
+                runBlocking {
+                    entry.session().applyRelays(listOf(relay.url))
+                    ready.engine.save(article)
+                }
+                rule.runOnUiThread {
+                    rule.activity.setContent {
+                        CompositionLocalProvider(LocalTextContextMenuToolbarProvider provides menu) {
+                            MaterialTheme {
+                                val nav = rememberNavController()
+                                NavHost(nav, startDestination = "home") {
+                                    composable("home") { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("home")) }
+                                    composable(
+                                        "article/{naddr}?foreign={foreign}",
+                                        arguments = listOf(navArgument("naddr") { type = NavType.StringType }, navArgument("foreign") { type = NavType.BoolType; defaultValue = true }),
+                                    ) {
+                                        val model: ArticleViewModel = hiltViewModel()
+                                        vm = model
+                                        ArticleScreen(
+                                            onBack = {}, onOpenProfile = {}, onOpenThread = {}, onOpenArticle = { _, _ -> }, onHashtag = {}, onOpenMedia = { _, _ -> }, vm = model,
+                                        )
+                                    }
+                                }
+                                androidx.compose.runtime.LaunchedEffect(Unit) { nav.navigate(Routes.article(ref.toBech32())) }
+                            }
+                        }
+                    }
+                }
+                rule.waitUntil(15_000) { nodes("article-screen").isNotEmpty() && nodes("article-body").isNotEmpty() }
+                // detection runs in the background: start the translation once it offers one, on the UI thread; the wait only observes
+                val model = vm!!
+                rule.waitUntil(30_000) { model.translator.state.value.row is TranslationState.Offer }
+                rule.runOnUiThread { model.translator.translate() }
+                rule.waitUntil(30_000) { model.translator.state.value.row is TranslationState.Shown }
+                val translated = "das Brot ist noch warm"
+                rule.waitUntil(10_000) { rule.onAllNodesWithText(translated, substring = true).fetchSemanticsNodes().isNotEmpty() }
+                fun keysAfterLongPress(text: String): List<Any> {
+                    // the first match is the paragraph: the title sits in the header with other words
+                    rule.onAllNodes(hasText(text, substring = true))[0].performTouchInput { longClick(Offset(20.dp.toPx(), centerY)) }
+                    rule.waitUntil(5_000) { menu.components != null }
+                    return menu.components!!.filterIsInstance<TextContextMenuItem>().map { it.key }
+                }
+                assertEquals("a translation is copied, not quoted", listOf<Any>(ArticleMenuKeys.COPY), keysAfterLongPress(translated))
+                // the menu goes with the selection; back to the original text
+                rule.runOnIdle { menu.click(ArticleMenuKeys.COPY) }
+                rule.waitUntil(5_000) { menu.components == null }
+                rule.runOnUiThread { model.translator.showOriginal() }
+                val original = "Le pain est encore chaud"
+                rule.waitUntil(10_000) { rule.onAllNodesWithText(original, substring = true).fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(listOf<Any>(ArticleMenuKeys.COPY, ArticleMenuKeys.QUOTE), keysAfterLongPress(original))
+            }
+        } finally {
+            runBlocking {
+                entry.translationSettings().setMode(TranslationMode.MONOSTR)
+                entry.translationSettings().setCustomUrl("")
+                // this test sets mode and custom url only and never answers the consent sheet; the key is cleared anyway, as the French test does
+                myPrefs.edit { it.remove(booleanPreferencesKey("translate.consent")) }
+            }
+            // «Copy» put the paragraph on the system clipboard
+            rule.runOnUiThread { ctx.getSystemService(android.content.ClipboardManager::class.java).clearPrimaryClip() }
             server.shutdown()
         }
     }

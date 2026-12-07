@@ -182,11 +182,11 @@ class NostrQuoteRepository(
         return QuoteResult.Missing
     }
 
-    /** A stored kind 1 note, kind 1068 poll, picture or video post or kind 9735 zap receipt; a malformed receipt counts as not there. */
+    /** A stored kind 1 note, kind 1068 poll, picture or video post, kind 9802 highlight or kind 9735 zap receipt; a malformed receipt counts as not there. */
     private suspend fun local(id: String): QuoteResult? {
         val event = engine.eventById(id) ?: return null
         return when (event.kind().asU16().toInt()) {
-            1, Kinds.POLL, in PostKinds.MEDIA -> event.takeIf { !Withdrawn.isWithdrawn(engine, it, now()) }?.let { NoteMapper.note(it, withQuote = false) }?.let(QuoteResult::Found)
+            1, Kinds.POLL, PostKinds.HIGHLIGHT, in PostKinds.MEDIA -> event.takeIf { !Withdrawn.isWithdrawn(engine, it, now()) }?.let { NoteMapper.note(it, withQuote = false) }?.let(QuoteResult::Found)
             ZapReceipts.RECEIPT -> event.takeIf { !Withdrawn.isWithdrawn(engine, it, now()) }?.let(ZapReceipts::parse)?.let(QuoteResult::Zap)
             else -> null
         }
@@ -198,7 +198,7 @@ class NostrQuoteRepository(
         const val MAX_HINTS = 3
         /** Mentioned people asked when the reference names no author: the first few, a long mention list asks no more. */
         const val MAX_GUESSES = 3
-        /** What a quote card draws: notes, polls, picture and video posts (backlog 135) and zap receipts. */
-        val QUOTED_KINDS = listOf(1, Kinds.POLL, ZapReceipts.RECEIPT) + PostKinds.MEDIA
+        /** What a quote card draws: notes, polls, picture and video posts (backlog 135), highlights (backlog 137) and zap receipts. */
+        val QUOTED_KINDS = listOf(1, Kinds.POLL, ZapReceipts.RECEIPT) + PostKinds.MEDIA + PostKinds.HIGHLIGHT
     }
 }

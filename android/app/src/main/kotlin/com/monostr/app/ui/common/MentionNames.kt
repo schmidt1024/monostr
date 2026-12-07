@@ -10,7 +10,10 @@ object MentionNames {
     const val LOCAL_MAX_AGE = 365L * 86_400
 
     fun collect(notes: List<Note>): Set<String> =
-        notes.flatMap { listOfNotNull(it, it.repostOf) }.flatMap { it.mentionedPubkeys + textMentions(it.content) }.toSet()
+        notes.flatMap { listOfNotNull(it, it.repostOf) }.flatMap { it.mentionedPubkeys + textMentions(linkedText(it)) }.toSet()
+
+    /** The text drawn with links: backlog 137, a highlight's comment (its passage is someone else's words, drawn plain, and asks for no profile). */
+    private fun linkedText(note: Note): String = note.highlight?.let { it.comment.orEmpty() } ?: note.content
 
     fun collectTexts(texts: List<String>): Set<String> = texts.flatMap(::textMentions).toSet()
 

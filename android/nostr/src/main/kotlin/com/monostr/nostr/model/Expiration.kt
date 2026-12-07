@@ -11,9 +11,9 @@ object Expiration {
 
     /**
      * Final review I2: the kinds whose expiration hides and deletes them: notes, reposts, reactions, comments, polls, picture and
-     * video posts. Any other kind keeps its tag's own meaning (a tip intent's is its payment window) and is never judged here.
+     * video posts, highlights (backlog 137). Any other kind keeps its tag's own meaning (a tip intent's is its payment window) and is never judged here.
      */
-    val KINDS: Set<Int> = setOf(1, 6, 7, PostKinds.GENERIC_REPOST, Kinds.COMMENT, Kinds.POLL) + PostKinds.MEDIA
+    val KINDS: Set<Int> = setOf(1, 6, 7, PostKinds.GENERIC_REPOST, Kinds.COMMENT, Kinds.POLL) + PostKinds.MEDIA + PostKinds.HIGHLIGHT
 
     /**
      * The first `expiration` tag's value when it is a decimal whole number above 0 that fits a Long; null for no tag or anything

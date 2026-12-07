@@ -1,8 +1,14 @@
 package com.monostr.app.media
 
+import com.monostr.app.data.ArticleDraft
+import com.monostr.app.data.FileArticleDraftStore
+import com.monostr.app.data.uploadHashes
 import com.monostr.app.ui.note
+import com.monostr.nostr.model.AddressableEvent
+import com.monostr.nostr.model.Article
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMedia
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,8 +16,12 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class OwnPicturesTest {
+    @TempDir lateinit var root: File
+
     private val server = "https://media.monostr.com"
     private val a = "a".repeat(64)
     private val b = "b".repeat(64)
@@ -21,18 +31,23 @@ class OwnPicturesTest {
     private fun withPictures(id: Char, vararg urls: String): Note =
         note(id, content = "text\n" + urls.joinToString("\n")).copy(media = urls.map { NoteMedia(it, NoteMedia.Kind.IMAGE) })
 
+    private fun article(content: String = "text", vararg tags: List<String>): Article =
+        Article.parse(AddressableEvent("e".repeat(64), 30023, reposter, "d", 10, listOf(listOf("d", "d")) + tags, content))!!
+
     private class Rig(
         notes: suspend () -> List<Note> = { emptyList() },
         profile: suspend () -> Map<String, String>? = { emptyMap() },
         val fail: Set<String> = emptySet(),
         drafts: suspend () -> Collection<String> = { emptyList() },
         stored: suspend () -> Collection<String> = { emptyList() },
+        articles: suspend () -> List<Article> = { emptyList() },
+        articleDrafts: suspend () -> Collection<String> = { emptyList() },
     ) {
         val deleted = ArrayList<Pair<String, String>>()
         val pictures = OwnPictures(
             MutableStateFlow("https://media.monostr.com"), notes, profile,
             delete = { s, h -> if (h in fail) throw UploadException.Unavailable() else deleted += s to h },
-            draftPictures = drafts, storedProfile = stored,
+            draftPictures = drafts, storedProfile = stored, ownArticles = articles, articleDraftPictures = articleDrafts,
         )
     }
 
@@ -132,5 +147,70 @@ class OwnPicturesTest {
         assertTrue(pictures.published(hash))
         pictures.remove(listOf(url), exceptNoteId = "5".repeat(64))
         assertEquals(emptyList<String>(), deleted)
+    }
+
+    @Test
+    fun `a picture an own article names is not removed with a note that shows it too`() = runTest {
+        val n = withPictures('1', url(a), url(b), url("c".repeat(64)))
+        val r = Rig(articles = { listOf(article("see ![x]($server/$a.png)", listOf("image", url(b)))) })
+        assertEquals(0, r.pictures.remove(r.pictures.candidates(n), exceptNoteId = n.id))
+        assertEquals(listOf(server to "c".repeat(64)), r.deleted)
+        val viaImeta = Rig(articles = { listOf(article("x", listOf("imeta", "url ${url(a)}", "m image/jpeg"))) })
+        viaImeta.pictures.remove(listOf(url(a)))
+        assertEquals(emptyList<Pair<String, String>>(), viaImeta.deleted)
+    }
+
+    @Test
+    fun `a picture an article draft names is not removed`() = runTest {
+        val r = Rig(drafts = { listOf(b) })
+        assertEquals(0, r.pictures.remove(listOf(url(a), url(b))))
+        assertEquals(listOf(server to a), r.deleted)
+    }
+
+    @Test
+    fun `published is true for a hash an own article names`() = runTest {
+        val r = Rig(articles = { listOf(article("![x]($server/$a)")) })
+        assertTrue(r.pictures.published(a))
+        assertFalse(r.pictures.published(b))
+        assertTrue(Rig(articles = { throw IllegalStateException("db") }).pictures.published(b))
+    }
+
+    @Test
+    fun `candidates of an article are its body, cover and imeta urls on the own server only`() {
+        val other = url("d".repeat(64), "https://blossom.primal.net")
+        val art = article(
+            "a ![x]($server/$a.png) and <img src=\"${url(b)}\"> $other\n$server/$a.png",
+            listOf("image", url("c".repeat(64))), listOf("imeta", "url ${url("f".repeat(64))}", "m image/jpeg"), listOf("imeta", "url $other"),
+        )
+        assertEquals(
+            listOf("$server/$a.png", url(b), url("c".repeat(64)), url("f".repeat(64))),
+            Rig().pictures.candidates(art),
+        )
+    }
+
+    @Test
+    fun `when the own articles cannot be read nothing is deleted`() = runTest {
+        val r = Rig(articles = { throw java.io.IOException("db") })
+        assertEquals(2, r.pictures.remove(listOf(url(a), url(b))))
+        assertEquals(emptyList<Pair<String, String>>(), r.deleted)
+    }
+
+    @Test
+    fun `held is true for a hash an article draft names, false after that draft is removed, true when the drafts cannot be read`() = runTest {
+        val me = "e".repeat(64)
+        val store = FileArticleDraftStore(root, Dispatchers.Unconfined)
+        fun media(hash: String) = UploadedMedia(server, url(hash), "image/jpeg", hash, 1, 1, 1, null, true)
+        store.save(me, ArticleDraft("one", title = "T", body = "![](${url(a)})", cover = media(b), pictures = listOf(media(a)), updatedAt = 1))
+        // the session's mapping: the cover and the body's uploads of every article draft of the account
+        val r = Rig(articleDrafts = { store.uploadHashes(me) })
+        assertTrue(r.pictures.held(a))
+        assertTrue(r.pictures.held(b.uppercase()))
+        assertFalse(r.pictures.held("c".repeat(64)))
+        store.remove(me, "one")
+        assertFalse(r.pictures.held(a))
+        assertFalse(r.pictures.held(b))
+        assertTrue(Rig(articleDrafts = { throw java.io.IOException("disk") }).pictures.held("c".repeat(64)))
+        // what a published note shows stays held, as before
+        assertTrue(Rig(notes = { listOf(withPictures('1', url(a))) }).pictures.held(a))
     }
 }

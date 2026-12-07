@@ -133,7 +133,10 @@ suspend fun expireDrafts(store: DraftStore, pubkey: String, now: Long, uploader:
  * ([MediaUploader.discardNow]); the caller runs this while the signer still works. Best effort.
  * The keys go first: a draft never names a picture that is already gone.
  */
-suspend fun removeDrafts(store: DraftStore, pubkey: String, uploader: MediaUploader) {
+suspend fun removeDrafts(store: DraftStore, pubkey: String, uploader: MediaUploader, articleDrafts: ArticleDraftStore) {
     val gone = store.removeAll(pubkey)
-    gone.flatMap { it.attachments }.distinctBy { it.sha256 }.forEach { uploader.discardNow(it) }
+    // article drafts leave with the account too; their cover and pictures are fresh uploads like a note's
+    val goneArticles = articleDrafts.removeAll(pubkey)
+    val pictures = gone.flatMap { it.attachments } + goneArticles.flatMap { d -> listOfNotNull(d.cover) + d.pictures }
+    pictures.distinctBy { it.sha256 }.forEach { uploader.discardNow(it) }
 }

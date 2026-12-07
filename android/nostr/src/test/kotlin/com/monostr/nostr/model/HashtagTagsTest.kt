@@ -19,4 +19,26 @@ class HashtagTagsTest {
     fun `the tags are t tags`() {
         assertEquals(listOf(listOf("t", "monero")), HashtagTags.from("#Monero").map { it.asVec() })
     }
+
+    @Test
+    fun `a hashtag only in a quoted line gives no tag`() {
+        assertEquals(emptyList<String>(), HashtagTags.names("> a passage with #monero\nmy own words"))
+        assertEquals(emptyList<String>(), HashtagTags.names("intro\n   > indented quote #monero"))
+    }
+
+    @Test
+    fun `a hashtag in a quoted and in a normal line gives one tag`() {
+        assertEquals(listOf(listOf("t", "monero")), HashtagTags.from("> quoted #Monero\nand mine #monero").map { it.asVec() })
+    }
+
+    @Test
+    fun `nsfw only in a quoted line gives no nsfw tag, so the note is not marked sensitive`() {
+        val names = HashtagTags.names("> a passage #nsfw\nnothing to see here")
+        assertEquals(emptyList<String>(), names.filter { it in NoteMedia.ADULT_TAGS })
+    }
+
+    @Test
+    fun `a quote mark inside a line does not make it a quoted line`() {
+        assertEquals(listOf("monero"), HashtagTags.names("2 > 1 and #monero"))
+    }
 }

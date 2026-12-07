@@ -134,6 +134,6 @@ fun NoteText(
     }
 }
 
-/** Spec 5: 11 and 12 lines stay whole; a button that reveals two lines is not worth it. */
-private const val COLLAPSE_ABOVE = 12
-private const val COLLAPSED_LINES = 10
+/** Spec 5: 11 and 12 lines stay whole; a button that reveals two lines is not worth it. A highlight's passage is cut the same (backlog 137). */
+internal const val COLLAPSE_ABOVE = 12
+internal const val COLLAPSED_LINES = 10

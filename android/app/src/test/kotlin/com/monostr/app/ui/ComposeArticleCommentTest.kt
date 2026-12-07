@@ -31,6 +31,7 @@ class ComposeArticleCommentTest {
         val foreign = ArrayList<Boolean>()
         override fun cached(ref: AddressRef, allowForeign: Boolean): AddressResult? { foreign += allowForeign; return result }
         override suspend fun get(ref: AddressRef, allowForeign: Boolean): AddressResult { foreign += allowForeign; return result }
+        override suspend fun newest(ref: AddressRef, timeoutMs: Long): com.monostr.nostr.model.AddressableEvent? = null
     }
 
     private fun TestScope.eager(): CoroutineScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))

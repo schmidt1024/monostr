@@ -13,6 +13,7 @@ import com.monostr.app.data.FileOwnListsCache
 import com.monostr.app.data.ListSnapshots
 import com.monostr.app.data.SessionOwnListsCache
 import com.monostr.app.data.accountDir
+import com.monostr.app.data.uploadHashes
 import com.monostr.app.data.linkpreview.LinkPreviews
 import com.monostr.nostr.repo.NostrOwnReactions
 import com.monostr.nostr.repo.OwnReactions
@@ -218,6 +219,8 @@ class Ready(
     val pictures: OwnPictures,
     /** Runs after an accepted deletion request: the note's pictures leave the server (spec 4.3); a text reports failures. */
     val afterNoteDelete: suspend (Note) -> UiText?,
+    /** The same for an own article: its pictures on the server that nothing else names leave (spec 2026-12-06 write articles). */
+    val afterArticleDelete: suspend (com.monostr.nostr.model.Article) -> UiText? = { null },
     /** Plan 11-B: the NIP-51 mute list (spec 9). */
     val mute: MuteRepository,
     /** Backlog 132: private reports to the project account, by an encrypted DM. */
@@ -341,6 +344,7 @@ class NostrSession @Inject constructor(
     private val uiSettings: UiSettingsStore,
     private val linkPreviews: LinkPreviews,
     private val drafts: DraftStore,
+    private val articleDrafts: com.monostr.app.data.ArticleDraftStore,
     private val pendingSetup: PendingSetupStore,
     private val feedTabsCache: FeedTabsCache,
     private val networkGate: NetworkGate,
@@ -690,7 +694,7 @@ class NostrSession @Inject constructor(
 
         // spec 2026-10-16 §8: the drafts' pictures go while signer and engine still work; the drafts themselves go with the settings file
         override suspend fun beforeRemoveRunning(session: Ready) {
-            withTimeoutOrNull(DRAFT_CLEANUP_MS) { removeDrafts(drafts, session.pubkey, session.media) }
+            withTimeoutOrNull(DRAFT_CLEANUP_MS) { removeDrafts(drafts, session.pubkey, session.media, articleDrafts) }
         }
 
         override suspend fun wipe(pubkey: String) {
@@ -938,12 +942,17 @@ class NostrSession @Inject constructor(
                 },
                 delete = { server, sha256 -> blossom.delete(server, sha256, silent = false) },
                 // spec 2026-10-16 §8: a stored draft still shows its pictures
-                draftPictures = { drafts.all(signer.pubkey).flatMap { d -> d.attachments.map { it.sha256 } } },
+                draftPictures = {
+                    drafts.all(signer.pubkey).flatMap { d -> d.attachments.map { it.sha256 } } + articleDrafts.uploadHashes(signer.pubkey)
+                },
+                // a discard keeps what another article draft names (pictures::held below)
+                articleDraftPictures = { articleDrafts.uploadHashes(signer.pubkey) },
+                ownArticles = { feed.profileArticles(signer.pubkey, fetch = false) },
                 storedProfile = { profiles.local(listOf(signer.pubkey)).flatMap { listOfNotNull(it.picture, it.banner) } },
             )
             val conversations = NostrConversationRepository(engine, locator = locator)
-            // spec 2026-10-16 §8: a discarded draft or composer picture stays while a published note or the profile shows it
-            val media = BlossomMediaUploader(ImagePreparer(context.contentResolver), blossom, uiSettings, engine.backgroundScope, inUse = pictures::published, videos = TransformerVideoPreparer(context))
+            // spec 2026-10-16 §8: a discarded draft or composer picture stays while a published note, the profile or an article draft shows it
+            val media = BlossomMediaUploader(ImagePreparer(context.contentResolver), blossom, uiSettings, engine.backgroundScope, inUse = pictures::held, videos = TransformerVideoPreparer(context))
             val foregroundStarted = java.util.concurrent.atomic.AtomicBoolean(false)
             val startForegroundWork = {
                 if (foregroundStarted.compareAndSet(false, true)) {
@@ -1000,6 +1009,10 @@ class NostrSession @Inject constructor(
                 afterNoteDelete = { n ->
                     pictures.remove(pictures.candidates(n), exceptNoteId = n.id)
                         .takeIf { it > 0 }?.let { pluralText(R.plurals.note_delete_pictures_failed, it) }
+                },
+                // the stored deletion request already hides the article from the own articles, so it protects nothing here
+                afterArticleDelete = { a ->
+                    pictures.remove(pictures.candidates(a)).takeIf { it > 0 }?.let { pluralText(R.plurals.note_delete_pictures_failed, it) }
                 },
                 mute = mute,
                 ownReactions = ownReactions,

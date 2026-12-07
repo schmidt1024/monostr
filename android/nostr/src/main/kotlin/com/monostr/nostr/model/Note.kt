@@ -4,7 +4,7 @@ import com.monostr.tips.Kinds
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A kind 1 note, comment, poll, picture or video post (backlog 135) or a repost (kind 6 or 16) as shown in feeds and threads. */
+/** A kind 1 note, comment, poll, picture or video post (backlog 135), highlight (backlog 137) or a repost (kind 6 or 16) as shown in feeds and threads. */
 @Serializable
 data class Note(
     val id: String,
@@ -80,6 +80,8 @@ data class Note(
     val commentRootKind: Int? = null,
     /** Backlog 135: the root author `P` (hex) of a comment with a [commentRootId]; null otherwise or for a malformed one. */
     val commentRootAuthor: String? = null,
+    /** Backlog 137: the passage, comment and url source of a NIP-84 highlight (kind 9802); null for any other kind. */
+    val highlight: Highlight? = null,
 ) {
     /**
      * Backlog 136 (final review I3): whether a note already held (a snapshot, an older page, a memo) has expired at [now]: its own
@@ -89,6 +91,14 @@ data class Note(
         (kind in Expiration.KINDS && Expiration.isExpired(expiresAt, now)) || repostOf?.isExpired(now) == true
 
     val isPoll: Boolean get() = poll != null
+    val isHighlight: Boolean get() = highlight != null
+    /** The text the card hands the translator: [Highlights.translationInput] for a highlight, else [displayContent]. */
+    val translationText: String get() = highlight?.let(Highlights::translationInput) ?: displayContent
+    /**
+     * Backlog 137: the text a reply's preview or a muted conversation shows and «Copy text» takes, where no source check runs:
+     * [Highlights.previewText] for a highlight (never the passage of a note's highlight); else [displayContent].
+     */
+    val previewText: String get() = highlight?.let(Highlights::previewText) ?: displayContent
     val isReply: Boolean get() = replyToId != null
     /** A repost of a note (kind 6) or, backlog 135, of anything else (kind 16, NIP-18). */
     val isRepost: Boolean get() = kind == 6 || kind == PostKinds.GENERIC_REPOST
@@ -120,7 +130,9 @@ data class Note(
      */
     val answerable: Boolean get() = kind != Kinds.COMMENT || articleParent != null || commentRootId != null
     /** Spec 3.1: NIP-36 tag, or an adult hashtag ([NoteMedia.ADULT_TAGS], `#nsfw` among them) as `t` tag or in the text. */
-    val isSensitive: Boolean get() = contentWarning != null || hashtags.any { it in NoteMedia.ADULT_TAGS } || NoteMedia.NSFW.containsMatchIn(content)
+    val isSensitive: Boolean get() = contentWarning != null || hashtags.any { it in NoteMedia.ADULT_TAGS } || NoteMedia.NSFW.containsMatchIn(content) ||
+        // a highlight's content is the passage: its author's own words are in the comment
+        highlight?.comment?.let(NoteMedia.NSFW::containsMatchIn) == true
 
     companion object {
         const val CLIENT_MAX = 32

@@ -78,7 +78,7 @@ class BlossomMediaUploader(
     /** Outlives the screens: a delete started while leaving the composer must still go out. */
     private val background: CoroutineScope,
     /**
-     * Spec 2026-10-16 §8: true while a published own note or the profile shows the blob ([OwnPictures.published]).
+     * Spec 2026-10-16 §8: true while a published own note, the profile or an article draft shows the blob ([OwnPictures.held]).
      * A draft's fresh upload may be named there too, uploaded again (not fresh) after the draft was saved.
      */
     private val inUse: suspend (sha256: String) -> Boolean = { false },

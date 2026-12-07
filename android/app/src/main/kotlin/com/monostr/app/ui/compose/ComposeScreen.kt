@@ -4,6 +4,14 @@ import com.monostr.tips.Kinds
 import com.monostr.nostr.model.namedCommentRoot
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.platform.LocalUriHandler
+import com.monostr.app.ui.article.NoUris
+import com.monostr.app.ui.common.AddressCard
+import com.monostr.app.ui.common.LocalOpenArticle
+import com.monostr.app.ui.common.LocalOpenList
 import androidx.compose.foundation.selection.toggleable
 import com.monostr.nostr.PerfTrace
 import com.monostr.app.net.SendGate
@@ -963,6 +971,8 @@ class ComposeViewModel @Inject constructor(
         busy = busy,
     )
     val prefill: String? = handle["text"]
+    /** The article «Share as note» opened this composer for; a typed or pasted link gets no card. */
+    val prefillArticle: AddressRef? = articlePrefillRef(prefill)
     /** The user's own picture beside the text, like X's editor (2026-10-30). */
     val self: StateFlow<Profile> = ready.profiles.observe(ready.pubkey).stateIn(viewModelScope, SharingStarted.Eagerly, Profile.empty(ready.pubkey))
     init {
@@ -1101,8 +1111,8 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
         },
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().padding(horizontal = Spacing.l, vertical = Spacing.s).fillMaxSize().verticalScroll(rememberScrollState())) {
-            // the comment answered, else the article commented on
-            (state.replyTo?.displayContent ?: state.articleTitle)?.let {
+            // the comment answered, else the article commented on; an answered text that is empty (a highlight of a note without a comment) draws no line
+            (state.replyTo.let { r -> if (r != null) r.previewText.takeIf { it.isNotBlank() } else state.articleTitle })?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 3, modifier = Modifier.testTag("compose-article-target"))
                 Spacer(Modifier.height(Spacing.m))
             }
@@ -1160,6 +1170,12 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
                 ?.let { (draft, link) ->
                     Box(Modifier.testTag("compose-link-preview")) { LinkPreviewCard(draft, link.url, link.preview, onDismiss = { dismissedLink = link.url }) }
                 }
+            // spec 2026-12-06 «Share as note»: the shared article's card while the text still ends with its link; only for a prefill
+            vm.prefillArticle?.let { shared ->
+                val text = field.text
+                val current = remember(text) { articlePrefillRef(text.toString()) }
+                if (current?.coordinate == shared.coordinate) PrefillArticleCard(shared)
+            }
             vm.quoteId?.let { id ->
                 Spacer(Modifier.height(Spacing.m))
                 Text(stringResource(R.string.compose_quote_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1259,4 +1275,49 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
             }
         }
     }
+}
+
+/**
+ * The card of the article the note shares, read only: the author is writing, not reading. A tap ends on a cover above it
+ * that does nothing, a drag still scrolls the composer, a screen reader hears «Article» without an action, and a click that
+ * still arrives (a keyboard's Enter) finds no reader, list screen or browser.
+ */
+@Composable
+private fun PrefillArticleCard(ref: AddressRef) {
+    val label = stringResource(R.string.address_type_article)
+    Spacer(Modifier.height(Spacing.m))
+    CompositionLocalProvider(LocalOpenArticle provides null, LocalOpenList provides null, LocalUriHandler provides NoUris) {
+        Box(Modifier.clearAndSetSemantics { testTag = "compose-article-card"; contentDescription = label }) {
+            AddressCard(ref, names = emptyMap(), onOpenProfile = {})
+            Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) {})
+        }
+    }
+}
+
+private const val ARTICLE_LINK = "nostr:naddr1"
+
+/**
+ * The article a composer prefill shares (spec 2026-12-06 «Share as note»): its last non-blank line is exactly one
+ * `nostr:naddr1…` of a kind 30023, and no other `nostr:naddr1` is in the text; text above it is allowed (a quoted passage,
+ * backlog 137). Else null. Index scans only, no split or regex: the composer asks again on every change of its text.
+ */
+fun articlePrefillRef(prefill: String?): AddressRef? {
+    if (prefill == null) return null
+    val at = prefill.indexOf(ARTICLE_LINK)
+    if (at < 0 || prefill.indexOf(ARTICLE_LINK, at + 1) >= 0) return null
+    var end = prefill.length
+    while (end > at && prefill[end - 1].isWhitespace()) end--
+    // only blanks before it on its line
+    var start = at
+    while (start > 0 && prefill[start - 1] != '\n') {
+        if (!prefill[start - 1].isWhitespace()) return null
+        start--
+    }
+    // lower-case bech32 up to the end: nothing after it on its line or below it
+    for (i in at + ARTICLE_LINK.length until end) {
+        val c = prefill[i]
+        if (c !in 'a'..'z' && c !in '0'..'9') return null
+    }
+    val ref = runCatching { NoteAddress.decode(prefill.substring(at, end)) }.getOrNull() ?: return null
+    return ref.takeIf { it.kind == Article.KIND }
 }

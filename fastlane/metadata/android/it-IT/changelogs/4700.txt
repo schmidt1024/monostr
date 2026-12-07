@@ -1,0 +1,4 @@
+- Scrivi articoli con titolo, immagine di copertina e anteprima; le bozze restano sul tuo telefono (il tuo profilo › Articoli)
+- I passaggi evidenziati dagli account che segui compaiono nel feed
+- Articoli: seleziona il testo per copiarlo o citarlo in una nota
+- Correzioni

@@ -1,0 +1,4 @@
+- Escribe artículos con título, imagen de portada y vista previa; los borradores se quedan en tu teléfono (tu perfil › Artículos)
+- Los destacados de las cuentas que sigues aparecen en el feed
+- Artículos: selecciona texto para copiarlo o citarlo en una nota
+- Correcciones

@@ -1,0 +1,4 @@
+- Write articles with a title, a cover picture and a preview; drafts stay on your phone (your profile › Articles)
+- Highlights from people you follow show in the feed
+- Articles: select text to copy it or to quote it in a note
+- Fixes

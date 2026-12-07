@@ -90,9 +90,12 @@ class ArticleBlockCache(private val capacity: Int = 20) {
     }
 }
 
-internal fun picturesOf(article: Article, blocks: List<MdBlock>): List<String> {
+internal fun picturesOf(article: Article, blocks: List<MdBlock>): List<String> = picturesOf(article.image, blocks)
+
+/** The same list for an article not yet published (the editor's preview). */
+internal fun picturesOf(cover: String?, blocks: List<MdBlock>): List<String> {
     val out = LinkedHashSet<String>()
-    article.image?.let { out += it }
+    cover?.let { out += it }
     fun walk(list: List<MdBlock>) {
         for (b in list) when (b) {
             is MdBlock.Picture -> out += b.url
@@ -208,6 +211,27 @@ class ArticleController(
         translator?.prepare(article, parsed.blocks)
         follow(article, note)
     }
+
+    /**
+     * The screen is shown again: an own edit published meanwhile is remembered by the repository (the editor puts it there), so
+     * the newer version replaces the shown one. Memory only; the replies, counts and tips keep following the address.
+     */
+    fun resumed() {
+        val shown = _state.value as? ArticleUi.Shown ?: return
+        val found = addresses.cached(ref, allowForeign) as? AddressResult.Found ?: return
+        if (found.event.id == shown.article.event.id || found.event.createdAt <= shown.article.event.createdAt) return
+        scope.launch {
+            val article = Article.parse(found.event) ?: return@launch
+            val parsed = cache.get(article.event.id) ?: withContext(parseContext) { parse(article.event.content) }.also { cache.put(article.event.id, it) }
+            _state.update { s ->
+                if (s !is ArticleUi.Shown) s
+                else s.copy(article = article, blocks = parsed.blocks, minutes = parsed.minutes, pictures = picturesOf(article, parsed.blocks), note = s.note.copy(note = article.asNote()))
+            }
+        }
+    }
+
+    /** A text for the snackbar from outside (the own article's «Delete» that did not go through). */
+    fun say(text: UiText) { _message.value = text.asMessage() }
 
     /** Final review M1: whatever the parser throws, the article still reads, as one plain paragraph. */
     private fun parse(content: String): ArticleBlockCache.Parsed = ArticleBlockCache.Parsed(

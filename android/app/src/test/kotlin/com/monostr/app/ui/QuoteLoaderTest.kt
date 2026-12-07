@@ -176,4 +176,41 @@ class QuoteLoaderTest {
         profiles.land(Profile(alice, "alice", "Alice", null, null, null))
         assertEquals("Alice", loader.author(found).first().shownName)
     }
+
+    // backlog 137: a highlight quoted in a kind 1 is judged on its own: comment and passage, its source's author too
+    @Test
+    fun `a quoted highlight with a muted word in its passage loads as WordMuted`() = runTest {
+        val quoted = highlight('1', alice, passage = "free casino coins", comment = "look")
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(emptySet()), words())
+        assertEquals(QuoteUi.WordMuted, loader.load(quoted.id, emptyList()))
+    }
+
+    @Test
+    fun `a quoted highlight of a muted account's source loads as Muted`() = runTest {
+        val quoted = highlight('1', alice, sourceAuthors = listOf(carol))
+        val muted = MutableStateFlow(emptySet<String>())
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), muted)
+        assertTrue(loader.load(quoted.id, emptyList()) is QuoteUi.Found)
+        muted.value = setOf(carol)
+        // a kept card, a stored note and a fresh load
+        assertEquals(QuoteUi.Muted, loader.cached(quoted.id))
+        assertEquals(QuoteUi.Muted, QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted), stored = true), FakeProfiles(), muted).cached(quoted.id))
+        assertEquals(QuoteUi.Muted, QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), muted).load(quoted.id, emptyList()))
+    }
+
+    @Test
+    fun `a quoted highlight decoded as a quote card's note is hidden by its muted e author hint`() = runTest {
+        // no p tag; a quote card decodes with withQuote = false, so quoteAuthor is null
+        val quoted = mappedHighlight("their words", listOf(listOf("e", "9".repeat(64), "", "", carol)), withQuote = false)
+        assertNull(quoted.quoteAuthor)
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(setOf(carol)))
+        assertEquals(QuoteUi.Muted, loader.load(quoted.id, emptyList()))
+    }
+
+    @Test
+    fun `a quoted highlight with a muted word only in its comment loads as WordMuted`() = runTest {
+        val quoted = mappedHighlight("a clean passage", listOf(listOf("comment", "best casino ever")), withQuote = false)
+        val loader = QuoteLoader(FakeQuotes(mapOf(quoted.id to quoted)), FakeProfiles(), MutableStateFlow(emptySet()), words())
+        assertEquals(QuoteUi.WordMuted, loader.load(quoted.id, emptyList()))
+    }
 }

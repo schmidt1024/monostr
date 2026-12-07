@@ -1,0 +1,4 @@
+- Artikel schreiben mit Titel, Titelbild und Vorschau; Entwürfe bleiben auf deinem Gerät (dein Profil › Artikel)
+- Highlights von Konten, denen du folgst, erscheinen im Feed
+- Artikel: Text markieren, kopieren oder in einer Note zitieren
+- Korrekturen

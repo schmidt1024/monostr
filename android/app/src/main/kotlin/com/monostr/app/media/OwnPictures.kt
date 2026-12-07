@@ -1,5 +1,6 @@
 package com.monostr.app.media
 
+import com.monostr.nostr.model.Article
 import com.monostr.nostr.model.Note
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
@@ -21,13 +22,26 @@ class OwnPictures(
     private val draftPictures: suspend () -> Collection<String> = { emptyList() },
     /** The picture and banner of the own kind 0 stored in the local database (no network), for [published]. */
     private val storedProfile: suspend () -> Collection<String> = { emptyList() },
+    /** The user's own published articles in the local database (no network); they protect their pictures like notes. */
+    private val ownArticles: suspend () -> List<Article> = { emptyList() },
+    /** The SHA-256s the account's article drafts name (cover and body uploads); they hold their pictures for [held]. */
+    private val articleDraftPictures: suspend () -> Collection<String> = { emptyList() },
 ) {
     /** The picture addresses of [note] that sit on the configured server. */
     fun candidates(note: Note): List<String> = note.media.map { it.url }.filter { sha256Of(it, server.value) != null }.distinct()
 
+    /** The picture addresses of [article] on the configured server: body, cover and `imeta` urls. */
+    fun candidates(article: Article): List<String> {
+        val imeta = article.event.tags.filter { it.firstOrNull() == "imeta" }
+            .flatMap { tag -> tag.drop(1).filter { it.startsWith("url ") }.map { it.removePrefix("url ").trim() } }
+        val urls = BODY_URL.findAll(article.event.content).map { it.value.trimEnd('.', ',', ';', ':', '!', '?') }.toList() +
+            listOfNotNull(article.event.tag("image")) + imeta
+        return urls.filter { sha256Of(it, server.value) != null }.distinct()
+    }
+
     /**
      * Deletes the blobs behind [urls] unless something still shows them; [exceptNoteId] is the note being
-     * deleted, which does not protect its own pictures; a stored draft does (spec 2026-10-16 §8). Returns how
+     * deleted, which does not protect its own pictures; a stored draft does (spec 2026-10-16 §8). An own article protects too. Returns how
      * many deletes failed. A lookup that fails must never read as "nothing uses it": when the own notes, the
      * profile or the drafts cannot be read, nothing is deleted and every candidate counts as failed.
      */
@@ -38,7 +52,7 @@ class OwnPictures(
         // the hash, not the address: the same blob may be named with another extension
         val inUse = try {
             val fields = profileFields() ?: return hashes.size
-            ownNotes().filter { it.id != exceptNoteId }.map(::shows) + fields.values.map { it.lowercase() } +
+            ownNotes().filter { it.id != exceptNoteId }.map(::shows) + ownArticles().map(::shows) + fields.values.map { it.lowercase() } +
                 draftPictures().map { it.lowercase() }
         } catch (e: CancellationException) {
             throw e
@@ -67,7 +81,7 @@ class OwnPictures(
      */
     suspend fun published(sha256: String): Boolean {
         val texts = try {
-            ownNotes().map(::shows) + storedProfile().map { it.lowercase() }
+            ownNotes().map(::shows) + ownArticles().map(::shows) + storedProfile().map { it.lowercase() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -77,11 +91,35 @@ class OwnPictures(
         return texts.any { hash in it }
     }
 
+    /**
+     * What a discard asks: [published], or an article draft still names the blob (two drafts may hold one picture, an
+     * article draft never expires). A lookup that fails counts as held: a delete cannot be undone. Note drafts are not
+     * asked: the composer discards while its own stored draft may still list the picture.
+     */
+    suspend fun held(sha256: String): Boolean {
+        if (published(sha256)) return true
+        val drafts = try {
+            articleDraftPictures()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return true
+        }
+        val hash = sha256.lowercase()
+        return drafts.any { it.lowercase() == hash }
+    }
+
     /** What [note] shows, lowercased: its text and, backlog 135, its media, which a picture or video post names only in `imeta` tags. */
     private fun shows(note: Note): String =
         if (note.media.isEmpty()) note.content.lowercase() else (note.content + "\n" + note.media.joinToString("\n") { it.url }).lowercase()
 
+    /** What [article] names, lowercased: its body and every tag value (cover, `imeta`). */
+    private fun shows(article: Article): String =
+        (article.event.content + "\n" + article.event.tags.joinToString("\n") { it.joinToString(" ") }).lowercase()
+
     companion object {
+        // up to a space or a Markdown/HTML delimiter
+        private val BODY_URL = Regex("https?://[^\\s)\\]>\"'<]+")
         private val HASH = Regex("^[0-9a-f]{64}$")
 
         /** The SHA-256 a Blossom address on [server] names (`<server>/<64 hex>[.ext]`), else null. */

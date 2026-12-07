@@ -59,6 +59,7 @@ object AppModule {
     @Provides @Singleton fun dmSettings(prefs: AccountPrefs): DmSettingsStore = PrefsDmSettingsStore(prefs)
     @Provides @Singleton fun hints(prefs: AccountPrefs): HintStore = PrefsHintStore(prefs)
     @Provides @Singleton fun drafts(prefs: AccountPrefs): DraftStore = PrefsDraftStore(prefs)
+    @Provides @Singleton fun articleDrafts(@ApplicationContext ctx: Context): ArticleDraftStore = FileArticleDraftStore(ctx.noBackupFilesDir, Dispatchers.IO)
     @Provides @Singleton fun pendingSetup(prefs: AccountPrefs): PendingSetupStore = PrefsPendingSetupStore(prefs)
     @Provides @Singleton fun feedTabs(prefs: AccountPrefs): FeedTabsCache = PrefsFeedTabsStore(prefs)
     /** One client for all HTTP, routed by the gate; no logging interceptor (the watcher register body carries the view key). */

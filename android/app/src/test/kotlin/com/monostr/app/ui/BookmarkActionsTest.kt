@@ -53,6 +53,22 @@ class BookmarkActionsTest {
     }
 
     @Test
+    fun `a highlight is bookmarked by its id as a note is`() = runTest {
+        val repo = FakeBookmarks()
+        val actions = BookmarkActions(repo, eager())
+        val h = highlight('7', "b".repeat(64), comment = "mine")
+        val row = NoteUi(h, Profile.empty(h.author), Profile.empty(h.author))
+        assertFalse(actions.flags(row).bookmarked)
+        val results = ArrayList<UiText?>()
+        actions.toggle(h) { results += it }; advanceUntilIdle()
+        assertEquals(listOf<UiText?>(null), results)
+        assertEquals(listOf(h.id), repo.state.value.ids)
+        assertTrue(actions.flags(row).bookmarked)
+        actions.toggle(h) { results += it }; advanceUntilIdle()
+        assertEquals(emptyList<String>(), repo.state.value.ids)
+    }
+
+    @Test
     fun `a toggle survives the screen that started it`() = runTest {
         val repo = FakeBookmarks().apply { gate = CompletableDeferred() }
         val screen = eager()

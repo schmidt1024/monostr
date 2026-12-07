@@ -1,0 +1,4 @@
+- Escreva artigos com título, imagem de capa e pré-visualização; os rascunhos ficam no seu telefone (seu perfil › Artigos)
+- Os destaques das contas que você segue aparecem no feed
+- Artigos: selecione um texto para copiá-lo ou citá-lo em uma nota
+- Correções

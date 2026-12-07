@@ -183,8 +183,8 @@ class NostrAuthorRelaysRepository(
 
     companion object {
         private val VALID_KEY = Regex("[0-9a-f]{64}")
-        /** What the profile's tabs show of the author (backlog 135: picture and video posts and generic reposts too). */
-        private val NOTE_KINDS = listOf(1, 6, Kinds.POLL, PostKinds.GENERIC_REPOST) + PostKinds.MEDIA
+        /** What the profile's tabs show of the author (backlog 135: picture and video posts and generic reposts too; backlog 137: highlights). */
+        private val NOTE_KINDS = listOf(1, 6, Kinds.POLL, PostKinds.GENERIC_REPOST) + PostKinds.MEDIA + PostKinds.HIGHLIGHT
         val INDEXERS = listOf("wss://relay.monostr.com", "wss://purplepag.es")
         /** How long the locator's batch waits for room in the foreign budget for the indexers (final review I2). */
         private val LOCATOR_WAIT = 500.milliseconds

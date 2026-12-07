@@ -1,0 +1,4 @@
+- Écrivez des articles avec un titre, une image de couverture et un aperçu ; les brouillons restent sur votre téléphone (votre profil › Articles)
+- Les passages surlignés par les comptes que vous suivez apparaissent dans le fil
+- Articles : sélectionnez du texte pour le copier ou le citer dans une note
+- Corrections

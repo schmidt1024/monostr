@@ -13,6 +13,11 @@ import com.monostr.app.ui.lists.rememberListReorderState
 import com.monostr.app.ui.lists.reorderable
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.monostr.nostr.model.Article
+import com.monostr.nostr.model.AddressRef
+import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.monostr.nostr.model.FollowSet
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.ui.platform.LocalContext
@@ -102,6 +107,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.monostr.app.R
 import com.monostr.app.data.UiSettingsStore
+import com.monostr.app.data.ArticleDraft
+import com.monostr.app.data.ArticleDraftStore
 import com.monostr.app.session.NostrSession
 import com.monostr.app.ui.common.Avatar
 import com.monostr.app.ui.common.BookmarkActions
@@ -207,6 +214,8 @@ data class ProfileUiState(
     val hasArticles: Boolean = false,
     /** The "Articles" tab's articles, newest first; null until the tab was opened once. */
     val articles: List<Article>? = null,
+    /** The own profile's article drafts, newest first; read when the screen is shown, never for another profile. */
+    val drafts: List<ArticleDraft> = emptyList(),
 ) {
     /** The open tab's notes. */
     val shown: List<NoteUi> get() = list(tab).orEmpty()
@@ -232,7 +241,7 @@ data class ProfileUiState(
     }
 
     /** The tabs the row shows, in order. */
-    val tabs: List<ProfileSection> get() = ProfileSection.entries.filter { it != ProfileSection.ARTICLES || hasArticles }
+    val tabs: List<ProfileSection> get() = ProfileSection.entries.filter { it != ProfileSection.ARTICLES || hasArticles || isSelf }
 
     /** The notes of every tab loaded so far. */
     val allNotes: List<NoteUi> get() = notes + replies.orEmpty() + reposts.orEmpty()
@@ -269,6 +278,8 @@ class ProfileController(
     private val cache: ProfileCache? = null,
     /** Whether anything may leave now; open only in tests. */
     private val sendGate: SendGate = SendGate.OPEN,
+    /** Drafts, «Discard» and «Delete» of the own articles; used on the own profile only. Null (tests that do not care): none. */
+    private val ownArticles: OwnArticleActions? = null,
 ) {
     val names: StateFlow<Map<String, String>> get() = mentions.names
     private val _state = MutableStateFlow(ProfileUiState(Profile.empty(pubkey), isSelf = pubkey == selfPubkey))
@@ -593,6 +604,65 @@ class ProfileController(
         }
     }
 
+    /**
+     * The screen is shown (again, e.g. back from the editor): the own drafts are read, and the stored articles once more, so a
+     * just published or edited article is there. Never for another profile; the store reads off the main thread.
+     */
+    fun resumed() {
+        val own = ownArticles ?: return
+        if (!_state.value.isSelf) return
+        scope.launch {
+            try {
+                val drafts = own.drafts()
+                _state.update { it.copy(drafts = drafts) }
+                if (_state.value.articles != null) showArticles(feed.profileArticles(pubkey, fetch = false))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // the drafts stay as they were; the editor still opens them by their route
+            }
+        }
+    }
+
+    /** «Discard» of a draft, and «Discard changes» of an edit draft (same `d`): gone from the list at once, from disk with its fresh pictures behind. */
+    fun discardDraft(identifier: String) {
+        val own = ownArticles ?: return
+        val shown = _state.value.drafts.firstOrNull { it.identifier == identifier }
+        _state.update { s -> s.copy(drafts = s.drafts.filter { it.identifier != identifier }) }
+        scope.launch {
+            try {
+                own.discard(identifier, shown)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(message = e.userMessage().asMessage()) }
+            }
+        }
+    }
+
+    private val deleting = HashSet<String>()
+
+    /** «Delete» of an own article, asked once by the screen: the card and its draft leave only when a relay accepted the request. */
+    fun deleteArticle(article: Article) {
+        val own = ownArticles ?: return
+        if (!deleting.add(article.coordinate)) return
+        scope.launch {
+            try {
+                val result = own.delete(article)
+                _state.update { s ->
+                    val kept = if (!result.deleted) s else s.copy(
+                        articles = s.articles?.filter { it.coordinate != article.coordinate },
+                        drafts = s.drafts.filter { it.identifier != article.event.identifier },
+                    )
+                    // a picture failure says more than the plain confirmation
+                    kept.copy(message = result.messages.last().asMessage())
+                }
+            } finally {
+                deleting.remove(article.coordinate)
+            }
+        }
+    }
+
     /** Stops the refresh loop and releases the author's relays; safe to call twice. The ViewModel calls
      * it from onCleared, where viewModelScope is already cancelled — cancellation alone also runs the
      * `finally` above, so this is mostly for closing the screen without tearing down the whole scope. */
@@ -696,9 +766,15 @@ class ProfileViewModel @Inject constructor(
     handle: SavedStateHandle,
     factory: TipSheetFactory,
     private val uiSettings: UiSettingsStore,
+    articleDrafts: ArticleDraftStore,
 ) : ViewModel() {
     private val ready = session.requireReady()
     private val pubkey: String = checkNotNull(handle["pubkey"])
+    /** Only the own profile writes, edits and deletes articles. */
+    private val ownArticles = if (pubkey != ready.pubkey) null else OwnArticleActions(
+        ready.pubkey, ready.publish, articleDrafts, ready.media, background = ready.engine.backgroundScope,
+        afterDelete = ready.afterArticleDelete, stored = { ready.addresses.stored(it) }, sendGate = ready.sendGate,
+    )
     val decorations = factory.decorations(viewModelScope)
     val bookmarks = BookmarkActions(ready.bookmarks, viewModelScope, background = ready.engine.backgroundScope, sendGate = ready.sendGate)
     val controller = ProfileController(
@@ -711,6 +787,7 @@ class ProfileViewModel @Inject constructor(
         followCounts = ready.followCounts,
         cache = ready.profileCache,
         sendGate = ready.sendGate,
+        ownArticles = ownArticles,
     )
     val deletions = ready.deletions
     val menu = ready.noteMenu(delete = controller::delete, mute = controller::mute, muteThread = controller::muteThread, unmuteThread = controller::unmuteThread)
@@ -751,6 +828,10 @@ fun ProfileScreen(
     onOpenPicture: (String) -> Unit = {},
     /** Spec 2026-10-30: the accounts behind a number; true = followers. */
     onOpenFollows: (pubkey: String, followers: Boolean) -> Unit = { _, _ -> },
+    /** The own «Articles» tab: a new article, a kept draft by its `d`, an own article to edit. */
+    onWriteArticle: () -> Unit = {},
+    onOpenDraft: (String) -> Unit = {},
+    onEditArticle: (AddressRef) -> Unit = {},
     vm: ProfileViewModel = hiltViewModel(),
 ) {
     val state by vm.controller.state.collectAsStateWithLifecycle()
@@ -781,6 +862,13 @@ fun ProfileScreen(
             vm.controller.setVisible(false)
             vm.tipWatch.setVisible(false)
         }
+    }
+    // the own drafts: after the first frame, and again whenever the screen comes back (from the editor)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, state.isSelf) {
+        if (!state.isSelf) return@LaunchedEffect
+        withFrameNanos { }
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.controller.resumed() }
     }
     val hide = rememberHideOnScroll()
     Scaffold(modifier = Modifier.nestedScroll(hide.connection), topBar = { HideOnScrollHeader(hide) {
@@ -946,13 +1034,33 @@ fun ProfileScreen(
             }
             if (!listsTab && state.tab == ProfileSection.ARTICLES) {
                 val articles = state.articles
+                if (state.isSelf) {
+                    item(key = "articles-write") { WriteArticleRow(onWriteArticle) }
+                    val drafts = shownDrafts(state.drafts, articles)
+                    if (drafts.isNotEmpty()) {
+                        item(key = "articles-drafts") { DraftsHeader() }
+                        items(drafts, key = { "draft-" + it.identifier }) { d ->
+                            DraftRow(d, onOpen = { onOpenDraft(d.identifier) }, onDiscard = { vm.controller.discardDraft(d.identifier) })
+                        }
+                    }
+                }
                 if (articles == null) item(key = "profile-loading") { ListSpinner() }
                 else {
                     items(articles, key = { "article-" + it.coordinate }) { a ->
-                        AddressCard(
-                            a.ref, names, onOpenProfile = onOpenProfile, sensitive = a.contentWarning != null,
-                            modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
-                        )
+                        if (state.isSelf) {
+                            val edited = state.drafts.any { it.isEdit && it.identifier == a.event.identifier }
+                            OwnArticleRow(
+                                a, edited,
+                                onEdit = { onEditArticle(a.ref) },
+                                onDelete = { vm.controller.deleteArticle(a) },
+                                onDiscardChanges = { vm.controller.discardDraft(a.event.identifier) },
+                            ) { m -> AddressCard(a.ref, names, onOpenProfile = onOpenProfile, sensitive = a.contentWarning != null, modifier = m) }
+                        } else {
+                            AddressCard(
+                                a.ref, names, onOpenProfile = onOpenProfile, sensitive = a.contentWarning != null,
+                                modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+                            )
+                        }
                     }
                     if (articles.isEmpty()) item(key = "profile-empty") {
                         Text(

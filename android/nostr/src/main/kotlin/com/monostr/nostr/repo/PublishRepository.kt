@@ -5,6 +5,10 @@ import com.monostr.nostr.ClientTag
 import com.monostr.nostr.NOTE_NOT_IN_DATABASE
 import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.PublishResult
+import com.monostr.nostr.model.Article
+import com.monostr.nostr.model.ArticleBase
+import com.monostr.nostr.model.ArticleInput
+import com.monostr.nostr.model.ArticleTags
 import com.monostr.nostr.model.Expiration
 import com.monostr.nostr.model.NoPreview
 import com.monostr.nostr.model.PostKinds
@@ -23,6 +27,10 @@ import rust.nostr.sdk.Nip19Event
 import rust.nostr.sdk.PublicKey
 import rust.nostr.sdk.RelayUrl
 import rust.nostr.sdk.Tag
+import rust.nostr.sdk.Timestamp
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 /** Writes: posts, replies, comments, likes (kind 7 "+") and reposts (kind 6, or 16 for anything but a kind 1). */
 interface PublishRepository {
@@ -54,8 +62,19 @@ interface PublishRepository {
      * accepted it; the stored request is what removes the note from the local database.
      */
     suspend fun delete(note: Note): PublishResult
+    /** Signs and sends a kind 30023; stored locally before it is sent, like a note. */
+    suspend fun article(input: ArticleInput, base: ArticleBase?): PublishResult
+    /** Size in UTF-8 bytes of the event JSON [article] would send (unsigned, with client tag when on; id and sig counted as 64 and 128 characters). */
+    suspend fun articleBytes(input: ArticleInput, base: ArticleBase?): Int
+    /** Kind 5 for an own article: coordinate, shown event id, kind. */
+    suspend fun deleteArticle(article: Article): PublishResult
     /** `nostr:nevent1…` of [note] with its author, its kind and up to two connected own relays as hints. */
     suspend fun noteLink(note: Note): String
+    /**
+     * At most two relay hints for an own article's `naddr`, by [noteLink]'s rule: relays of [accepted] (those that took the
+     * event) first, else the connected own relays; never an onion or private relay. Empty when none qualifies.
+     */
+    suspend fun articleHints(accepted: List<String> = emptyList()): List<String>
     /** Publishes kind 0 with [json] as content; stored locally only once a relay accepted it (spec 7: offline = no local change). */
     suspend fun profile(json: String): PublishResult
     /** Sends the stored event [eventId] again; never signs a new event. */
@@ -144,7 +163,7 @@ class NostrPublishRepository(
      */
     private suspend fun relayHint(): String? {
         val connected = engine.connectedNormalRelayUrls()
-        return engine.relayUrls().firstOrNull { it in connected && !RelayHosts.isOnionHost(it) && hintAllowed(it) }
+        return engine.relayUrls().firstOrNull { hintable(it, connected, hintAllowed) }
     }
 
     override suspend fun profile(json: String): PublishResult = engine.signAndPublish(EventBuilder(Kind(0u), json))
@@ -202,11 +221,42 @@ class NostrPublishRepository(
     override suspend fun delete(note: Note): PublishResult =
         engine.signAndPublishUnstored(EventBuilder(Kind(5u), "").tags(listOf(Tag.parse(listOf("e", note.id)), Tag.parse(listOf("k", note.kind.toString())))))
 
+    override suspend fun article(input: ArticleInput, base: ArticleBase?): PublishResult {
+        val at = now()
+        val builder = EventBuilder(Kind(ARTICLE_KIND.toUShort()), input.body).tags(articleEventTags(input, base, at))
+        // an edit must be newer than the version it replaces, else the database keeps the old one
+        val stamped = if (base != null && at <= base.createdAt) builder.customCreatedAt(Timestamp.fromSecs((base.createdAt + 1).toULong())) else builder
+        return engine.signAndSend(withPow(stamped))
+    }
+
+    override suspend fun articleBytes(input: ArticleInput, base: ArticleBase?): Int {
+        val at = now()
+        val event = buildJsonObject {
+            put("id", JsonPrimitive("0".repeat(64)))
+            put("pubkey", JsonPrimitive(engine.pubkey ?: "0".repeat(64)))
+            put("created_at", JsonPrimitive(at))
+            put("kind", JsonPrimitive(ARTICLE_KIND))
+            put("tags", JsonArray(articleEventTags(input, base, at).map { t -> JsonArray(t.asVec().map(::JsonPrimitive)) }))
+            put("content", JsonPrimitive(input.body))
+            put("sig", JsonPrimitive("0".repeat(128)))
+        }
+        return event.toString().toByteArray(Charsets.UTF_8).size
+    }
+
+    /** The editor's tags plus the client tag; the nonce of a proof of work is not counted (a few bytes). */
+    private suspend fun articleEventTags(input: ArticleInput, base: ArticleBase?, at: Long): List<Tag> =
+        ArticleTags.build(input, base, at).map { Tag.parse(it) } + viaTag()
+
+    override suspend fun deleteArticle(article: Article): PublishResult =
+        engine.signAndPublishUnstored(EventBuilder(Kind(5u), "").tags(ArticleTags.deletion(article.coordinate, article.event.id).map { Tag.parse(it) }))
+
     override suspend fun noteLink(note: Note): String {
-        val connected = engine.connectedNormalRelayUrls()
-        val hints = engine.relayUrls().filter { it in connected && !RelayHosts.isOnionHost(it) && hintAllowed(it) }.take(2)
+        val hints = chooseHints(emptyList(), engine.relayUrls(), engine.connectedNormalRelayUrls(), hintAllowed)
         return neventUri(note, hints)
     }
+
+    override suspend fun articleHints(accepted: List<String>): List<String> =
+        chooseHints(accepted, engine.relayUrls(), engine.connectedNormalRelayUrls(), hintAllowed)
 
     /**
      * `nostr:nevent1…` of [note] with its own kind: a client that reads the kind (a picture or video post, a poll, a comment)
@@ -247,6 +297,31 @@ class NostrPublishRepository(
 
 /** What a list holding only hidden services publishes: nothing, and certainly not an empty list that would wipe the user's real one. */
 private val NOTHING_PUBLIC = PublishResult("", 0, emptyList(), mapOf("*" to "no public relay to publish"))
+
+/** The one rule for a relay named as hint in a public event: connected, no hidden service, and [allowed] (a public wss relay). */
+private fun hintable(url: String, connected: Set<String>, allowed: (String) -> Boolean): Boolean =
+    url in connected && !RelayHosts.isOnionHost(url) && allowed(url)
+
+/**
+ * At most two hints by [hintable]: of [accepted] (the relays that took the event) when any qualifies, else of [relays] (the
+ * own normal relays, in their order). Compared without a trailing slash: a send result may name a relay with one.
+ */
+internal fun chooseHints(accepted: List<String>, relays: List<String>, connected: Set<String>, allowed: (String) -> Boolean): List<String> {
+    val on = connected.mapTo(HashSet()) { it.trimEnd('/') }
+    val pick = { urls: List<String> -> urls.map { it.trimEnd('/') }.distinct().filter { hintable(it, on, allowed) } }
+    return pick(accepted).ifEmpty { pick(relays) }.take(2)
+}
+
+/**
+ * Relays another author's event came with (a link's hints): trailing slash off, distinct, no onion, [allowed], at most two. Not «connected»:
+ * the hint names where the event is, not the user's relays (so every named relay counts as connected for the shared rule).
+ */
+fun sourceHints(relays: List<String>, allowed: (String) -> Boolean = RelayHosts::isPublicWss): List<String> =
+    chooseHints(relays, emptyList(), relays.toSet()) { allowed(it) && plainRelayUrl(it) }
+
+/** No credentials, query or fragment: they must not travel in a public link (the rule of [RelayHosts.isPublicWss] looks at the host only). A path stays: relays live under one. */
+private fun plainRelayUrl(url: String): Boolean =
+    runCatching { java.net.URI(url.trim()) }.getOrNull()?.let { it.rawUserInfo == null && it.rawQuery == null && it.rawFragment == null } == true
 
 /** The `r` tags of a kind 10002 list: a `.onion` relay is not in it, it is the user's own and for Tor only (spec 2026-11-06 Tor 7.4). */
 internal fun relayListTags(entries: List<RelayEntry>): List<List<String>> =

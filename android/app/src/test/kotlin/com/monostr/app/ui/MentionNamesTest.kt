@@ -23,6 +23,18 @@ class MentionNamesTest {
     }
 
     @Test
+    fun `a highlight's mentions are its comment's, never its passage's`() {
+        val carolRef = "nostr:${carolKeys.publicKey().toBech32()}"
+        val daveRef = "nostr:${daveKeys.publicKey().toBech32()}"
+        // the passage is a stranger's words, drawn without links: an npub there asks for no profile
+        val h = highlight('1', bob, passage = "their words $daveRef", comment = "mine $carolRef")
+        assertEquals(setOf(carol), MentionNames.collect(listOf(h)))
+        assertEquals(emptySet<String>(), MentionNames.collect(listOf(highlight('2', bob, passage = "their words $daveRef"))))
+        // a reposted highlight is read the same way
+        assertEquals(setOf(carol), MentionNames.collect(listOf(repostOf(h, by = bob, createdAt = 5))))
+    }
+
+    @Test
     fun `resolve prefetches once and keeps only real names`() = runTest {
         val profiles = FakeProfiles(
             mapOf(carol to Profile(carol, "carol", "Carol", null, null, null), dave to Profile(dave, " ", null, null, null, null)),

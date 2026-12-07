@@ -45,6 +45,13 @@ interface AddressableRepository {
      * (DM cards, spec 8): only the user's own relays are asked, no hint and no author relay.
      */
     suspend fun get(ref: AddressRef, allowForeign: Boolean = true): AddressResult
+    /** The newest version of [ref] the author's write relays hold, asked once with [timeoutMs]; the local one when nothing newer came. Null when neither exists. */
+    suspend fun newest(ref: AddressRef, timeoutMs: Long = 3_000): AddressableEvent?
+    /**
+     * What the database holds now, no relay asked; it replaces the remembered result, so an own edit or delete shows in
+     * [cached] at once. Defaults to [cached] for repositories without a database.
+     */
+    suspend fun stored(ref: AddressRef): AddressResult = cached(ref) ?: AddressResult.Missing
 }
 
 /**
@@ -157,7 +164,7 @@ class NostrAddressableRepository(
     /** [short]: called when some of the hint or outbox relays got no slot in the foreign budget. */
     private suspend fun lookup(ref: AddressRef, allowForeign: Boolean, refresh: Boolean, short: () -> Unit): AddressResult {
         if (!refresh) {
-            val local = newest(ref)
+            val local = newestStored(ref)
             if (local != null) return resolve(ref, local)
         }
         loadCount.incrementAndGet()
@@ -166,13 +173,13 @@ class NostrAddressableRepository(
         val reading = engine.readRelayUrls()
         val hinted = if (allowForeign) ref.relays.filter(relayFilter).take(MAX_HINTS) else emptyList()
         ask(ref, hinted, reading, short)
-        val first = resolve(ref, newest(ref))
+        val first = resolve(ref, newestStored(ref))
         if (first != AddressResult.Missing || !allowForeign) return first
         // spec 2026-10-29 naddr (final review I4): the author's outbox, read from a stored kind 10002 only
         val outbox = writeRelays(ref.pubkey).filter { it !in own && it !in hinted }.take(MAX_OUTBOX)
         if (outbox.isEmpty()) return first
         ask(ref, outbox, emptyList(), short)
-        return resolve(ref, newest(ref))
+        return resolve(ref, newestStored(ref))
     }
 
     /**
@@ -227,6 +234,35 @@ class NostrAddressableRepository(
             .filter(relayFilter).distinct()
     }
 
+    override suspend fun newest(ref: AddressRef, timeoutMs: Long): AddressableEvent? {
+        // one try; a slow or silent relay costs the timeout at most, then the stored version counts
+        withTimeoutOrNull(timeoutMs) {
+            val own = engine.relayUrls()
+            val outbox = writeRelays(ref.pubkey).filter { it !in own }.take(MAX_OUTBOX)
+            val held = if (foreign != null) foreign.lease(outbox) else engine.attachTemporary(outbox)
+            try {
+                if (held.isNotEmpty()) {
+                    withTimeoutOrNull(CONNECT_WAIT_MS) { while (!engine.connectedRelayUrls().containsAll(held)) delay(50) }
+                }
+                val relays = (held + engine.readRelayUrls()).distinct()
+                if (relays.isNotEmpty()) {
+                    quietly { engine.fetchFrom(relays, eventFilter(ref), Duration.ofMillis(timeoutMs), attach = false, exit = Exit.NewestPerAuthor(setOf(ref.pubkey))) }
+                }
+            } finally {
+                withContext(NonCancellable) { giveBack(held) }
+            }
+        }
+        return (resolve(ref, newestStored(ref)) as? AddressResult.Found)?.event
+    }
+
+    override suspend fun stored(ref: AddressRef): AddressResult {
+        val result = resolve(ref, newestStored(ref))
+        synchronized(lock) {
+            if (result == AddressResult.Missing) known.remove(ref.coordinate) else known[ref.coordinate] = Entry(result, now())
+        }
+        return result
+    }
+
     /** Found, Deleted or Missing from what the database holds now. */
     private suspend fun resolve(ref: AddressRef, event: Event?): AddressResult {
         val at = event?.createdAt()?.asSecs()?.toLong()
@@ -241,7 +277,7 @@ class NostrAddressableRepository(
         )
     }
 
-    private suspend fun newest(ref: AddressRef): Event? =
+    private suspend fun newestStored(ref: AddressRef): Event? =
         engine.query(eventFilter(ref)).filter { it.kind().asU16().toInt() == ref.kind && it.author().toHex() == ref.pubkey }
             .maxByOrNull { it.createdAt().asSecs() }
 

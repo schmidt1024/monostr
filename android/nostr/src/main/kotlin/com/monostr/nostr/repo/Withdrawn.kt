@@ -25,7 +25,7 @@ import com.monostr.tips.event.Event as JsonEvent
  */
 object Withdrawn {
     /** A tip receipt too: its watcher retracts one whose payment never confirmed (kind 5 by the watcher, protocol spec §3.4). */
-    private val WITHDRAWABLE = setOf(1, 6, 7, 16, Kinds.COMMENT, Kinds.POLL, Kinds.TIP_RECEIPT) + PostKinds.MEDIA
+    private val WITHDRAWABLE = setOf(1, 6, 7, 16, Kinds.COMMENT, Kinds.POLL, Kinds.TIP_RECEIPT) + PostKinds.MEDIA + PostKinds.HIGHLIGHT
     private val HEX64 = Regex("[0-9a-f]{64}")
     private const val ID_CHUNK = 100
 

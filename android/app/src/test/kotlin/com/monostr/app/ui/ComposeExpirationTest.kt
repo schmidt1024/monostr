@@ -84,6 +84,7 @@ class ComposeExpirationTest {
         val addresses = object : AddressableRepository {
             override fun cached(ref: AddressRef, allowForeign: Boolean): AddressResult? = AddressResult.Found(event)
             override suspend fun get(ref: AddressRef, allowForeign: Boolean): AddressResult = AddressResult.Found(event)
+            override suspend fun newest(ref: AddressRef, timeoutMs: Long): com.monostr.nostr.model.AddressableEvent? = null
         }
         val publish = FakePublish()
         // under an article

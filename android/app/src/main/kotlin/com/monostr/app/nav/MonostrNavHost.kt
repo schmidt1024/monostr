@@ -34,6 +34,7 @@ import com.monostr.app.data.UiSettingsStore
 import com.monostr.app.session.NostrSession
 import com.monostr.app.session.Ready
 import com.monostr.app.session.SessionState
+import com.monostr.app.ui.article.ArticleQuote
 import com.monostr.app.ui.article.ArticleScreen
 import com.monostr.app.ui.bookmarks.BookmarksScreen
 import com.monostr.app.ui.common.LocalOpenArticle
@@ -55,6 +56,11 @@ import com.monostr.app.ui.common.NoteTranslationViewModel
 import com.monostr.app.ui.common.TranslateConsentHost
 import com.monostr.app.ui.report.ReportHost
 import com.monostr.app.ui.common.SnackbarSlot
+import com.monostr.app.ui.common.LocalRootMessages
+import com.monostr.app.ui.common.RootMessages
+import com.monostr.app.ui.common.RootSnackbarHost
+import com.monostr.app.ui.article.ArticleEditorScreen
+import androidx.compose.material3.SnackbarHostState
 import com.monostr.app.ui.common.BottomTab
 import com.monostr.app.ui.settings.SettingsSection
 import com.monostr.app.ui.common.QuoteLoader
@@ -136,6 +142,9 @@ object Routes {
     const val ADD_ACCOUNT_CREATE = "add-account-create"
     /** Every composer: a reply, a quote, a prefilled text, an article comment, or with none of these the plain new note. */
     const val COMPOSE = "compose?replyTo={replyTo}&quote={quote}&text={text}&article={article}&parent={parent}"
+    val composeArguments get() = listOf("replyTo", "quote", "text", "article", "parent").map {
+        navArgument(it) { type = NavType.StringType; nullable = true; defaultValue = null }
+    }
     /** The plain new note: [COMPOSE] without any of its arguments. */
     fun isPlainCompose(route: String?, args: android.os.Bundle?): Boolean = route == COMPOSE && isPlainCompose { args?.getString(it) }
     /** The same rule for a composer that knows only its arguments ([arg] gives each by name): none of them set. */
@@ -150,6 +159,16 @@ object Routes {
     }
     /** Ids and pubkeys in a route are hex or name nothing ([Hex64.orNone]): a stranger's tag value with a slash found no destination and closed the app. */
     fun thread(id: String) = "thread/${Hex64.orNone(id)}"
+    /** The article editor: a kept draft by its `d` ([draft], URL-encoded: a foreign `d` may hold any character), or an own article to edit ([edit], bech32 `naddr1…`). */
+    const val ARTICLE_EDITOR = "article-editor?draft={draft}&edit={edit}"
+    val articleEditorArguments get() = listOf(
+        navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null },
+        navArgument("edit") { type = NavType.StringType; nullable = true; defaultValue = null },
+    )
+    fun articleEditor(draft: String? = null, edit: String? = null): String {
+        val params = listOfNotNull(draft?.let { "draft=" + android.net.Uri.encode(it) }, edit?.let { "edit=$it" })
+        return if (params.isEmpty()) "article-editor" else "article-editor?" + params.joinToString("&")
+    }
     /** Spec 2026-10-29 article reader: [naddr] is the bech32 `naddr1…` (letters and digits only, so no encoding). */
     fun article(naddr: String, foreign: Boolean = true) = "article/$naddr?foreign=$foreign"
     fun profile(pubkey: String) = "profile/${Hex64.orNone(pubkey)}"
@@ -164,6 +183,10 @@ object Routes {
         text != null -> "compose?text=" + android.net.Uri.encode(text)
         else -> "compose"
     }
+    /** A note that quotes an article: its link below an empty line, the cursor in front (the reader's «Quote», the editor's «Share as note»). */
+    fun articleNote(ref: AddressRef): String? = ref.toBech32OrNull()?.let { compose(text = "\n\nnostr:$it") }
+    /** A note that quotes [passage] of an article: the quoted lines, then the article's link ([ArticleQuote.prefill]). */
+    fun articleQuote(ref: AddressRef, passage: String): String? = ref.toBech32OrNull()?.let { compose(text = ArticleQuote.prefill(passage, it)) }
     /**
      * Where a Tor switch brings the user back to, as it rebuilds the session and with it this nav host (spec 2026-11-06): null for the feed, where
      * the host starts anyway, and for a screen deep in the stack, whose state went with the old session.
@@ -362,9 +385,13 @@ private fun LoggedInNavHost(
     val onMessages: () -> Unit = { nav.navigate(Routes.MESSAGES) { popUpTo(Routes.FEED); launchSingleTop = true } }
     // spec 11.1: bookmarks are a tab, so they navigate like the other tabs
     val onBookmarks: () -> Unit = { nav.navigate(Routes.BOOKMARKS) { popUpTo(Routes.FEED); launchSingleTop = true } }
+    // a screen that closes says its last word here, on the screen returned to
+    val rootSnackbar = remember { SnackbarHostState() }
+    val rootScope = rememberCoroutineScope()
+    val rootMessages = remember(rootSnackbar, rootScope) { RootMessages(rootSnackbar, rootScope) }
     // spec 2026-11-03: one consent sheet for every card's first «Translate»
     TranslateConsentHost(translation, onSettings = { nav.navigate(Routes.settings(SettingsSection.TRANSLATION)) })
-    CompositionLocalProvider(LocalMediaSettings provides mediaSettings, LocalQuoteLoader provides quoteLoader, LocalPollLoader provides pollLoader, LocalAddressLoader provides addressLoader, LocalOpenArticle provides openArticle, LocalOpenList provides openList, LocalLinkPreviewLoader provides linkPreviewLoader, LocalPreviewImageLoader provides media.previewImages.loader, LocalNoteTranslator provides translation) {
+    CompositionLocalProvider(LocalMediaSettings provides mediaSettings, LocalQuoteLoader provides quoteLoader, LocalPollLoader provides pollLoader, LocalAddressLoader provides addressLoader, LocalOpenArticle provides openArticle, LocalOpenList provides openList, LocalLinkPreviewLoader provides linkPreviewLoader, LocalPreviewImageLoader provides media.previewImages.loader, LocalNoteTranslator provides translation, LocalRootMessages provides rootMessages) {
       // spec «Switcher UI»: one switcher for the feed's avatar and Settings; the add sheet's key login and create flow are routes here
       AccountSwitcherHost(
           onLoginWithKey = { nav.navigate(Routes.ADD_ACCOUNT_KEY) { launchSingleTop = true } },
@@ -477,14 +504,20 @@ private fun LoggedInNavHost(
                     onOpenProfile = { nav.navigate(Routes.profile(it)) },
                     onOpenThread = { nav.navigate(Routes.thread(it)) },
                     onOpenArticle = openArticle,
-                    onQuote = { ref -> ref.toBech32OrNull()?.let { nav.navigate(Routes.compose(text = "\n\nnostr:$it")) } },
+                    onQuote = { ref -> Routes.articleNote(ref)?.let { nav.navigate(it) } },
                     onReply = { ref, parent -> ref.toBech32OrNull()?.let { nav.navigate(Routes.commentOn(it, parent)) } },
                     onQuoteNote = { nav.navigate(Routes.compose(quote = it)) },
                     onOpenNoteMedia = onOpenMedia,
                     onOpenVideo = onOpenVideo,
                     onHashtag = { nav.navigate(Routes.search(NoteLinks.searchFor(it))) },
                     onOpenMedia = { urls, i -> nav.navigate(Routes.mediaUrls(urls, i)) },
+                    onEditArticle = { ref -> ref.toBech32OrNull()?.let { nav.openArticleEditor(Routes.articleEditor(edit = it)) } },
+                    onQuotePassage = { ref, passage -> Routes.articleQuote(ref, passage)?.let { nav.navigate(it) } },
                 )
+            }
+            // pops only this route: the editor closes after its own save or publish, also mid-transition
+            composable(Routes.ARTICLE_EDITOR, arguments = Routes.articleEditorArguments) {
+                ArticleEditorScreen(onClose = { nav.popBackStack(Routes.ARTICLE_EDITOR, inclusive = true) }, onShare = { nav.shareArticle(it) })
             }
             composable("profile/{pubkey}", arguments = listOf(navArgument("pubkey") { type = NavType.StringType })) {
                 ProfileScreen(
@@ -503,6 +536,9 @@ private fun LoggedInNavHost(
                     onNewListWith = { nav.navigate(Routes.listEdit(add = it)) },
                     onOpenPicture = { nav.navigate(Routes.mediaUrls(listOf(it))) },
                     onOpenFollows = { pubkey, followers -> nav.navigate(Routes.follows(pubkey, followers)) },
+                    onWriteArticle = { nav.openArticleEditor(Routes.articleEditor()) },
+                    onOpenDraft = { nav.openArticleEditor(Routes.articleEditor(draft = it)) },
+                    onEditArticle = { ref -> ref.toBech32OrNull()?.let { nav.openArticleEditor(Routes.articleEditor(edit = it)) } },
                 )
             }
             composable(
@@ -534,16 +570,7 @@ private fun LoggedInNavHost(
                 // after a delete the list screen goes too (the edit screen is only opened from it for existing lists)
                 ListEditScreen(onDone = { deleted -> if (deleted) nav.popBackStack(Routes.LIST, inclusive = true) else nav.back() })
             }
-            composable(
-                Routes.COMPOSE,
-                arguments = listOf(
-                    navArgument("replyTo") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("quote") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("text") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("article") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("parent") { type = NavType.StringType; nullable = true; defaultValue = null },
-                ),
-            ) {
+            composable(Routes.COMPOSE, arguments = Routes.composeArguments) {
                 // backlog 128: Monostr's task goes behind the app the share came from
                 val activity = LocalActivity.current
                 ComposeScreen(onDone = { nav.back() }, onBackToSharer = { activity?.moveTaskToBack(true) })
@@ -639,6 +666,23 @@ private fun LoggedInNavHost(
     }
     // backlog 132: one report sheet for every screen's note and profile menu, drawn above them all (its snackbar too)
     ReportHost(ready.reports, SnackbarSlot.of(Routes.tabOf(shownEntry?.destination?.route)))
+    RootSnackbarHost(rootSnackbar, SnackbarSlot.of(Routes.tabOf(shownEntry?.destination?.route)))
+}
+
+/**
+ * One editor at a time: a second tap on a draft row or «Edit» during the transition opens nothing. Two editors on one draft
+ * would let the lower one, holding the older text, overwrite the newer file. Not `launchSingleTop`: it would hand an editor
+ * on top the next route's arguments while keeping its view model, so a tap on another draft would show the first one.
+ */
+internal fun NavController.openArticleEditor(route: String) {
+    if (currentDestination?.route != Routes.ARTICLE_EDITOR) navigate(route)
+}
+
+/** «Share as note» after a first publish: the composer takes the editor's place, so back from it lands where the editor was opened. */
+internal fun NavController.shareArticle(ref: AddressRef) {
+    val route = Routes.articleNote(ref)
+    if (route == null) popBackStack(Routes.ARTICLE_EDITOR, inclusive = true)
+    else navigate(route) { popUpTo(Routes.ARTICLE_EDITOR) { inclusive = true } }
 }
 
 /** Whether this entry is the settled top of the back stack; taps during a transition into another page arrive while it is not. */

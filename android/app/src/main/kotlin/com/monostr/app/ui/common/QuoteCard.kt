@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import com.monostr.app.R
 import com.monostr.app.ui.media.rememberBlurhash
 import com.monostr.app.ui.media.MediaCoverBadge
 import com.monostr.app.ui.media.rememberMediaCover
+import com.monostr.app.ui.media.rememberTextCover
 import com.monostr.app.ui.media.MediaReveals
 import com.monostr.app.ui.theme.PlainShapes
 import com.monostr.app.ui.theme.Spacing
@@ -127,9 +129,9 @@ class QuoteLoader private constructor(
      */
     fun withoutWords(): QuoteLoader = QuoteLoader(quotes, profiles, muted, WordMute.OFF, found)
 
-    /** A kept card, or [QuoteUi.Muted] when its author (a zap's sender) is muted now, or [QuoteUi.WordMuted] when a word hides it now. */
+    /** A kept card, or [QuoteUi.Muted] when its author (a zap's sender, a highlight's source, backlog 137) is muted now, or [QuoteUi.WordMuted] when a word hides it now. */
     private fun shown(ui: QuoteUi): QuoteUi = when {
-        owner(ui)?.let { it in muted.value } == true -> mutedOf(ui)
+        owner(ui)?.let { it in muted.value } == true || (ui is QuoteUi.Found && ui.note.sourceMuted(muted.value)) -> mutedOf(ui)
         ui is QuoteUi.Found && words.hit(ui.note) != null -> QuoteUi.WordMuted
         else -> ui
     }
@@ -147,7 +149,7 @@ class QuoteLoader private constructor(
         return when (val c = quotes.cached(id, author)) {
             is QuoteResult.Missing -> QuoteUi.Missing
             is QuoteResult.Found -> when {
-                c.note.author in muted.value -> QuoteUi.Muted
+                c.note.author in muted.value || c.note.sourceMuted(muted.value) -> QuoteUi.Muted
                 words.hit(c.note) != null -> QuoteUi.WordMuted
                 else -> null
             }
@@ -172,7 +174,7 @@ class QuoteLoader private constructor(
         if (result is QuoteResult.Zap) return zap(id, result.zap)
         val note = (result as? QuoteResult.Found)?.note ?: return QuoteUi.Missing
         // the account mute first: its placeholder wins when both apply
-        if (note.author in muted.value) return QuoteUi.Muted
+        if (note.author in muted.value || note.sourceMuted(muted.value)) return QuoteUi.Muted
         if (words.hit(note) != null) return QuoteUi.WordMuted
         val author = try {
             profiles.prefetch(listOf(note.author))
@@ -243,14 +245,19 @@ fun QuoteCard(
     author: String? = null,
     /** Without [author]: the quoting note's mentioned people, whose relays are asked too (see [QuoteRepository.get]). */
     guesses: List<String> = emptyList(),
+    /** Backlog 137: called after composition with the state the card resolved to (cached or loaded), so a highlight knows whether to draw its passage. */
+    onResolved: (QuoteUi) -> Unit = {},
 ) {
     val loader = LocalQuoteLoader.current
     // keyed, so a reused composition slot never shows the previous id's card
     var ui by remember(quotedId, loader) {
         mutableStateOf(loader?.cached(quotedId, author) ?: if (loader == null) QuoteUi.Missing else QuoteUi.Loading)
     }
+    // the newest callback: a reused slot reports to the highlight it shows now; never called during composition
+    val report by rememberUpdatedState(onResolved)
     LaunchedEffect(quotedId, loader) {
         if (loader != null && ui == QuoteUi.Loading) ui = loader.load(quotedId, hints, author, guesses)
+        report(ui)
     }
     val shape = MaterialTheme.shapes.large
     Column(
@@ -302,7 +309,26 @@ fun QuoteCard(
                 }
                 // a picture or video post's title, one line as on its own card (backlog 135)
                 rememberCardTitle(q.note)?.let { NoteTitle(it, MaterialTheme.typography.bodyMedium, maxLines = 1, Modifier.padding(top = Spacing.xs)) }
-                if (q.note.displayContent.isNotBlank()) {
+                val highlight = q.note.highlight
+                if (highlight != null) {
+                    // backlog 137: comment and passage only; its source would be a card in a card, which a quote card never draws
+                    highlight.comment?.let {
+                        Spacer(Modifier.height(Spacing.xs))
+                        NoteText(
+                            it, onOpen = { onOpenNote(quotedId) }, onHashtag = onHashtag, onOpenProfile = onOpenProfile,
+                            onOpenNote = onOpenNote, names = names + q.names, maxLines = 3,
+                        )
+                    }
+                    // its e source is not this card's note: the passage waits until that note is known not to be by a muted account,
+                    // as on the feed card (an author hint may be missing); an article or url source is judged by its named author alone
+                    // the source authors are the sender's choice: their relays are asked only where foreign hints may be used (not in a message)
+                    val guesses = if (LocalAllowForeign.current) highlight.sourceAuthors else emptyList()
+                    val source = highlight.sourceEvent?.let { rememberQuotedSource(loader, it, guesses) } ?: SourceCheck.CLEAR
+                    Spacer(Modifier.height(Spacing.xs))
+                    val sensitive = remember(q.note.id) { q.note.isSensitive }
+                    if (rememberTextCover(q.note.id, sensitive)) HighlightCover(q.note)
+                    else if (source == SourceCheck.CLEAR) HighlightPassage(highlight.passage, q.note.id, collapsible = false, style = MaterialTheme.typography.bodyMedium, maxLines = 4)
+                } else if (q.note.displayContent.isNotBlank()) {
                     Spacer(Modifier.height(Spacing.xs))
                     NoteText(
                         q.note.displayContent, onOpen = { onOpenNote(quotedId) }, onHashtag = onHashtag, onOpenProfile = onOpenProfile,

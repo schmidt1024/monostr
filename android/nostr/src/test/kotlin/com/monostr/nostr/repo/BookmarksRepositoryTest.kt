@@ -288,6 +288,23 @@ class BookmarksRepositoryTest {
     }
 
     @Test
+    fun `a bookmarked highlight is a private e entry and resolves to the highlight`() = runTest {
+        val e = engine()
+        seedEmptyList(e)
+        val highlight = EventBuilder(Kind(9802u), "their words").tags(listOf(Tag.parse(listOf("comment", "mine")), Tag.parse(listOf("e", n3))))
+            .signWithKeys(alice)
+        e.save(highlight)
+        val repo = NostrBookmarksRepository(e, signer, now = { 2000 }, send = okSend(e))
+        repo.ensureLoaded()
+        assertEquals(BookmarkOutcome.Ok, repo.toggle(highlight.id().toHex()))
+        assertEquals(listOf(listOf("e", highlight.id().toHex())), privateTags(e))
+        val entry = repo.entries().single()
+        assertEquals(highlight.id().toHex(), entry.id)
+        assertEquals("their words", entry.note?.highlight?.passage)
+        assertEquals("mine", entry.note?.highlight?.comment)
+    }
+
+    @Test
     fun `no local copy and an unreachable relay stays not loaded, toggle does not publish`() = runTest {
         val e = NostrEngine.create(dir.resolve("lmdb").toString(), signer, listOf("ws://127.0.0.1:9"))
         var sendCalled = false

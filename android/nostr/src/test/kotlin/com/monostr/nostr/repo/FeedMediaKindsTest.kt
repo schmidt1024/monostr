@@ -38,7 +38,8 @@ class FeedMediaKindsTest {
     private val bob = Keys.generate()
     private val aliceHex = alice.publicKey().toHex()
 
-    private val pageKinds = setOf(1, 6, 1068, 20, 21, 22, 16)
+    // backlog 137: highlights (9802) joined the same filter
+    private val pageKinds = setOf(1, 6, 1068, 20, 21, 22, 16, 9802)
 
     private suspend fun engine(): NostrEngine = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
 
@@ -166,7 +167,7 @@ class FeedMediaKindsTest {
             val e = connectedEngine(dir, relay, me.secretKey().toHex())
             NostrFeedRepository(e).refreshProfile(aliceHex)
             val asked = filters(relay).filter { it["authors"] != null }.mapNotNull { kinds(it) }
-            assertTrue(setOf(1, 1068, 20, 21, 22) in asked, "no posts REQ: ${relay.requests}")
+            assertTrue(setOf(1, 1068, 20, 21, 22, 9802) in asked, "no posts REQ: ${relay.requests}")
             assertTrue(setOf(6, 16) in asked, "no reposts REQ: ${relay.requests}")
             e.close()
         }

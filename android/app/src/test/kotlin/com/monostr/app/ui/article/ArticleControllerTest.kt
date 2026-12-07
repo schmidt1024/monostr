@@ -42,6 +42,7 @@ class ArticleControllerTest {
         val foreignAsked = ArrayList<Boolean>()
         override fun cached(ref: AddressRef, allowForeign: Boolean): AddressResult? { foreignAsked += allowForeign; return cached }
         override suspend fun get(ref: AddressRef, allowForeign: Boolean): AddressResult { gets++; foreignAsked += allowForeign; return loaded }
+        override suspend fun newest(ref: AddressRef, timeoutMs: Long): com.monostr.nostr.model.AddressableEvent? = null
     }
 
     /** Counts how often the parse is dispatched, then runs it on the caller's thread. */
@@ -96,6 +97,23 @@ class ArticleControllerTest {
         advanceUntilIdle()
         assertInstanceOf(ArticleUi.Shown::class.java, second.state.value)
         assertEquals(1, d.dispatched)
+    }
+
+    @Test
+    fun `back on the screen a newer version the repository remembers replaces the shown one`() = runTest {
+        val addresses = FakeAddresses(cached = AddressResult.Found(event))
+        val c = controller(addresses, CountingDispatcher())
+        c.start(); advanceUntilIdle()
+        c.resumed(); advanceUntilIdle()
+        assertEquals(event.id, (c.state.value as ArticleUi.Shown).article.event.id)
+        val edit = event.copy(id = "f".repeat(64), createdAt = event.createdAt + 10, content = "# Edited")
+        addresses.cached = AddressResult.Found(edit)
+        c.resumed(); advanceUntilIdle()
+        val shown = c.state.value as ArticleUi.Shown
+        assertEquals(edit.id, shown.article.event.id)
+        assertEquals(edit.id, shown.note.note.id)
+        // memory only: no load
+        assertEquals(0, addresses.gets)
     }
 
     @Test

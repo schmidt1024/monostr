@@ -2,10 +2,12 @@ package com.monostr.nostr.repo
 
 import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.SilentWsRelay
+import com.monostr.nostr.awaitTrue
 import com.monostr.nostr.model.AddressRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,6 +30,10 @@ class AddressableRepositoryTest {
     private var time = 1_000_000L
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private suspend fun engine() = NostrEngine.create(dir.resolve("lmdb").toString(), null, emptyList())
+    private suspend fun engineWith(url: String) = NostrEngine.create(dir.resolve("lmdb").toString(), null, listOf(url)).also {
+        it.connect()
+        assertTrue(awaitTrue { it.connectedNormalRelayUrls().isNotEmpty() }, "loopback relay never connected")
+    }
     private fun repo(e: NostrEngine) = NostrAddressableRepository(e, scope = io, now = { time }, timeout = Duration.ofSeconds(3), relayFilter = { true })
     private fun article(kind: Int = 30023, d: String = "post", at: Long = 1_000L, keys: Keys = alice): Event =
         EventBuilder(Kind(kind.toUShort()), "body").tags(listOf(Tag.parse(listOf("d", d)), Tag.parse(listOf("title", "T"))))
@@ -48,6 +54,26 @@ class AddressableRepositoryTest {
         assertEquals("body", found.event.content)
         assertEquals(0, r.loads)
         assertEquals(found, r.cached(ref(ev)))
+        e.close()
+    }
+
+    @Test
+    fun `stored replaces the remembered version with the database's and asks no relay`() = runTest {
+        val e = engine()
+        val old = article(at = 1_000L)
+        e.save(old)
+        val r = repo(e)
+        assertEquals(old.id().toHex(), (r.get(ref(old)) as AddressResult.Found).event.id)
+        val edit = article(at = 2_000L)
+        e.save(edit)
+        // the memory still answers the old one until stored() reads the database
+        assertEquals(old.id().toHex(), (r.cached(ref(old)) as AddressResult.Found).event.id)
+        assertEquals(edit.id().toHex(), (r.stored(ref(old)) as AddressResult.Found).event.id)
+        assertEquals(edit.id().toHex(), (r.cached(ref(old)) as AddressResult.Found).event.id)
+        e.save(deletion(edit, at = 3_000L))
+        assertEquals(AddressResult.Deleted, r.stored(ref(old)))
+        assertEquals(AddressResult.Deleted, r.cached(ref(old)))
+        assertEquals(0, r.loads)
         e.close()
     }
 
@@ -268,6 +294,48 @@ class AddressableRepositoryTest {
                     e.close()
                 }
             }
+        }
+    }
+
+    @Test
+    fun `newest returns the local event when the relay has nothing newer`() = runBlocking {
+        SilentWsRelay(answerEose = true).use { relay ->
+            val e = engineWith(relay.url)
+            val ev = article()
+            e.save(ev)
+            assertEquals(ev.id().toHex(), repo(e).newest(ref(ev))?.id)
+            assertNull(repo(e).newest(AddressRef(30023, alice.publicKey().toHex(), "other")))
+            e.close()
+        }
+    }
+
+    @Test
+    fun `newest returns the version a relay holds and stores it`() = runBlocking {
+        val old = article(at = 1_000)
+        val newer = article(at = 2_000)
+        SilentWsRelay(serve = listOf(newer.asJson())).use { relay ->
+            val e = engineWith(relay.url)
+            e.save(old)
+            val found = repo(e).newest(ref(old))
+            assertEquals(newer.id().toHex(), found?.id)
+            assertEquals(2_000L, found?.createdAt)
+            assertTrue(e.eventById(newer.id().toHex()) != null)
+            e.close()
+        }
+    }
+
+    @Test
+    fun `newest waits for a silent relay until the timeout and then returns the local event`() = runBlocking {
+        SilentWsRelay().use { relay ->
+            val e = engineWith(relay.url)
+            val ev = article()
+            e.save(ev)
+            val started = System.nanoTime()
+            val found = repo(e).newest(ref(ev), timeoutMs = 500)
+            val ms = (System.nanoTime() - started) / 1_000_000
+            assertEquals(ev.id().toHex(), found?.id)
+            assertTrue(ms in 400..2_000, "took $ms ms")
+            e.close()
         }
     }
 }

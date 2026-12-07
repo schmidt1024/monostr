@@ -301,11 +301,14 @@ private fun ListNoteCard(
             }
             Spacer(Modifier.width(LIST_GAP))
             Column(Modifier.weight(1f)) {
-                NoteHeaderLine(note, onOpen = onOpen, onOpenProfile = onOpenProfile, menu = menu.takeIf { showActions })
+                // a highlight's source check: the body draws by it, the menu copies by it (backlog 137)
+                val highlightSource = if (missingOriginal) null else rememberHighlightSource(shown)
+                NoteHeaderLine(note, onOpen = onOpen, onOpenProfile = onOpenProfile, menu = menu.takeIf { showActions }, highlightSource = highlightSource)
                 // NIP-40: a line of its own under the header: next to the time it would squeeze the name and could push the menu out
                 ExpiryText(shown.expiresAt, Modifier.fillMaxWidth())
-                // spec 2026-11-03: «Translate» right under the header line, like X; nothing (no height) for a note that needs none
-                val translation = if (missingOriginal) TranslationState.None else rememberTranslation(shown.id, shown.displayContent, shown.language)
+                // spec 2026-11-03: «Translate» right under the header line, like X; nothing (no height) for a note that needs none.
+                // A highlight folds comment and passage into one text: built once per note, not per recomposition; a note reads its field.
+                val translation = if (missingOriginal) TranslationState.None else rememberTranslation(shown.id, if (shown.isHighlight) remember(shown.id) { shown.translationText } else shown.displayContent, shown.language)
                 NoteTranslateRow(translation, shown.id)
                 if (replyContext) ReplyContextLine(shown, names, onOpenProfile)
                 // the user opened it by hand: the line says why it was hidden, so a wrong hit can be found
@@ -318,6 +321,8 @@ private fun ListNoteCard(
                             .clickable(enabled = note.note.repostedId != null) { note.note.repostedId?.let(onOpenNote) }
                             .testTag("note-repost-missing-$id8"),
                     )
+                } else if (shown.isHighlight) {
+                    HighlightBody(shown, translation, names, onOpen, onHashtag, onOpenProfile, onOpenNote, collapsed = collapsed, detail = false, source = highlightSource)
                 } else {
                     val foreign = LocalAllowForeign.current
                     val link = rememberNoteLink(shown)
@@ -413,10 +418,12 @@ private fun DetailNoteCard(
             }
             .padding(horizontal = Spacing.l, vertical = Spacing.m),
     ) {
-        NoteDetailHeader(note, onOpenProfile = onOpenProfile, menu = menu.takeIf { showActions }, avatarModifier = if (lineAbove) Modifier.onPlaced { placed.avatar = it } else Modifier)
         val missingOriginal = note.note.isRepost && note.note.repostOf == null
-        // spec 2026-11-03: «Translate» right under the header, like X
-        val translation = if (missingOriginal) TranslationState.None else rememberTranslation(shown.id, shown.displayContent, shown.language)
+        // a highlight's source check: the body draws by it, the menu copies by it (backlog 137)
+        val highlightSource = if (missingOriginal) null else rememberHighlightSource(shown)
+        NoteDetailHeader(note, onOpenProfile = onOpenProfile, menu = menu.takeIf { showActions }, avatarModifier = if (lineAbove) Modifier.onPlaced { placed.avatar = it } else Modifier, highlightSource = highlightSource)
+        // spec 2026-11-03: «Translate» right under the header, like X; a highlight's one text is built once per note (see the list card)
+        val translation = if (missingOriginal) TranslationState.None else rememberTranslation(shown.id, if (shown.isHighlight) remember(shown.id) { shown.translationText } else shown.displayContent, shown.language)
         NoteTranslateRow(translation, shown.id, Modifier.padding(top = Spacing.s))
         Spacer(Modifier.height(Spacing.m))
         if (missingOriginal) {
@@ -428,24 +435,28 @@ private fun DetailNoteCard(
                     .testTag("note-repost-missing-$id8"),
             )
         }
-        val foreign = LocalAllowForeign.current
-        val link = rememberNoteLink(shown)
-        val text = shownText(shown.displayContent, translation, link?.url)
-        // the opened note has room: a long title wraps once before it is cut
-        rememberCardTitle(shown)?.let { NoteTitle(it, MaterialTheme.typography.bodyLarge, maxLines = 2, Modifier.padding(bottom = Spacing.xs)) }
-        if (text.isNotBlank()) {
-            // spec 2026-10-16 §4: the focused note is already open; its text selects instead of opening anything
-            NoteText(text, onOpen = onOpen, onHashtag = onHashtag, onOpenProfile = onOpenProfile, onOpenNote = onOpenNote, names = names, style = MaterialTheme.typography.bodyLarge, selectable = true, modifier = Modifier.fillMaxWidth().testTag("note-text-$id8"))
+        if (shown.isHighlight) {
+            HighlightBody(shown, translation, names, onOpen, onHashtag, onOpenProfile, onOpenNote, collapsed = false, detail = true, source = highlightSource)
+        } else {
+            val foreign = LocalAllowForeign.current
+            val link = rememberNoteLink(shown)
+            val text = shownText(shown.displayContent, translation, link?.url)
+            // the opened note has room: a long title wraps once before it is cut
+            rememberCardTitle(shown)?.let { NoteTitle(it, MaterialTheme.typography.bodyLarge, maxLines = 2, Modifier.padding(bottom = Spacing.xs)) }
+            if (text.isNotBlank()) {
+                // spec 2026-10-16 §4: the focused note is already open; its text selects instead of opening anything
+                NoteText(text, onOpen = onOpen, onHashtag = onHashtag, onOpenProfile = onOpenProfile, onOpenNote = onOpenNote, names = names, style = MaterialTheme.typography.bodyLarge, selectable = true, modifier = Modifier.fillMaxWidth().testTag("note-text-$id8"))
+            }
+            NoteTranslateRow(translation, shown.id, belowText = true)
+            if (shown.isPoll) PollCard(shown, Modifier.padding(top = Spacing.xs))
+            shown.quotedId?.let { qid ->
+                QuoteCard(qid, ForeignRule.quoteHints(shown.quoteRelays, foreign), names, onOpenNote = onOpenNote, onOpenProfile = onOpenProfile, onHashtag = onHashtag, modifier = Modifier.padding(top = Spacing.s), author = ForeignRule.quoteAuthor(shown.quoteAuthor, foreign), guesses = if (foreign) shown.mentionedPubkeys else emptyList())
+            }
+            shown.addressRef?.let { val (ref, f) = ForeignRule.address(it, foreign); AddressCard(ref, names, onOpenProfile = onOpenProfile, modifier = Modifier.padding(top = Spacing.s), sensitive = shown.isSensitive, allowForeign = f) }
+            shown.invoice?.let { InvoiceCard(it, Modifier.padding(top = Spacing.s)) }
+            NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo, detail = true)
+            NoteLinkPreview(shown, link)
         }
-        NoteTranslateRow(translation, shown.id, belowText = true)
-        if (shown.isPoll) PollCard(shown, Modifier.padding(top = Spacing.xs))
-        shown.quotedId?.let { qid ->
-            QuoteCard(qid, ForeignRule.quoteHints(shown.quoteRelays, foreign), names, onOpenNote = onOpenNote, onOpenProfile = onOpenProfile, onHashtag = onHashtag, modifier = Modifier.padding(top = Spacing.s), author = ForeignRule.quoteAuthor(shown.quoteAuthor, foreign), guesses = if (foreign) shown.mentionedPubkeys else emptyList())
-        }
-        shown.addressRef?.let { val (ref, f) = ForeignRule.address(it, foreign); AddressCard(ref, names, onOpenProfile = onOpenProfile, modifier = Modifier.padding(top = Spacing.s), sensitive = shown.isSensitive, allowForeign = f) }
-        shown.invoice?.let { InvoiceCard(it, Modifier.padding(top = Spacing.s)) }
-        NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo, detail = true)
-        NoteLinkPreview(shown, link)
         Spacer(Modifier.height(Spacing.m))
         Text(detailTimeLine(fullTime(shown.createdAt), shown.client, stringResource(R.string.note_via)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("note-time-$id8"))
         ExpiryText(shown.expiresAt)

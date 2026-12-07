@@ -1,6 +1,7 @@
 package com.monostr.nostr.model
 
 import com.monostr.tips.Kinds
+import com.monostr.tips.RelayHosts
 import com.monostr.tips.event.EventJson
 import rust.nostr.sdk.Event
 import rust.nostr.sdk.Metadata
@@ -52,6 +53,7 @@ object NoteMapper {
                     expiresAt = Expiration.of(tags),
                 )
             }
+            PostKinds.HIGHLIGHT -> highlight(event, withQuote)
             // backlog 135: a generic repost (kind 16) reads like a kind 6, but an article it names by address stays an address
             6, PostKinds.GENERIC_REPOST -> {
                 // a stranger's tag: anything but an id would end in a route or a lookup that cannot take it
@@ -83,6 +85,57 @@ object NoteMapper {
             else -> null
         }
     }
+
+    /**
+     * Backlog 137: a NIP-84 highlight, read from its tags alone. The content is the passage and is never parsed: no media, quote,
+     * address, invoice or preview from it, nor from the comment (the one card is the source). Its `e` and `p` tags name the source,
+     * not a parent, so it is no reply and mentions nobody. Null for a blank passage, which has nothing to draw.
+     */
+    private fun highlight(event: JsonEvent, withQuote: Boolean): Note? {
+        val tags = event.tags
+        val passage = event.content.trim().takeIf { it.isNotEmpty() } ?: return null
+        val comment = tags.firstOrNull { it.size >= 2 && it[0] == "comment" }?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+        // source order: the first article `a` (another kind is skipped), else the first `e` with an id, else the first `r` that [Highlights.sourceUrl] takes
+        val address = tags.firstNotNullOfOrNull { tag ->
+            if (tag.size < 2 || tag[0] != "a") null
+            else Article.refOfCoordinate(tag[1])?.copy(relays = listOfNotNull(publicRelay(tag.getOrNull(2))))
+        }
+        val eventTag = if (address != null) null else tags.firstOrNull { it.size >= 2 && it[0] == "e" && Hex64.isValid(it[1]) }
+        val url = if (address != null || eventTag != null) null else {
+            tags.firstNotNullOfOrNull { if (it.size >= 2 && it[0] == "r" && it.getOrNull(2) != "mention") Highlights.sourceUrl(it[1]) else null }
+        }
+        // NIP-84: a `p` marked `mention` names someone in the comment, not the source's author
+        val pTags = tags.filter { it.size >= 2 && it[0] == "p" && Hex64.isValid(it[1]) && it.getOrNull(3) != "mention" }.map { it[1] }
+        // a quote card's inner note draws no card of its own
+        val quoted = eventTag?.takeIf { withQuote }
+        return Note(
+            id = event.id, author = event.pubkey, content = event.content,
+            createdAt = event.createdAt, kind = event.kind, powBits = Nip13.effectiveBits(event.id, tags),
+            rootId = null, replyToId = null, repostOf = null,
+            mentionedPubkeys = emptyList(),
+            noPreview = true,
+            contentWarning = tags.firstOrNull { it.isNotEmpty() && it[0] == "content-warning" }?.let { it.getOrNull(1) ?: "" },
+            hashtags = tags.filter { it.size >= 2 && it[0] == "t" }.map { it[1].lowercase() }.distinct(),
+            displayContent = comment.orEmpty(),
+            quotedId = quoted?.get(1),
+            quoteRelays = listOfNotNull(publicRelay(quoted?.getOrNull(2))),
+            // only to choose the relays to ask, as for a quote: never shown
+            quoteAuthor = quoted?.let { it.getOrNull(4)?.takeIf(Hex64::isValid) ?: pTags.firstOrNull() },
+            client = client(tags),
+            addressRef = address,
+            language = LanguageLabel.of(tags),
+            expiresAt = Expiration.of(tags),
+            highlight = Highlight(
+                passage = passage, comment = comment, url = url,
+                // the e hint whatever withQuote says: a quote card's inner highlight has no quoteAuthor to hide it by
+                sourceAuthors = (listOfNotNull(address?.pubkey, eventTag?.getOrNull(4)?.takeIf(Hex64::isValid)) + pTags).distinct(),
+                sourceEvent = eventTag?.get(1),
+            ),
+        )
+    }
+
+    /** A stranger's relay hint, kept only for a public wss relay (no onion, no local host), without a trailing slash. */
+    private fun publicRelay(hint: String?): String? = hint?.trim()?.trimEnd('/')?.takeIf(RelayHosts::isPublicWss)
 
     /**
      * The article a kind 1111 sits directly under: its root `A` tag is a `30023:<pubkey>:<d>` coordinate and the parent is that

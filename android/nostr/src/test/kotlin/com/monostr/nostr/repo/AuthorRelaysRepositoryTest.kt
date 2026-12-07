@@ -125,7 +125,7 @@ class AuthorRelaysRepositoryTest {
             val repo = NostrAuthorRelaysRepository(e, indexers = emptyList(), now = { 1000 }, notesFetchTimeout = java.time.Duration.ofSeconds(1))
             assertEquals(setOf(post.id().toHex()), repo.fetchNotes(listOf(relay.url), alice.publicKey().toHex()))
             val kinds = Regex("\"kinds\":\\[([^\\]]*)]").find(relay.requests.single())!!.groupValues[1].split(",").map { it.trim().toInt() }.toSet()
-            assertEquals(setOf(1, 6, 16, 20, 21, 22, 1068), kinds)
+            assertEquals(setOf(1, 6, 16, 20, 21, 22, 1068, 9802), kinds)
             e.close()
         }
     }

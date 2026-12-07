@@ -164,7 +164,7 @@ class MutedViewModel @Inject constructor(session: NostrSession) : ViewModel() {
     private val ready = session.requireReady()
     val controller = MutedController(
         ready.mute, ready.profiles, viewModelScope, muteScope = ready.engine.backgroundScope, sendGate = session.requireReady().sendGate,
-        roots = { ids -> ready.notifications.localNotes(ids).mapNotNull { (id, a) -> (a as? AboutNote.Found)?.let { f -> id to MutedRoot(firstLine(f.note.displayContent), f.note.author) } }.toMap() },
+        roots = { ids -> ready.notifications.localNotes(ids).mapNotNull { (id, a) -> (a as? AboutNote.Found)?.let { f -> id to MutedRoot(firstLine(f.note.previewText), f.note.author) } }.toMap() },
     )
     init { controller.start() }
 }

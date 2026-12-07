@@ -87,8 +87,13 @@ class WordMute(
 
     private fun exempt(author: String, follows: Set<String>) = author == own || author in follows
 
-    /** What a note says: its text, for a poll the option labels too, for a picture or video post its title (backlog 135). */
+    /**
+     * What a note says: its text, for a poll the option labels too, for a picture or video post its title (backlog 135), for a
+     * highlight its comment and passage together (backlog 137). Built once per note and word list ([remembered]).
+     */
     private fun text(n: Note): String {
+        // "\n" folds to a space in the matcher: a word cut at the seam stays two words, as with a poll's options
+        n.highlight?.let { return listOfNotNull(it.comment, it.passage).joinToString("\n") }
         val options = n.poll?.options.orEmpty()
         if (options.isEmpty() && n.title == null) return n.content
         return (listOfNotNull(n.title, n.content) + options.map { it.label }).joinToString("\n")

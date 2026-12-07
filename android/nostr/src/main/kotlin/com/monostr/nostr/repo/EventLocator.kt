@@ -267,7 +267,7 @@ class NostrEventLocator(
 
     /**
      * Those of [ids] the database has as a kind the callers look for, in one read: notes and comments (threads,
-     * chains), zap receipts (quotes, owner 2026-11-12), polls and picture and video posts (quotes, backlog 135). The relays are asked by id only; every caller reads the
+     * chains), zap receipts (quotes, owner 2026-11-12), polls and picture and video posts (quotes, backlog 135), highlights (backlog 137). The relays are asked by id only; every caller reads the
      * database again and handles each kind itself.
      */
     private suspend fun inDatabase(ids: Collection<String>): Set<String> =
@@ -281,7 +281,7 @@ class NostrEventLocator(
         val HEX = Regex("[0-9a-f]{64}")
         /** Candidate authors per wanted note that reach the batched kind 10002 lookup (spec §4.1). */
         const val MAX_AUTHORS = 3
-        val FOUND_KINDS = setOf(1, Kinds.COMMENT, Kinds.POLL, ZapReceipts.RECEIPT) + PostKinds.MEDIA
+        val FOUND_KINDS = setOf(1, Kinds.COMMENT, Kinds.POLL, ZapReceipts.RECEIPT) + PostKinds.MEDIA + PostKinds.HIGHLIGHT
 
     }
 }

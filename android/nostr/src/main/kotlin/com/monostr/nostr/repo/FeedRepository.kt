@@ -113,8 +113,8 @@ internal const val COVER_LIMIT = 500
 
 private val HEX64 = Regex("[0-9a-f]{64}")
 
-/** The home feed's kinds: notes, reposts and polls (kind 1068, polls task 4); backlog 135: picture and video posts and generic reposts. */
-private val FEED_KINDS = listOf(1, 6, Kinds.POLL) + PostKinds.MEDIA + PostKinds.GENERIC_REPOST
+/** The home feed's kinds: notes, reposts and polls (kind 1068, polls task 4); backlog 135: picture and video posts and generic reposts; backlog 137: highlights. */
+private val FEED_KINDS = listOf(1, 6, Kinds.POLL) + PostKinds.MEDIA + PostKinds.GENERIC_REPOST + PostKinds.HIGHLIGHT
 
 /** What the live subscription asks for and lets re-query the page: the page's kinds and the deletion requests. */
 private val LIVE_KINDS = FEED_KINDS + 5
@@ -521,7 +521,8 @@ class NostrFeedRepository(
         repeat(POSTS_ROUNDS) {
             val decoded = engine.query(pageFilter(listOf(author), POSTS_SCAN, before, ProfileSection.POSTS.kinds)).map { it to NoteMapper.decoded(it) }
             if (decoded.isEmpty()) return@withContext kept.sortedByDescending { it.createdAt }
-            val roots = decoded.filter { (_, ev) -> Nip10.parse(ev.tags).replyToId == null }.sortedByDescending { it.second.createdAt }
+            // a highlight's `e` names its source, not a parent (backlog 137): POSTS::keeps judges the mapped note below
+            val roots = decoded.filter { (_, ev) -> ev.kind == PostKinds.HIGHLIGHT || Nip10.parse(ev.tags).replyToId == null }.sortedByDescending { it.second.createdAt }
             val taken = roots.take(limit - kept.size + POSTS_SLACK)
             kept += NoteLoader.notesDecoded(engine, taken).filter(ProfileSection.POSTS::keeps)
             if (kept.size >= limit || (decoded.size < POSTS_SCAN && taken.size == roots.size)) return@withContext kept.sortedByDescending { it.createdAt }.take(limit)

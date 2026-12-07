@@ -202,4 +202,44 @@ class WordMuteTest {
         assertTrue(v.visible(listOf(ui(pic))).isEmpty())
         assertEquals("casino", v.wordHidden(listOf(ui(pic)))[pic.id]?.word)
     }
+
+    // backlog 137: comment and passage are judged together, by the same rule as a note
+    private val secret = WordMute(MutableStateFlow(listOf("secret")), follows, own)
+
+    @Test
+    fun `a muted word in the passage hides a highlight`() {
+        assertEquals("secret", secret.hit(highlight('1', stranger, passage = "the secret is out", comment = "good read")))
+    }
+
+    @Test
+    fun `in the comment too`() {
+        assertEquals("secret", secret.hit(highlight('1', stranger, passage = "the plan is out", comment = "a secret plan")))
+    }
+
+    @Test
+    fun `a word split across the comment's end and the passage's start is no hit`() {
+        assertNull(secret.hit(highlight('1', stranger, passage = "ret of it", comment = "the sec")))
+        assertNull(secret.hit(highlight('2', stranger, passage = "nothing here", comment = null)))
+    }
+
+    @Test
+    fun `a followed author's highlight stays`() {
+        assertNull(secret.hit(highlight('1', friend, passage = "the secret is out", comment = "a secret")))
+    }
+
+    @Test
+    fun `a stranger's kind 16 of a highlight is judged by its passage`() {
+        val h = highlight('1', other, passage = "the secret is out")
+        assertEquals("secret", secret.hit(genericRepostOf(h, by = stranger, createdAt = 5)))
+        assertNull(secret.hit(genericRepostOf(h, by = friend, createdAt = 6)))
+        val vis = NoteVisibility(NoteDeletions(), muted, words = secret)
+        assertEquals(emptyList<Char>(), ids(vis.visible(listOf(ui(h), ui(genericRepostOf(h, by = stranger, createdAt = 5))))))
+    }
+
+    @Test
+    fun `a plain note is judged by its content as before`() {
+        assertEquals("secret", secret.hit(note('1', author = stranger, content = "a secret")))
+        // a kind 1's displayContent is its content without media urls: never judged on its own
+        assertNull(secret.hit(note('2', author = stranger, content = "hello").copy(displayContent = "secret")))
+    }
 }

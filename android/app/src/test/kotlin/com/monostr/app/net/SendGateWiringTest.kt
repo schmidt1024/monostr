@@ -15,7 +15,7 @@ class SendGateWiringTest {
         "FeedController", "ThreadController", "ArticleController", "BookmarksController", "SearchController", "ProfileController",
         "BookmarkActions", "MuteActions", "MutedController", "AddToListController", "ListController", "ListEditController", "ProfileListsController",
         "HomeTabsController", "PinActions", "ProfileEditController", "AmountsVisibility", "MoneroSettingsController", "MoneroSetupController",
-        "DiscoverController", "ProfileTipWatch", "FollowsController", "BlossomClient",
+        "DiscoverController", "ProfileTipWatch", "FollowsController", "BlossomClient", "ArticleEditorController",
     )
 
     /** The text between the parentheses opened at [open]. */

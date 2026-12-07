@@ -156,6 +156,31 @@ class SearchRepositoryTest {
     }
 
     @Test
+    fun `neither the note search nor a hashtag list asks for or reads highlights`() = runTest {
+        // backlog 137: highlights show in feeds and profiles only; a search or hashtag list stays kind 1
+        SilentWsRelay(answerEose = true, recordRequests = true).use { relay ->
+            val e = connectedEngine(dir, relay)
+            val highlight = EventBuilder(Kind(9802u), "a passage on monero").tags(listOf(Tag.hashtag("monero")))
+                .customCreatedAt(Timestamp.fromSecs(2000u)).signWithKeys(alice)
+            e.save(highlight)
+            e.save(note(alice, "xmr day", 1000, listOf("monero")))
+            val repo = NostrSearchRepository(e, Duration.ofSeconds(2))
+            assertEquals(listOf("xmr day"), repo.hashtagLocal("monero").map { it.content })
+            assertEquals(listOf("xmr day"), repo.hashtag("monero").items.map { it.content })
+            repo.notes("monero", listOf(relay.url))
+            val kinds = relay.requests.flatMap { req ->
+                kotlinx.serialization.json.Json.parseToJsonElement(req).let { it as kotlinx.serialization.json.JsonArray }.drop(2)
+                    .mapNotNull { (it as kotlinx.serialization.json.JsonObject)["kinds"] as? kotlinx.serialization.json.JsonArray }
+                    .flatten().map { it.toString().toInt() }
+            }
+            // both REQs went out (the #t list and the NIP-50 search), each for kind 1 alone
+            assertTrue(relay.requests.any { "\"#t\"" in it } && relay.requests.any { "\"search\"" in it }, "asked: ${relay.requests}")
+            assertEquals(setOf(1), kinds.toSet(), "asked: ${relay.requests}")
+            e.close()
+        }
+    }
+
+    @Test
     fun `a note search drops a note the database knows as withdrawn`() = runTest {
         // a guard: rust-nostr's relay layer already skips an event the database marked deleted
         val withdrawn = note(alice, "monero withdrawn", 1000)
