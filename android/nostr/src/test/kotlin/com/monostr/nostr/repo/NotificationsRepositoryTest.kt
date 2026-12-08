@@ -480,4 +480,44 @@ class NotificationsRepositoryTest {
         assertEquals(AboutNote.Missing, after["d".repeat(64)])
         assertEquals(found, after[myRepost.id().toHex()])
     }
+
+    @Test
+    fun `noteItems leaves out likes, reposts and receipts`() = runTest {
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        val meHex = me.publicKey().toHex()
+        val mine = EventBuilder.textNote("my note").customCreatedAt(Timestamp.fromSecs(50u)).signWithKeys(me); e.save(mine)
+        val reply = EventBuilder.textNoteReply("reply", mine, null, null).customCreatedAt(Timestamp.fromSecs(100u)).signWithKeys(alice); e.save(reply)
+        val quote = EventBuilder.textNote("quote").tags(listOf(Tag.parse(listOf("q", "c".repeat(64))), Tag.publicKey(me.publicKey())))
+            .customCreatedAt(Timestamp.fromSecs(200u)).signWithKeys(bob); e.save(quote)
+        val mention = EventBuilder.textNote("hey nostr:$meHex").tags(listOf(Tag.publicKey(me.publicKey())))
+            .customCreatedAt(Timestamp.fromSecs(300u)).signWithKeys(alice); e.save(mention)
+        for (i in 0 until 120) e.save(EventBuilder.reaction(mine, "+").customCreatedAt(Timestamp.fromSecs((400 + i).toULong())).signWithKeys(alice))
+        val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { 1000 }) { 1000 }
+        assertTrue(repo.list().none { it.kind == NotificationKind.REPLY || it.kind == NotificationKind.QUOTE || it.kind == NotificationKind.MENTION })
+        val items = repo.noteItems()
+        assertEquals(listOf(NotificationKind.MENTION, NotificationKind.QUOTE, NotificationKind.REPLY), items.map { it.kind })
+        assertEquals(listOf(300L, 200L, 100L), items.map { it.createdAt })
+        // the lower bound is inclusive and leaves the older ones unread
+        assertEquals(listOf(300L, 200L), repo.noteItems(since = 200).map { it.createdAt })
+        assertTrue(repo.noteItems(since = 301).isEmpty())
+        e.close()
+    }
+
+    @Test
+    fun `a content warning or an adult hashtag marks the item sensitive`() = runTest {
+        val e = NostrEngine.create(dir.resolve("lmdb").toString(), LocalSigner(me.secretKey().toHex()), emptyList())
+        val mine = EventBuilder.textNote("my note").customCreatedAt(Timestamp.fromSecs(50u)).signWithKeys(me); e.save(mine)
+        val p = Tag.publicKey(me.publicKey())
+        fun note(text: String, at: ULong, extra: List<Tag>) =
+            EventBuilder.textNote(text).tags(listOf(p) + extra).customCreatedAt(Timestamp.fromSecs(at)).signWithKeys(alice)
+        e.save(note("warned", 100u, listOf(Tag.parse(listOf("content-warning", "")))))
+        e.save(note("tagged", 200u, listOf(Tag.parse(listOf("t", "nsfw")))))
+        e.save(note("plain", 300u, emptyList()))
+        e.save(EventBuilder.reaction(mine, "+").customCreatedAt(Timestamp.fromSecs(400u)).signWithKeys(alice))
+        val repo = NostrNotificationsRepository(e, NostrTipsRepository(e) { 1000 }) { 1000 }
+        val byText = repo.noteItems().associate { it.text to it.sensitive }
+        assertEquals(mapOf("warned" to true, "tagged" to true, "plain" to false), byText)
+        assertEquals(false, repo.list().single { it.kind == NotificationKind.REACTION }.sensitive)
+        e.close()
+    }
 }

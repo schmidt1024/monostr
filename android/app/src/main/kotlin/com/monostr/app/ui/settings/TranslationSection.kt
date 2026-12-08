@@ -105,7 +105,7 @@ private fun CustomServerField(customUrl: String, onSaveUrl: (String) -> Boolean)
 }
 
 @Composable
-private fun ModeRow(label: String, selected: Boolean, tag: String, subtitle: String? = null, onClick: () -> Unit) {
+internal fun ModeRow(label: String, selected: Boolean, tag: String, subtitle: String? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = Spacing.l, vertical = Spacing.xs).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,

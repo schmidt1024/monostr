@@ -358,4 +358,37 @@ class FollowRepositoryTest {
         assertEquals(listOf(listOf("p", bob), listOf("t", "keep")), newest(e)!!.tagList())
         e.close()
     }
+
+    @Test
+    fun `followedStored reads the database only`() = runTest {
+        SilentWsRelay(answerEose = true, recordRequests = true).use { relay ->
+            val e = connected(relay)
+            val repo = NostrFollowRepository(e, NostrFeedRepository(e), send = okSend(e), indexRelays = listOf("wss://index.example"))
+            val before = relay.requests.size
+            assertNull(repo.followedStored())
+            assertEquals(before, relay.requests.size)
+            e.save(kind3(listOf(listOf("p", bob), listOf("p", carol), listOf("t", "x"))))
+            assertEquals(setOf(bob, carol), repo.followedStored())
+            assertEquals(before, relay.requests.size)
+            e.close()
+        }
+    }
+
+    @Test
+    fun followedStoredDoesNotWaitBehindARelayFetch() = runTest {
+        // a relay that never answers: the first collection of followed() holds the repository's lock for the whole fetch timeout
+        SilentWsRelay(answerEose = false, recordRequests = true).use { relay ->
+            val e = connected(relay)
+            val repo = NostrFollowRepository(e, NostrFeedRepository(e), fetchTimeout = Duration.ofSeconds(4))
+            val before = relay.requests.size
+            val loading = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).async { repo.followed().first() }
+            assertTrue(awaitTrue { relay.requests.size > before }, "the fetch never started")
+            val start = System.nanoTime()
+            assertNull(repo.followedStored())
+            val tookMs = (System.nanoTime() - start) / 1_000_000
+            assertTrue(tookMs < 2_000, "followedStored waited $tookMs ms")
+            loading.await()
+            e.close()
+        }
+    }
 }

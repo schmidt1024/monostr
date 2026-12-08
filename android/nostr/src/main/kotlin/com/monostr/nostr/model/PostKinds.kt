@@ -21,6 +21,12 @@ object PostKinds {
     val POSTS = setOf(1, Kinds.POLL, HIGHLIGHT) + MEDIA
     /** Kinds whose answers are NIP-22 comments by event id: polls, media posts and highlights. */
     val COMMENTED = MEDIA + Kinds.POLL + HIGHLIGHT
+    /**
+     * Backlog 139: the root kinds a comment may name by id and still be answered with a comment. A kind 1 note is among them
+     * although it takes no comments itself ([COMMENTED]): replies bridged from the Fediverse arrive as comments under a note,
+     * and they are answered the way they came.
+     */
+    val COMMENT_ROOTS = COMMENTED + 1
     /** What a generic repost may point at and still be drawn. */
     val REPOSTABLE = setOf(1, Kinds.POLL, Article.KIND, HIGHLIGHT) + MEDIA
     /** A media post's `title` is cut to this many code points: a stranger's tag must not fill the card. */

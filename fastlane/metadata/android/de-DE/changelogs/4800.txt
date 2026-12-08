@@ -1,0 +1,4 @@
+- Benachrichtigungen für Antworten, Erwähnungen und Zitate: standardmässig von Konten, denen du folgst; Absender und Text bleiben verborgen, bis du sie einschaltest (Einstellungen › Benachrichtigungen)
+- Suche in Lesezeichen: Lupe antippen und nach Text oder Autor filtern; die Suche läuft auf deinem Gerät
+- Auf Kommentare unter einer Note antworten
+- Korrekturen

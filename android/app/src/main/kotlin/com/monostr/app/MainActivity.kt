@@ -86,7 +86,16 @@ class MainActivity : ComponentActivity() {
 
         /** Intent extra of the "waiting for the signer" summary: `true` opens the Messages tab. */
         const val EXTRA_OPEN_MESSAGES = "open_messages"
-        /** The [com.monostr.app.work.OpenToken] of a DM notification's intent: without it the two extras above are ignored. */
+
+        /** A note to open as a thread: 64 lowercase hex characters, only with the token and an account. */
+        const val EXTRA_OPEN_NOTE = "open_note"
+
+        /** The Notifications tab: only a boolean `true` counts, only with the token and an account. */
+        const val EXTRA_OPEN_NOTIFICATIONS = "open_notifications"
+        /**
+         * The [com.monostr.app.work.OpenToken] of a notification's intent (messages, tips, replies and mentions): without it the four
+         * target extras above ([EXTRA_OPEN_DM], [EXTRA_OPEN_MESSAGES], [EXTRA_OPEN_NOTE], [EXTRA_OPEN_NOTIFICATIONS]) are ignored.
+         */
         const val EXTRA_OPEN_TOKEN = "open_token"
 
         /** Intent extra of every notification: the hex pubkey of the account it was posted for. */
@@ -133,25 +142,31 @@ class MainActivity : ComponentActivity() {
         return info?.name?.takeIf { it.isNotBlank() } ?: runCatching { Npub.short(pubkey) }.getOrDefault(pubkey.take(8))
     }
 
+    /** Removes every target extra: nothing of a refused intent stays for a later read. */
+    private fun dropTargets(intent: Intent) {
+        intent.removeExtra(EXTRA_OPEN_MESSAGES)
+        intent.removeExtra(EXTRA_OPEN_DM)
+        intent.removeExtra(EXTRA_OPEN_NOTE)
+        intent.removeExtra(EXTRA_OPEN_NOTIFICATIONS)
+    }
+
     /**
-     * Takes the target of a DM notification's intent: a peer (anything but a 64-char lowercase hex
-     * pubkey is ignored) or the Messages tab (only a boolean `true` counts).
+     * Takes the target of a notification's intent: a peer or a note (anything but a 64-char lowercase hex id is ignored),
+     * the Messages or the Notifications tab (only a boolean `true` counts). Only with the app's own token and an account.
      */
-    private fun takeOpenDm(intent: Intent?) {
+    private fun takeOpenTarget(intent: Intent?) {
         if (intent == null) return
         val token = intent.getStringExtra(EXTRA_OPEN_TOKEN)
         intent.removeExtra(EXTRA_OPEN_TOKEN)
         if (!com.monostr.app.work.OpenToken.matches(this, token)) {
-            intent.removeExtra(EXTRA_OPEN_MESSAGES)
-            intent.removeExtra(EXTRA_OPEN_DM)
+            dropTargets(intent)
             return
         }
         // a notification without its account (posted before accounts existed) opens the app only
         val account = intent.getStringExtra(EXTRA_ACCOUNT)
         intent.removeExtra(EXTRA_ACCOUNT)
         if (account == null || !HEX_PUBKEY.matches(account)) {
-            intent.removeExtra(EXTRA_OPEN_MESSAGES)
-            intent.removeExtra(EXTRA_OPEN_DM)
+            dropTargets(intent)
             return
         }
         var messages = false
@@ -160,8 +175,16 @@ class MainActivity : ComponentActivity() {
             messages = intent.getBooleanExtra(EXTRA_OPEN_MESSAGES, false)
             intent.removeExtra(EXTRA_OPEN_MESSAGES)
         }
+        var notifications = false
+        if (intent.hasExtra(EXTRA_OPEN_NOTIFICATIONS)) {
+            notifications = intent.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false)
+            intent.removeExtra(EXTRA_OPEN_NOTIFICATIONS)
+        }
         val peer = intent.getStringExtra(EXTRA_OPEN_DM)?.also { intent.removeExtra(EXTRA_OPEN_DM) }?.takeIf { HEX_PUBKEY.matches(it) }
-        pendingOpen.value = PendingOpen(account, peer, messages)
+        val note = intent.getStringExtra(EXTRA_OPEN_NOTE)?.also { intent.removeExtra(EXTRA_OPEN_NOTE) }?.takeIf { HEX_PUBKEY.matches(it) }
+        // a wrongly typed extra stays behind otherwise (getStringExtra yields null for it)
+        dropTargets(intent)
+        pendingOpen.value = PendingOpen(account, peer, messages, note, notifications)
     }
 
     /**
@@ -207,7 +230,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        takeOpenDm(intent)
+        takeOpenTarget(intent)
     }
 
     override fun onStart() {
@@ -284,7 +307,7 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         // a recreated activity (rotation) still carries the launch intent; the chat was opened already
-        if (savedInstanceState == null) takeOpenDm(intent)
+        if (savedInstanceState == null) takeOpenTarget(intent)
         // spec «Switch flow» step 5: after a switch nothing of the old session stays: a fresh activity (not recreate(), which keeps
         // the ViewModels and the nav back stack's stores) opens on Home with the new look and shows «Now using …». Collected before
         // anything here can switch (an emission without a collector is lost).

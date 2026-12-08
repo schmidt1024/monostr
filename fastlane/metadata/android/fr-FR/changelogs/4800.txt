@@ -1,0 +1,4 @@
+- Notifications pour les réponses, mentions et citations : par défaut des comptes que vous suivez ; l'expéditeur et le texte restent masqués tant que vous ne les activez pas (Paramètres › Notifications)
+- Recherche dans les signets : touchez la loupe et filtrez par texte ou auteur ; la recherche se fait sur votre téléphone
+- Répondre aux commentaires sous une note
+- Corrections

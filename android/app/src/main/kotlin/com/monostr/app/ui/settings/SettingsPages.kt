@@ -106,7 +106,10 @@ val SETTINGS_INDEX: List<SettingEntry> = listOf(
     SettingEntry("settings-monero-delete-view-key", SettingsPage.MONERO, R.string.settings_monero_delete_view_key, null, listOf("view key", "delete", "löschen")) { it.hasViewKey },
 
     page(SettingsPage.NOTIFICATIONS, "benachrichtigung", "push"),
-    SettingEntry("settings-dm-preview-name", SettingsPage.NOTIFICATIONS, R.string.settings_dm_preview_name, null, listOf("dm", "sender", "absender", "preview")),
+    SettingEntry("settings-mentions-mode", SettingsPage.NOTIFICATIONS, R.string.settings_mentions_title, R.string.settings_mentions_hint, listOf("reply", "replies", "mention", "quote", "notification", "antwort", "erwähnung", "zitat", "benachrichtigung")),
+    SettingEntry("settings-mentions-show-sender", SettingsPage.NOTIFICATIONS, R.string.settings_mentions_show_sender, R.string.settings_notif_sender_hint, listOf("reply", "mention", "quote", "sender", "absender")),
+    SettingEntry("settings-mentions-show-text", SettingsPage.NOTIFICATIONS, R.string.settings_mentions_show_text, null, listOf("reply", "mention", "quote", "text", "preview", "vorschau")),
+    SettingEntry("settings-dm-preview-name", SettingsPage.NOTIFICATIONS, R.string.settings_dm_preview_name, R.string.settings_notif_sender_hint, listOf("dm", "sender", "absender", "preview")),
     SettingEntry("settings-dm-preview-text", SettingsPage.NOTIFICATIONS, R.string.settings_dm_preview_text, null, listOf("dm", "message", "nachricht", "preview", "vorschau")),
 
     page(SettingsPage.CONTENT, "bilder", "media", "medien"),

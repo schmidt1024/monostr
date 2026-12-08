@@ -360,8 +360,8 @@ class ComposeController(
     }
 
     /**
-     * The root [n] (a comment) is answered under: its poll or picture or video post as it loaded, its own id, kind and author
-     * (never the comment's claim), and only when it is of the kind the comment names; else, while nothing is known of it, as
+     * The root [n] (a comment) is answered under: its poll, picture or video post or (backlog 139) note as it loaded, its own
+     * id, kind and author (never the comment's claim), and only when it is of the kind the comment names; else, while nothing is known of it, as
      * the comment names it in its own tags (NIP-22: the parent's root scope); its article. A root that loaded as something
      * else (a stranger's comment may name a kind 1 note as a picture post), one its author withdrew and a failed read stay
      * null, and the send refuses.
@@ -374,7 +374,8 @@ class ComposeController(
 
     private suspend fun lookUpRoot(n: Note, rootId: String): Note? {
         val loaded = threads.note(rootId)
-        if (loaded != null) return loaded.takeIf { it.takesComments && (n.commentRootKind == null || it.kind == n.commentRootKind) }
+        // backlog 139: a kind 1 note is a root only when the comment names it as one; it takes no comments by itself
+        if (loaded != null) return loaded.takeIf { if (it.kind == 1) n.commentRootKind == 1 else it.takesComments && (n.commentRootKind == null || it.kind == n.commentRootKind) }
         return if (threads.withdrawn(rootId)) null else n.namedCommentRoot()
     }
 

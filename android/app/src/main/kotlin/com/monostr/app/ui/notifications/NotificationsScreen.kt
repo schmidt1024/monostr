@@ -40,7 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.monostr.app.R
@@ -56,6 +58,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.monostr.app.ui.common.asString
 import com.monostr.app.ui.theme.Spacing
+import com.monostr.app.work.AccountNotifications
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +71,8 @@ class NotificationsViewModel @Inject constructor(session: NostrSession) : ViewMo
     /** Spec perf 3.6: the session's store; a reopen shows its last rows at once and reads the database behind them. */
     val store: NotificationsStore = ready.notificationsStore
     val dmUnread: StateFlow<Int> = ready.dmStore.unreadTotalExcept(ready.muted).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    /** The account this screen shows; its reply and mention notifications go when the screen is shown. */
+    val account: String = ready.pubkey
     init { store.open() }
 }
 
@@ -86,6 +91,9 @@ fun NotificationsScreen(onFeed: () -> Unit, onSearch: () -> Unit, onBookmarks: (
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+    // backlog 138: what the system notifications announced is on screen now; on every resume, so a run while the screen sat in the
+    // back stack or the app was hidden does not leave its notifications in the shade when the user comes back to the list
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { AccountNotifications.cancelMentions(context, vm.account) }
     // everything shown counts as read once the list is on screen
     LaunchedEffect(state.loading, state.items.size) { if (!state.loading) vm.store.markRead() }
     val message = state.message?.asString()

@@ -24,7 +24,7 @@ fun resolveOpen(active: String, known: Set<String>, account: String?, peer: Stri
 }
 
 /** The target of a tapped notification, bound to the account it was posted for until that account's nav host consumes it. */
-data class PendingOpen(val account: String, val peer: String?, val messages: Boolean)
+data class PendingOpen(val account: String, val peer: String?, val messages: Boolean, val note: String? = null, val notifications: Boolean = false)
 
 /** True only when the target's own account runs: A's chat never opens inside B. */
 fun shouldConsume(target: PendingOpen?, readyPubkey: String): Boolean = target != null && target.account == readyPubkey
@@ -33,6 +33,7 @@ fun shouldConsume(target: PendingOpen?, readyPubkey: String): Boolean = target !
 object AccountNotifications {
     fun dmTag(pubkey: String) = "dm.${pk16(pubkey)}"
     fun tipTag(pubkey: String) = "tip.${pk16(pubkey)}"
+    fun mentionTag(pubkey: String) = "mention.${pk16(pubkey)}"
 
     /** Request code of a PendingIntent: distinct per account and target. */
     fun requestCode(pubkey: String, target: String) = "${pk16(pubkey)}:$target".hashCode()
@@ -40,11 +41,17 @@ object AccountNotifications {
     /** Tag of notifications posted before accounts existed. */
     private const val LEGACY_DM_TAG = "dm"
 
-    fun belongs(tag: String?, pubkey: String) = tag == dmTag(pubkey) || tag == tipTag(pubkey)
+    fun belongs(tag: String?, pubkey: String) = tag == dmTag(pubkey) || tag == tipTag(pubkey) || tag == mentionTag(pubkey)
 
-    /** Cancels the visible DM and tip notifications of [pubkey] only. */
+    /** Cancels the visible DM, tip, reply and mention notifications of [pubkey] only. */
     fun cancelAccount(context: Context, pubkey: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.filter { belongs(it.tag, pubkey) || it.tag == LEGACY_DM_TAG }.forEach { manager.cancel(it.tag, it.id) }
+    }
+
+    /** Cancels the visible reply, mention and quote notifications of [pubkey] only. */
+    fun cancelMentions(context: Context, pubkey: String) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { it.tag == mentionTag(pubkey) }.forEach { manager.cancel(it.tag, it.id) }
     }
 }

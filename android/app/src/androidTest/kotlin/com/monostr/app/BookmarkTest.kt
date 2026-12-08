@@ -1,6 +1,10 @@
 package com.monostr.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -125,5 +129,114 @@ class BookmarkTest {
         rule.onNodeWithTag("note-bookmark-$id8").performClick()
         rule.waitUntil(30_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
         assertFalse(runBlocking { ready.bookmarks.state.value.ids.contains(note.id().toHex()) })
+    }
+    /**
+     * Backlog 106: two bookmarked notes of one author; the search field in Bookmarks keeps only the matching row, the query
+     * survives a thread and back, the clear button shows both again, a query without a match says so and the tabs stay
+     * reachable. Needs network (the bookmark list is published).
+     */
+    @Test
+    fun searchFiltersTheBookmarks() {
+        runBlocking { runCatching { entry.session().logout() } }
+        rule.waitUntil(15_000) { nodes("login-secret").isNotEmpty() }
+        reachFeed()
+        val ready = entry.session().requireReady()
+        val alice = Keys.generate()
+        val stamp = System.currentTimeMillis()
+        val first = EventBuilder.textNote("alpha monero $stamp").signWithKeys(alice)
+        val second = EventBuilder.textNote("beta nostr $stamp").signWithKeys(alice)
+        runBlocking {
+            ready.engine.save(EventBuilder.contactList(listOf(Contact(alice.publicKey(), null, null))).signWithKeys(me))
+            ready.engine.save(first)
+            ready.engine.save(second)
+            ready.engine.save(EventBuilder.metadata(Metadata.fromJson("""{"name":"alice-search-test"}""")).signWithKeys(alice))
+        }
+        for (n in listOf(first, second)) {
+            val text = n.content()
+            var attempts = 0
+            while (rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() && attempts < 6) {
+                rule.onNodeWithTag("feed-refresh").performTouchInput { swipeDown() }
+                attempts++
+                runCatching { rule.waitUntil(15_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() } }
+            }
+            rule.onNodeWithTag("feed-list").performScrollToNode(hasText(text))
+            val id8 = n.id().toHex().take(8)
+            rule.onNodeWithTag("note-bookmark-$id8").performClick()
+            rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag("note-bookmark-$id8") and hasStateDescription(str(R.string.note_bookmarked))).fetchSemanticsNodes().isNotEmpty() }
+        }
+        rule.waitUntil(30_000) { runBlocking { ready.bookmarks.state.value.ids.containsAll(listOf(first.id().toHex(), second.id().toHex())) } }
+
+        rule.onNodeWithTag("feed-list").performTouchInput { swipeDown() }
+        rule.waitUntil(5_000) { rule.onNodeWithTag("hide-on-scroll-footer").getBoundsInRoot().let { it.bottom - it.top } > 1.dp }
+        rule.onNodeWithTag("tab-bookmarks").performClick()
+        rule.waitUntil(15_000) { nodes("bookmarks-list").isNotEmpty() }
+        // 1: both rows, the icon is there and no field (no keyboard on entering the tab)
+        rule.waitUntil(15_000) { nodes("bookmarks-search-open").isNotEmpty() }
+        assertTrue(nodes("bookmarks-search").isEmpty())
+        assertFalse(imeVisible())
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(first.content()).fetchSemanticsNodes().isNotEmpty() && rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText(first.content())[0].assertIsDisplayed()
+        rule.onAllNodesWithText(second.content())[0].assertIsDisplayed()
+        // 2: a tap on the icon opens the focused field; a query keeps only the matching row
+        rule.onNodeWithTag("bookmarks-search-open").performClick()
+        rule.waitUntil(15_000) { nodes("bookmarks-search").isNotEmpty() }
+        rule.onNodeWithTag("bookmarks-search").assertIsFocused()
+        rule.onNodeWithTag("bookmarks-search").performTextInput("monero")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isEmpty() }
+        rule.onAllNodesWithText(first.content())[0].assertIsDisplayed()
+        // 3: a thread and back keep the query and the filter; the keyboard is closed first (the search action), so the back
+        // press leaves the thread instead of only closing the keyboard
+        rule.onNodeWithTag("bookmarks-search").performImeAction()
+        rule.waitUntil(5_000) { !imeVisible() }
+        rule.onAllNodesWithText(first.content())[0].performClick()
+        rule.waitUntil(15_000) { nodes("thread-list").isNotEmpty() }
+        rule.waitUntil(5_000) { !imeVisible() }
+        androidx.test.espresso.Espresso.pressBack()
+        rule.waitUntil(15_000) { nodes("bookmarks-search").isNotEmpty() }
+        rule.onNodeWithTag("bookmarks-search").assertTextContains("monero")
+        // coming back with the bar open must not raise the keyboard
+        rule.onNodeWithTag("bookmarks-search").assertIsNotFocused()
+        assertFalse(imeVisible())
+        assertTrue(rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isEmpty())
+        // 4: the clear button empties the field and shows both rows again
+        rule.onNodeWithTag("bookmarks-search-clear").performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText(first.content())[0].assertIsDisplayed()
+        rule.waitUntil(5_000) { nodes("bookmarks-search-clear").isEmpty() }
+        rule.onNodeWithTag("bookmarks-search").assertIsFocused()
+        // 5: a query without a match says so
+        rule.onNodeWithTag("bookmarks-search").performTextInput("zzz")
+        rule.waitUntil(15_000) { nodes("bookmarks-no-match").isNotEmpty() }
+        rule.onNodeWithTag("bookmarks-no-match").assertIsDisplayed()
+        // 6: with no list on screen the bottom bar is shown and its tabs work (the keyboard closed first)
+        rule.onNodeWithTag("bookmarks-search").performImeAction()
+        rule.waitUntil(5_000) { !imeVisible() }
+        rule.waitUntil(5_000) { rule.onNodeWithTag("hide-on-scroll-footer").getBoundsInRoot().let { it.bottom - it.top } > 1.dp }
+        // 7: the back arrow closes the bar: the icon is back, the field gone, both rows show
+        rule.onNodeWithTag("bookmarks-search-close").performClick()
+        rule.waitUntil(15_000) { nodes("bookmarks-search").isEmpty() && nodes("bookmarks-search-open").isNotEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(first.content()).fetchSemanticsNodes().isNotEmpty() && rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isNotEmpty() }
+        // 8: the system back button closes an open bar once the keyboard is closed, and stays on Bookmarks
+        rule.onNodeWithTag("bookmarks-search-open").performClick()
+        rule.waitUntil(15_000) { nodes("bookmarks-search").isNotEmpty() }
+        rule.onNodeWithTag("bookmarks-search").performTextInput("monero")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithTag("bookmarks-search").performImeAction()
+        rule.waitUntil(5_000) { !imeVisible() }
+        androidx.test.espresso.Espresso.pressBack()
+        rule.waitUntil(15_000) { nodes("bookmarks-search").isEmpty() && nodes("bookmarks-search-open").isNotEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(second.content()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText(first.content())[0].assertIsDisplayed()
+        assertTrue(nodes("bookmarks-list").isNotEmpty())
+        rule.onNodeWithTag("tab-feed").assertIsDisplayed().performClick()
+        rule.waitUntil(15_000) { nodes("fab-compose").isNotEmpty() }
+    }
+
+    private fun imeVisible(): Boolean {
+        var visible = false
+        rule.runOnUiThread {
+            visible = androidx.core.view.ViewCompat.getRootWindowInsets(rule.activity.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+        }
+        return visible
     }
 }

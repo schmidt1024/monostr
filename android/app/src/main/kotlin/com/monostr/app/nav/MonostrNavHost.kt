@@ -352,7 +352,6 @@ private fun LoggedInNavHost(
             nav.navigate(Routes.moneroSetup(intro = true))
         }
     }
-    // a tapped DM notification: open that chat once
     // a tapped notification: only once its own account runs (never a chat of A inside B); taken atomically
     val pendingOpen by MainActivity.pendingOpen.collectAsState()
     LaunchedEffect(pendingOpen, ready.pubkey) {
@@ -361,6 +360,8 @@ private fun LoggedInNavHost(
         if (!MainActivity.pendingOpen.compareAndSet(target, null)) return@LaunchedEffect
         target!!.peer?.let { nav.navigate(Routes.dm(it)) }
         if (target.messages) nav.navigate(Routes.MESSAGES) { popUpTo(Routes.FEED); launchSingleTop = true }
+        if (target.notifications) nav.navigate(Routes.NOTIFICATIONS) { popUpTo(Routes.FEED); launchSingleTop = true }
+        target.note?.let { nav.navigate(Routes.thread(it)) }
     }
     // spec 2026-12-03 «Into the composer»: a share opens the plain new note, whose screen takes it while shown (this only
     // navigates). A plain composer lower in the stack (a chat opened over it) comes back to the top instead of a second one.

@@ -188,7 +188,10 @@ class NostrPublishRepository(
         // an article is the root by its coordinate too (`A`); a poll (polls task 4) or a picture or video post (backlog 135)
         // has no address, only its id, and K/k name its own kind
         val ref = root.addressRef?.takeIf { root.kind == ARTICLE_KIND }
-        require(ref != null || root.takesComments) { "comment needs an article, a poll or a picture or video post" }
+        // backlog 139: a kind 1 note is a root only for an answer to a comment under it (replies bridged from the Fediverse
+        // arrive so); a comment directly under a note is never written, that stays a kind 1 reply
+        val underNote = root.kind == 1 && parent?.kind == COMMENT_KIND
+        require(ref != null || root.takesComments || underNote) { "comment needs an article, a poll, a picture or video post, or a comment under a note" }
         val rootKind = if (ref != null) ARTICLE_KIND else root.kind
         val rootTags = listOfNotNull(ref?.let { listOf("A", it.coordinate) }, listOf("E", root.id), listOf("K", rootKind.toString()), listOf("P", root.author))
         val scope = if (parent == null) {

@@ -62,8 +62,9 @@ data class Note(
     /** NIP-88 poll of a kind 1068, null for anything else and for a 1068 without two usable options. */
     val poll: Poll? = null,
     /**
-     * Polls task 4, backlog 135: the poll or media post a NIP-22 comment (kind 1111) sits under, from its root tags `E` and
-     * `K` in [PostKinds.COMMENTED]; null for any other note. Stored under its old name so the feed snapshot still reads it.
+     * Polls task 4, backlog 135, 139: the poll, media post, highlight or note a NIP-22 comment (kind 1111) sits under, from
+     * its root tags `E` and `K` in [PostKinds.COMMENT_ROOTS]; null for any other note. Stored under its old name so the feed
+     * snapshot still reads it.
      */
     @SerialName("pollRootId")
     val commentRootId: String? = null,
@@ -76,7 +77,7 @@ data class Note(
      * null without either or for anything but a repost.
      */
     val repostedKind: Int? = null,
-    /** Backlog 135: the root kind `K` of a comment with a [commentRootId] (a poll or a media post, as the comment claims); null otherwise. */
+    /** Backlog 135: the root kind `K` of a comment with a [commentRootId] (a poll, a media post or, backlog 139, a note, as the comment claims); null otherwise. */
     val commentRootKind: Int? = null,
     /** Backlog 135: the root author `P` (hex) of a comment with a [commentRootId]; null otherwise or for a malformed one. */
     val commentRootAuthor: String? = null,
@@ -125,12 +126,13 @@ data class Note(
     val takesComments: Boolean get() = kind in PostKinds.COMMENTED
     /**
      * Whether Reply is offered. A comment (kind 1111) is answered with a comment of its root, which the composer builds for
-     * an article it sits directly under and for a poll or a picture or video post it names by `E`; under anything else
-     * (a note, or an article it names only as root) there is no answer yet. Any other note is answerable.
+     * an article it sits directly under and for a root it names by `E` of a kind in [PostKinds.COMMENT_ROOTS] (a poll, a
+     * picture or video post, a highlight, and since backlog 139 a note); under anything else (an article it names only as
+     * root) there is no answer yet. Any other note is answerable.
      */
     val answerable: Boolean get() = kind != Kinds.COMMENT || articleParent != null || commentRootId != null
     /** Spec 3.1: NIP-36 tag, or an adult hashtag ([NoteMedia.ADULT_TAGS], `#nsfw` among them) as `t` tag or in the text. */
-    val isSensitive: Boolean get() = contentWarning != null || hashtags.any { it in NoteMedia.ADULT_TAGS } || NoteMedia.NSFW.containsMatchIn(content) ||
+    val isSensitive: Boolean get() = NoteMedia.isSensitive(contentWarning, hashtags, content) ||
         // a highlight's content is the passage: its author's own words are in the comment
         highlight?.comment?.let(NoteMedia.NSFW::containsMatchIn) == true
 
@@ -152,8 +154,8 @@ fun Note.parentCandidates(): List<String> =
         ?: mentionedPubkeys.map { it.lowercase() }.filter { PUBKEY_HEX.matches(it) }.take(3)
 
 /**
- * Backlog 135: the poll or picture or video post this comment names as its root by its own `E`, `K` and `P` tags, for
- * answering it while the post itself is not loaded. It carries only what a comment's root tags are built from (id, kind,
+ * Backlog 135, 139: the poll, picture or video post or note this comment names as its root by its own `E`, `K` and `P`
+ * tags, for answering it while the post itself is not loaded. It carries only what a comment's root tags are built from (id, kind,
  * author) and is never shown. Null for anything but a comment that names all three.
  */
 fun Note.namedCommentRoot(): Note? {

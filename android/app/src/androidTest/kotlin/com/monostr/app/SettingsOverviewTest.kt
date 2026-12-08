@@ -2,6 +2,11 @@ package com.monostr.app
 
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -97,6 +102,30 @@ class SettingsOverviewTest {
     }
 
     @Test
+    fun theNotificationsPageOffersRepliesAndMentions() = app {
+        openOverview()
+        rule.onNodeWithTag("settings-cat-notifications").performScrollTo().performClick()
+        rule.waitUntil(15_000) { has("settings-mentions-follows") }
+        rule.onNodeWithTag("settings-mentions-follows").assertIsSelected()
+        rule.onNodeWithTag("settings-mentions-show-sender").assertIsOff().assertIsEnabled()
+        rule.onNodeWithTag("settings-mentions-show-text").assertIsOff().assertIsEnabled()
+        rule.onNodeWithTag("settings-mentions-off").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-mentions-off").assertIsSelected()
+        rule.onNodeWithTag("settings-mentions-show-sender").assertIsNotEnabled()
+        rule.onNodeWithTag("settings-mentions-show-text").assertIsNotEnabled()
+        rule.onNodeWithTag("settings-mentions-everyone").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-mentions-show-sender").assertIsEnabled()
+        // leave and reopen: the choice is stored, not just shown
+        rule.onNodeWithContentDescription(ctx.getString(R.string.action_back)).performClick()
+        rule.waitUntil(15_000) { has("settings-cat-notifications") }
+        rule.onNodeWithTag("settings-cat-notifications").performScrollTo().performClick()
+        rule.waitUntil(15_000) { has("settings-mentions-everyone") }
+        rule.onNodeWithTag("settings-mentions-everyone").assertIsSelected()
+    }
+
+    @Test
     fun searchResultFocusesTheSettingOnItsPage() = app {
         openOverview()
         rule.onNodeWithTag("settings-search").performTextInput("pow")
@@ -105,6 +134,16 @@ class SettingsOverviewTest {
         rule.waitUntil(10_000) { has("settings-pow-filter") }
         rule.waitForIdle()
         rule.onNodeWithTag("settings-pow-filter").assertIsDisplayed()
+    }
+
+    @Test
+    fun searchMentionOpensTheNotificationsChoice() = app {
+        openOverview()
+        rule.onNodeWithTag("settings-search").performTextInput("mention")
+        rule.waitUntil(10_000) { has("settings-result-settings-mentions-mode") }
+        rule.onNodeWithTag("settings-result-settings-mentions-mode").performClick()
+        rule.waitUntil(10_000) { has("settings-mentions-follows") }
+        rule.onNodeWithTag("settings-mentions-follows").assertIsDisplayed()
     }
 
     @Test

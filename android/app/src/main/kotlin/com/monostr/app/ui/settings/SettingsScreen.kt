@@ -12,6 +12,9 @@ import androidx.lifecycle.viewModelScope
 import com.monostr.app.R
 import com.monostr.app.data.Accent
 import com.monostr.app.data.DmSettingsStore
+import com.monostr.app.data.MentionNotifyMode
+import com.monostr.app.data.changeMode
+import com.monostr.app.data.MentionSettingsStore
 import com.monostr.app.data.HintStore
 import com.monostr.app.data.MediaServer
 import com.monostr.app.data.PrefsRelayStore
@@ -178,6 +181,7 @@ class SettingsViewModel @Inject constructor(
     secrets: SecretStore,
     private val uiSettings: UiSettingsStore,
     private val dmSettings: DmSettingsStore,
+    private val mentionSettings: MentionSettingsStore,
     private val hints: HintStore,
     private val translation: TranslationSettingsStore,
     private val readerTheme: com.monostr.app.ui.article.ReaderThemeStore,
@@ -208,6 +212,13 @@ class SettingsViewModel @Inject constructor(
     val dmPreviewText: StateFlow<Boolean> = dmSettings.previewText.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     fun setDmPreviewName(on: Boolean) = viewModelScope.launch { dmSettings.setPreviewName(on) }
     fun setDmPreviewText(on: Boolean) = viewModelScope.launch { dmSettings.setPreviewText(on) }
+    // display only: the background check reads these from the store at use time
+    val mentionMode: StateFlow<MentionNotifyMode> = mentionSettings.mode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MentionNotifyMode.FOLLOWS)
+    val mentionShowSender: StateFlow<Boolean> = mentionSettings.showSender.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val mentionShowText: StateFlow<Boolean> = mentionSettings.showText.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun setMentionMode(mode: MentionNotifyMode) = viewModelScope.launch { mentionSettings.changeMode(mode, System.currentTimeMillis() / 1000) }
+    fun setMentionShowSender(on: Boolean) = viewModelScope.launch { mentionSettings.setShowSender(on) }
+    fun setMentionShowText(on: Boolean) = viewModelScope.launch { mentionSettings.setShowText(on) }
     val monero = MoneroSettingsController(settings, secrets, session.requireReady().tips, session.requireReady().watchers, { session.adoptRelayList() }, viewModelScope, session.requireReady().pubkey, hints = hints, sendGate = sendGate)
     val pubkey: String = session.requireReady().pubkey
     val isAmber: Boolean = session.requireReady().signer is AmberSigner

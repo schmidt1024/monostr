@@ -150,9 +150,9 @@ object NoteMapper {
         return ref.takeIf { parentCoordinate == root || (parentCoordinate == null && parentKind == Article.KIND.toString()) }
     }
 
-    /** The id in the root tag `E` of a NIP-22 comment whose root kind `K` is in [PostKinds.COMMENTED]; null otherwise or for a malformed id. */
+    /** The id in the root tag `E` of a NIP-22 comment whose root kind `K` is in [PostKinds.COMMENT_ROOTS]; null otherwise or for a malformed id. */
     internal fun commentRoot(tags: List<List<String>>): String? {
-        if (rootKind(tags) !in PostKinds.COMMENTED) return null
+        if (rootKind(tags) !in PostKinds.COMMENT_ROOTS) return null
         return tags.firstOrNull { it.size >= 2 && it[0] == "E" }?.get(1)?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
     }
 

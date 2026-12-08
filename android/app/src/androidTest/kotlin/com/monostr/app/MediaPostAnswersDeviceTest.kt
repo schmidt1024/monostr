@@ -63,4 +63,43 @@ class MediaPostAnswersDeviceTest {
             dir.deleteRecursively()
         }
     }
+
+    /** Backlog 139: a reply bridged from the Fediverse (a 1111 under a kind 1 note) is answered with a comment of that note. */
+    @Test
+    fun anAnswerToACommentUnderANoteIsBuiltOnTheDevice() = runBlocking {
+        val me = Keys.generate()
+        val alice = Keys.generate()
+        val bob = Keys.generate()
+        val author = alice.publicKey().toHex()
+        val dir = File(ctx.cacheDir, "note-answers-${System.nanoTime()}").apply { mkdirs() }
+        val e = NostrEngine.create(dir.absolutePath, LocalSigner(me.secretKey().toHex()), emptyList())
+        try {
+            val note = EventBuilder.textNote("plain").signWithKeys(alice)
+            val noteId = note.id().toHex()
+            val comment = EventBuilder(Kind(1111u), "from afar").tags(listOf(
+                listOf("E", noteId), listOf("K", "1"), listOf("P", author), listOf("e", noteId), listOf("k", "1"), listOf("p", author),
+            ).map { Tag.parse(it) }).signWithKeys(bob)
+            e.save(comment)
+            val parent = NoteMapper.note(comment)!!
+            assertEquals(true, parent.answerable)
+            val expected = listOf(listOf("E", noteId), listOf("K", "1"), listOf("P", author), listOf("e", parent.id), listOf("k", "1111"), listOf("p", bob.publicKey().toHex()))
+            val repo = NostrPublishRepository(e)
+            // the note not stored: the root from the comment's own tags
+            val named = e.eventById(repo.comment("thanks", parent.namedCommentRoot()!!, parent).eventId)!!
+            assertEquals(1111, named.kind().asU16().toInt())
+            assertEquals(expected, named.tags().toVec().map { it.asVec() })
+            // the note stored: the root as it loaded
+            e.save(note)
+            val loaded = e.eventById(repo.comment("thanks again", NoteMapper.note(note)!!, parent).eventId)!!
+            assertEquals(expected, loaded.tags().toVec().map { it.asVec() })
+            // the answer reads back as a comment under the same note, answerable in turn
+            val back = NoteMapper.note(loaded)!!
+            assertEquals(noteId, back.commentRootId)
+            assertEquals(parent.id, back.replyToId)
+            assertEquals(true, back.answerable)
+        } finally {
+            e.close()
+            dir.deleteRecursively()
+        }
+    }
 }

@@ -1,0 +1,4 @@
+- Notifiche per risposte, menzioni e citazioni: per impostazione predefinita dagli account che segui; mittente e testo restano nascosti finché non li attivi (Impostazioni › Notifiche)
+- Ricerca nei segnalibri: tocca la lente e filtra per testo o autore; la ricerca avviene sul tuo telefono
+- Rispondi ai commenti sotto una nota
+- Correzioni

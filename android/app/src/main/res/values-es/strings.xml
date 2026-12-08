@@ -354,6 +354,15 @@
     <string name="settings_dm_relays_hint">Aquí entregan otros tus mensajes; se publica como kind 10050. relay.monostr.com requiere iniciar sesión (NIP-42): Amber necesita el permiso para kind 22242, ver «Renovar permisos de Amber».</string>
     <string name="settings_dm_preview_name">Mostrar remitente en las notificaciones</string>
     <string name="settings_dm_preview_text">Mostrar el texto en las notificaciones</string>
+    <string name="settings_mentions_title">Respuestas y menciones</string>
+    <string name="settings_mentions_off">Desactivado</string>
+    <string name="settings_mentions_follows">Personas que sigues</string>
+    <string name="settings_mentions_everyone">Todos</string>
+    <string name="settings_mentions_hint">Se comprueba cada 15 minutos aproximadamente, cada hora con Tor.</string>
+    <string name="settings_mentions_show_sender">Mostrar remitente en las notificaciones</string>
+    <string name="settings_notif_sender_hint">Pide a los relays el nombre del remitente.</string>
+    <string name="settings_mentions_show_text">Mostrar el texto en las notificaciones</string>
+    <string name="settings_messages_title">Mensajes</string>
     <string name="settings_search_relays">Relays de búsqueda</string>
     <string name="settings_search_relays_hint">Solo para buscar nombres y texto completo (NIP-50), nunca para el feed. Lo que buscas llega a estos relays.</string>
     <string name="settings_search_relays_reset">Restaurar predeterminados</string>
@@ -536,12 +545,26 @@
         <item quantity="many">%1$d mensajes esperan a Amber</item>
         <item quantity="other">%1$d mensajes esperan a Amber</item>
     </plurals>
+    <string name="notif_mention_channel">Respuestas y menciones</string>
+    <string name="notif_mention_replied">%1$s respondió</string>
+    <string name="notif_mention_mentioned">%1$s te mencionó</string>
+    <string name="notif_mention_quoted">%1$s te citó</string>
+    <string name="notif_mention_new_reply">Nueva respuesta</string>
+    <string name="notif_mention_new_mention">Nueva mención</string>
+    <string name="notif_mention_new_quote">Nueva cita</string>
+    <plurals name="notif_mention_more">
+        <item quantity="one">+ %1$d más</item>
+        <item quantity="many">+ %1$d más</item>
+        <item quantity="other">+ %1$d más</item>
+    </plurals>
 
     <!-- bookmarks -->
     <string name="bookmarks_title">Marcadores</string>
     <string name="bookmarks_empty">Aún no hay marcadores. Toca el icono de marcador bajo una nota.</string>
     <string name="bookmarks_missing">Nota no encontrada (%1$s)</string>
     <string name="bookmarks_error_load">No se pudieron cargar los marcadores</string>
+    <string name="bookmarks_search_hint">Buscar marcadores</string>
+    <string name="bookmarks_no_match">Ningún marcador coincide</string>
     <string name="note_ref_label">nota</string>
     <string name="quote_missing">Nota no encontrada</string>
     <string name="quote_gone">Nota no encontrada</string>
@@ -919,7 +942,7 @@
     <string name="settings_sub_privacy">Tor, enlaces, previas, silenciados</string>
     <string name="settings_sub_relays">Tuyos, mensajes, búsqueda, PoW</string>
     <string name="settings_sub_monero">Monedero, watcher, importes, unidad</string>
-    <string name="settings_sub_notifications">Vista previa de mensajes</string>
+    <string name="settings_sub_notifications">Respuestas y menciones, vista previa de mensajes</string>
     <string name="settings_sub_content">Imágenes, GIF, reacciones, PoW</string>
     <string name="settings_sub_translation">Servicio, servidor propio</string>
     <string name="settings_sub_appearance">Tema, acento, idioma</string>

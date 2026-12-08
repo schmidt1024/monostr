@@ -57,4 +57,41 @@ class NotificationAccountTest {
         pending.update { if (it?.account == a) null else it }
         assertEquals(null, pending.value)
     }
+
+    private val note = "c".repeat(64)
+
+    @Test
+    fun `a mention tag belongs to its account only`() {
+        assertTrue(AccountNotifications.belongs(AccountNotifications.mentionTag(a), a))
+        assertFalse(AccountNotifications.belongs(AccountNotifications.mentionTag(a), b))
+    }
+
+    @Test
+    fun `mention tags of two accounts differ`() {
+        assertNotEquals(AccountNotifications.mentionTag(a), AccountNotifications.mentionTag(b))
+    }
+
+    @Test
+    fun `request codes of a note and of a peer with the same hex differ`() {
+        assertNotEquals(AccountNotifications.requestCode(a, "note:$note"), AccountNotifications.requestCode(a, note))
+    }
+
+    @Test
+    fun `a note target of another account switches first`() {
+        val target = PendingOpen(a, null, false, note = note)
+        assertEquals(OpenAction.SwitchThenOpen(a, null), resolveOpen(b, setOf(a, b), target.account, target.peer))
+    }
+
+    @Test
+    fun `a note target of a removed account is ignored`() {
+        val target = PendingOpen(a, null, false, notifications = true)
+        assertEquals(OpenAction.Ignore, resolveOpen(b, setOf(b), target.account, target.peer))
+    }
+
+    @Test
+    fun `should consume holds for a note target`() {
+        val target = PendingOpen(a, null, false, note = note)
+        assertTrue(shouldConsume(target, a))
+        assertFalse(shouldConsume(target, b))
+    }
 }

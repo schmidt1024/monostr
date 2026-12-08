@@ -352,6 +352,15 @@
     <string name="settings_dm_relays_hint">Dorthin liefern andere deine Nachrichten; wird als kind 10050 veröffentlicht. relay.monostr.com verlangt eine Anmeldung (NIP-42) – Amber braucht dafür die Berechtigung für kind 22242, siehe «Amber-Berechtigungen erneuern».</string>
     <string name="settings_dm_preview_name">Absender in Benachrichtigung zeigen</string>
     <string name="settings_dm_preview_text">Text in Benachrichtigung zeigen</string>
+    <string name="settings_mentions_title">Antworten und Erwähnungen</string>
+    <string name="settings_mentions_off">Aus</string>
+    <string name="settings_mentions_follows">Leute, denen du folgst</string>
+    <string name="settings_mentions_everyone">Alle</string>
+    <string name="settings_mentions_hint">Wird etwa alle 15 Minuten geprüft, mit Tor jede Stunde.</string>
+    <string name="settings_mentions_show_sender">Absender in Benachrichtigungen zeigen</string>
+    <string name="settings_notif_sender_hint">Fragt Relays nach dem Namen des Absenders.</string>
+    <string name="settings_mentions_show_text">Text in Benachrichtigungen zeigen</string>
+    <string name="settings_messages_title">Nachrichten</string>
     <string name="settings_search_relays">Such-Relays</string>
     <string name="settings_search_relays_hint">Nur für Namens- und Volltextsuche (NIP-50), nie für den Feed. Deine Suchbegriffe gehen an diese Relays.</string>
     <string name="settings_search_relays_reset">Standard wiederherstellen</string>
@@ -530,12 +539,25 @@
         <item quantity="one">%1$d Nachricht wartet auf Amber</item>
         <item quantity="other">%1$d Nachrichten warten auf Amber</item>
     </plurals>
+    <string name="notif_mention_channel">Antworten und Erwähnungen</string>
+    <string name="notif_mention_replied">%1$s hat geantwortet</string>
+    <string name="notif_mention_mentioned">%1$s hat dich erwähnt</string>
+    <string name="notif_mention_quoted">%1$s hat dich zitiert</string>
+    <string name="notif_mention_new_reply">Neue Antwort</string>
+    <string name="notif_mention_new_mention">Neue Erwähnung</string>
+    <string name="notif_mention_new_quote">Neues Zitat</string>
+    <plurals name="notif_mention_more">
+        <item quantity="one">+ %1$d weitere</item>
+        <item quantity="other">+ %1$d weitere</item>
+    </plurals>
 
     <!-- bookmarks -->
     <string name="bookmarks_title">Lesezeichen</string>
     <string name="bookmarks_empty">Noch keine Lesezeichen. Tippe das Lesezeichen-Icon unter einer Note.</string>
     <string name="bookmarks_missing">Note nicht gefunden (%1$s)</string>
     <string name="bookmarks_error_load">Lesezeichen konnten nicht geladen werden</string>
+    <string name="bookmarks_search_hint">Lesezeichen durchsuchen</string>
+    <string name="bookmarks_no_match">Kein Lesezeichen passt</string>
     <string name="note_ref_label">Notiz</string>
     <string name="quote_missing">Notiz nicht gefunden</string>
     <string name="quote_gone">Notiz nicht gefunden</string>
@@ -908,7 +930,7 @@
     <string name="settings_sub_privacy">Tor, Links, Vorschauen, Muten</string>
     <string name="settings_sub_relays">Eigene, Nachrichten, Suche, PoW</string>
     <string name="settings_sub_monero">Wallet, Watcher, Beträge, Einheit</string>
-    <string name="settings_sub_notifications">Nachrichtenvorschau</string>
+    <string name="settings_sub_notifications">Antworten und Erwähnungen, Nachrichtenvorschau</string>
     <string name="settings_sub_content">Bilder, GIFs, Reaktionen, PoW</string>
     <string name="settings_sub_translation">Dienst, eigener Server</string>
     <string name="settings_sub_appearance">Design, Akzent, Sprache</string>

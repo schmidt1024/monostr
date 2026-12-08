@@ -362,6 +362,15 @@
     <string name="settings_dm_relays_hint">Сюда другие доставляют ваши сообщения; публикуется как kind 10050. relay.monostr.com требует входа (NIP-42) – Amber нужно разрешение для kind 22242, см. «Обновить разрешения Amber».</string>
     <string name="settings_dm_preview_name">Показывать отправителя в уведомлениях</string>
     <string name="settings_dm_preview_text">Показывать текст в уведомлениях</string>
+    <string name="settings_mentions_title">Ответы и упоминания</string>
+    <string name="settings_mentions_off">Выкл.</string>
+    <string name="settings_mentions_follows">Ваши подписки</string>
+    <string name="settings_mentions_everyone">Все</string>
+    <string name="settings_mentions_hint">Проверка примерно каждые 15 минут, с Tor каждый час.</string>
+    <string name="settings_mentions_show_sender">Показывать отправителя в уведомлениях</string>
+    <string name="settings_notif_sender_hint">Запрашивает у релеев имя отправителя.</string>
+    <string name="settings_mentions_show_text">Показывать текст в уведомлениях</string>
+    <string name="settings_messages_title">Сообщения</string>
     <string name="settings_search_relays">Релеи поиска</string>
     <string name="settings_search_relays_hint">Только для поиска имён и полного текста (NIP-50), никогда для ленты. Ваши поисковые запросы уходят на эти релеи.</string>
     <string name="settings_search_relays_reset">Восстановить по умолчанию</string>
@@ -552,12 +561,27 @@
         <item quantity="many">%1$d сообщений ждут Amber</item>
         <item quantity="other">%1$d сообщения ждут Amber</item>
     </plurals>
+    <string name="notif_mention_channel">Ответы и упоминания</string>
+    <string name="notif_mention_replied">%1$s ответил(а)</string>
+    <string name="notif_mention_mentioned">%1$s упомянул(а) вас</string>
+    <string name="notif_mention_quoted">%1$s процитировал(а) вас</string>
+    <string name="notif_mention_new_reply">Новый ответ</string>
+    <string name="notif_mention_new_mention">Новое упоминание</string>
+    <string name="notif_mention_new_quote">Новая цитата</string>
+    <plurals name="notif_mention_more">
+        <item quantity="one">+ ещё %1$d</item>
+        <item quantity="few">+ ещё %1$d</item>
+        <item quantity="many">+ ещё %1$d</item>
+        <item quantity="other">+ ещё %1$d</item>
+    </plurals>
 
     <!-- bookmarks -->
     <string name="bookmarks_title">Закладки</string>
     <string name="bookmarks_empty">Закладок пока нет. Нажмите значок закладки под заметкой.</string>
     <string name="bookmarks_missing">Заметка не найдена (%1$s)</string>
     <string name="bookmarks_error_load">Не удалось загрузить закладки</string>
+    <string name="bookmarks_search_hint">Поиск по закладкам</string>
+    <string name="bookmarks_no_match">Нет подходящих закладок</string>
     <string name="note_ref_label">заметка</string>
     <string name="quote_missing">Заметка не найдена</string>
     <string name="quote_gone">Заметка не найдена</string>
@@ -948,7 +972,7 @@
     <string name="settings_sub_privacy">Tor, ссылки, превью, скрытые</string>
     <string name="settings_sub_relays">Ваши, сообщения, поиск, PoW</string>
     <string name="settings_sub_monero">Кошелёк, watcher, суммы, единица</string>
-    <string name="settings_sub_notifications">Предпросмотр сообщений</string>
+    <string name="settings_sub_notifications">Ответы и упоминания, предпросмотр сообщений</string>
     <string name="settings_sub_content">Картинки, GIF, реакции, PoW</string>
     <string name="settings_sub_translation">Сервис, свой сервер</string>
     <string name="settings_sub_appearance">Тема, акцент, язык</string>

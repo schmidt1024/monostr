@@ -338,6 +338,7 @@ class NostrSession @Inject constructor(
     val bridge: SignerBridge,
     private val http: OkHttpClient,
     private val tipSettings: TipSettingsStore,
+    private val mentionSettings: com.monostr.app.data.MentionSettingsStore,
     private val dmSettings: DmSettingsStore,
     private val searchRelayStore: SearchRelayStore,
     private val hints: HintStore,
@@ -382,6 +383,24 @@ class NostrSession @Inject constructor(
     private val ownListsCache = FileOwnListsCache(context.noBackupFilesDir)
 
     companion object {
+        /** What every login marks: the tip read marks come back (or start at [now]) and the mention floor is [now]. */
+        internal suspend fun markLogin(tips: TipSettingsStore, mentions: com.monostr.app.data.MentionSettingsStore, pubkey: String, now: Long) {
+            // the floor first and on its own: a tip mark write that throws must not leave a kept old floor (a burst of old replies)
+            loginStep { mentions.setFloor(now) }
+            loginStep { tips.restoreReadMarks(pubkey, now) }
+        }
+
+        /** One best effort step of [markLogin]: a failed write does not keep the next one from running. */
+        private suspend fun loginStep(write: suspend () -> Unit) {
+            try {
+                write()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // the next login or setup writes it again
+            }
+        }
+
         val RESTORE_FAILED: UiText = uiText(R.string.session_restore_failed)
         /** Logout waits at most this long for the drafts' pictures to leave the server. */
         private const val DRAFT_CLEANUP_MS = 5_000L
@@ -614,8 +633,12 @@ class NostrSession @Inject constructor(
         }
     }
 
-    /** The read marks [pubkey] had at its last logout on this device, or "now" for an account new here. */
-    private suspend fun restoreReadMarks(pubkey: String) = bestEffort { tipSettings.restoreReadMarks(pubkey, System.currentTimeMillis() / 1000) }
+    /**
+     * The read marks [pubkey] had at its last logout on this device, or "now" for an account new here. The mention floor is
+     * always "now" (backlog 138): nothing from before a login is notified. [takeKeptSettings] runs before the login, so a floor
+     * that came back with the kept settings is overwritten here.
+     */
+    private suspend fun restoreReadMarks(pubkey: String) = bestEffort { markLogin(tipSettings, mentionSettings, pubkey, System.currentTimeMillis() / 1000) }
 
     /** The persisted session runs: shown, scheduled, and its pending setup (if any) goes out. */
     private suspend fun activate(ready: Ready) {

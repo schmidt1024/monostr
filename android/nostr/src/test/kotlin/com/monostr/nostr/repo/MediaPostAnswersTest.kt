@@ -117,10 +117,81 @@ class MediaPostAnswersTest {
         val post = NoteMapper.note(mediaEvent(21))!!
         val noAuthor = EventBuilder(Kind(1111u), "c").tags(listOf(listOf("E", post.id), listOf("K", "21"), listOf("e", post.id), listOf("k", "21")).map { Tag.parse(it) }).signWithKeys(bob)
         val badAuthor = EventBuilder(Kind(1111u), "c").tags(listOf(listOf("E", post.id), listOf("K", "21"), listOf("P", "not-a-key")).map { Tag.parse(it) }).signWithKeys(bob)
-        val underNote = EventBuilder(Kind(1111u), "c").tags(listOf(listOf("E", post.id), listOf("K", "1"), listOf("P", author)).map { Tag.parse(it) }).signWithKeys(bob)
-        for (ev in listOf(noAuthor, badAuthor, underNote)) assertNull(NoteMapper.note(ev)!!.namedCommentRoot(), ev.asJson())
+        val underArticle = EventBuilder(Kind(1111u), "c").tags(listOf(listOf("E", post.id), listOf("K", "30023"), listOf("P", author)).map { Tag.parse(it) }).signWithKeys(bob)
+        for (ev in listOf(noAuthor, badAuthor, underArticle)) assertNull(NoteMapper.note(ev)!!.namedCommentRoot(), ev.asJson())
         // a post is no comment: it names no root of its own
         assertNull(post.namedCommentRoot())
+    }
+
+    /** Bob's comment under Alice's kind 1 [note], as the Fediverse bridge writes it (root and parent the note). */
+    private fun bridged(note: Note): Event = commentUnder(note)
+
+    @Test
+    fun `backlog 139 - an answer to a comment under a note is a comment with the note as root and the comment as parent`() = runTest {
+        val e = engine()
+        val repo = NostrPublishRepository(e)
+        val note = NoteMapper.note(EventBuilder.textNote("plain").signWithKeys(alice).also { e.save(it) })!!
+        val parent = NoteMapper.note(bridged(note).also { e.save(it) })!!
+        val r = repo.comment("thanks", note, parent)
+        assertEquals(1111, e.eventById(r.eventId)!!.kindInt())
+        assertEquals(
+            listOf(listOf("E", note.id), listOf("K", "1"), listOf("P", author), listOf("e", parent.id), listOf("k", "1111"), listOf("p", bob.publicKey().toHex())),
+            tags(e, r.eventId),
+        )
+        // one level down: the answer to the own answer names it as parent, the note stays the root
+        val mine = NoteMapper.note(e.eventById(r.eventId)!!)!!
+        assertEquals(Triple(note.id, 1, author), Triple(mine.commentRootId, mine.commentRootKind, mine.commentRootAuthor))
+        val again = repo.comment("and more", note, mine)
+        assertEquals(
+            // no p for the own key: the library leaves the signer out of its own event's p tags, as for every comment
+            listOf(listOf("E", note.id), listOf("K", "1"), listOf("P", author), listOf("e", mine.id), listOf("k", "1111")),
+            tags(e, again.eventId),
+        )
+        e.close()
+    }
+
+    @Test
+    fun `backlog 139 - under the user's own note the answer still names the own key as root author`() = runTest {
+        // the common case: someone answers the user's note from the Fediverse. The library leaves the signer out of the
+        // lowercase p tags; the root author P must stay, and the commenter is still told by p
+        val e = engine()
+        val own = NoteMapper.note(EventBuilder.textNote("mine").signWithKeys(me).also { e.save(it) })!!
+        val parent = NoteMapper.note(bridged(own).also { e.save(it) })!!
+        val r = NostrPublishRepository(e).comment("thanks", own, parent)
+        assertEquals(
+            listOf(listOf("E", own.id), listOf("K", "1"), listOf("P", me.publicKey().toHex()), listOf("e", parent.id), listOf("k", "1111"), listOf("p", bob.publicKey().toHex())),
+            tags(e, r.eventId),
+        )
+        val back = NoteMapper.note(e.eventById(r.eventId)!!)!!
+        assertEquals(me.publicKey().toHex(), back.commentRootAuthor)
+        e.close()
+    }
+
+    @Test
+    fun `backlog 139 - with the note not stored the comment's own E K and P name the root`() = runTest {
+        val e = engine()
+        val note = NoteMapper.note(EventBuilder.textNote("plain").signWithKeys(alice))!!
+        val parent = NoteMapper.note(bridged(note).also { e.save(it) })!!
+        val root = parent.namedCommentRoot()!!
+        assertEquals(Triple(note.id, 1, author), Triple(root.id, root.kind, root.author))
+        val r = NostrPublishRepository(e).comment("thanks", root, parent)
+        assertEquals(
+            listOf(listOf("E", note.id), listOf("K", "1"), listOf("P", author), listOf("e", parent.id), listOf("k", "1111"), listOf("p", bob.publicKey().toHex())),
+            tags(e, r.eventId),
+        )
+        e.close()
+    }
+
+    @Test
+    fun `backlog 139 - a note as root is refused when the parent is not a comment`() = runTest {
+        val e = engine()
+        val repo = NostrPublishRepository(e)
+        val note = NoteMapper.note(EventBuilder.textNote("plain").signWithKeys(alice).also { e.save(it) })!!
+        val reply = NoteMapper.note(EventBuilder.textNote("a reply").signWithKeys(bob).also { e.save(it) })!!
+        assertTrue(runCatching { repo.comment("x", note, reply) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { repo.comment("x", note, note) }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(0, mine(e, 1111))
+        e.close()
     }
 
     @Test
@@ -252,14 +323,16 @@ class MediaPostAnswersTest {
         EventBuilder(Kind(1111u), "c").tags(listOf(listOf("E", root), listOf("K", rootKind.toString()), listOf("e", root), listOf("k", rootKind.toString())).map { Tag.parse(it) }).signWithKeys(alice)
 
     @Test
-    fun `Reply is offered on a picture post and on a comment under one, a poll or an article, not under a note`() {
+    fun `Reply is offered on a picture post and on a comment under one, a poll, an article or (backlog 139) a note`() {
         for (kind in listOf(20, 21, 22)) assertTrue(NoteMapper.note(mediaEvent(kind))!!.answerable, "kind $kind")
         val underArticle = NoteMapper.note(
             EventBuilder(Kind(1111u), "c").tags(listOf(listOf("A", "30023:$author:post"), listOf("K", "30023"), listOf("a", "30023:$author:post"), listOf("k", "30023")).map { Tag.parse(it) }).signWithKeys(alice),
         )!!
         for (kind in listOf(20, 21, 22, 1068)) assertTrue(NoteMapper.note(comment(kind))!!.answerable, "comment under kind $kind")
         assertTrue(underArticle.answerable)
-        assertFalse(NoteMapper.note(comment(1))!!.answerable)
+        assertTrue(NoteMapper.note(comment(1))!!.answerable)
+        // a comment that names a root of a kind nothing answers by id (a profile) has no Reply
+        assertFalse(NoteMapper.note(comment(0))!!.answerable)
     }
 
     @Test

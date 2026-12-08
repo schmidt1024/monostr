@@ -7,6 +7,7 @@ import com.monostr.nostr.NostrEngine
 import com.monostr.nostr.model.Nip10
 import com.monostr.nostr.model.Note
 import com.monostr.nostr.model.NoteMapper
+import com.monostr.nostr.model.NoteMedia
 import com.monostr.nostr.model.PostKinds
 import com.monostr.tips.Kinds
 import com.monostr.tips.PaymentInfo
@@ -55,6 +56,8 @@ data class NotificationItem(
     val powBits: Int = 0,
     /** Backlog 81: the NIP-10 thread root of a reply, so a muted conversation matches without the parent note being known. */
     val rootId: String? = null,
+    /** A reply, mention or quote with a content warning or an adult hashtag (same rule as `Note.isSensitive`); false for every other kind. */
+    val sensitive: Boolean = false,
 )
 
 /** The note a notification is about (spec 11-C §2.4). */
@@ -69,6 +72,8 @@ sealed interface AboutNote {
 interface NotificationsRepository {
     /** Local items, newest first. */
     suspend fun list(limit: Int = 100): List<NotificationItem>
+    /** The newest [limit] stored note items only (reply, mention, quote), newest first; database only, never a relay, withdrawn and expired left out as in [list]. */
+    suspend fun noteItems(limit: Int = 100, since: Long = 0): List<NotificationItem>
     /** Spec perf 3.6: the stored notes [ids] name, found or withdrawn, from the database only (never a relay, never throws); ids not stored are left out. */
     suspend fun localNotes(ids: Set<String>): Map<String, AboutNote>
     /** The notes [ids] name: local first, the rest in one relay request; an id no relay had is `Missing` without a new request for 10 minutes; never throws; every id is a key. */
@@ -112,6 +117,16 @@ class NostrNotificationsRepository(
         // (was 10-20 rust calls per event); NIP-09 for what the database could not refuse (spec 11-C §2.3)
         val decoded = engine.query(filter(limit, null)).map { it to NoteMapper.decoded(it) }
         Withdrawn.filterDecoded(engine, decoded, now()).mapNotNull { map(it.second, ownInfo) }.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun noteItems(limit: Int, since: Long): List<NotificationItem> = withContext(Dispatchers.IO) {
+        var filter = Filter().kinds(NOTE_KINDS.map { Kind(it.toUShort()) }).pubkey(PublicKey.parse(me))
+            .until(Timestamp.fromSecs((now() + FUTURE_SKEW_SECONDS).toULong())).limit(limit.toULong())
+        // the caller's lower bound: a run with nothing new decodes nothing (Pixel 2026-12-08: 100 events cost 125 to 313 ms)
+        if (since > 0) filter = filter.since(Timestamp.fromSecs(since.toULong()))
+        val decoded = engine.query(filter).map { it to NoteMapper.decoded(it) }
+        // note items never read the payment info (tips are not among them)
+        Withdrawn.filterDecoded(engine, decoded, now()).mapNotNull { map(it.second, PaymentInfo.Disabled) }.sortedByDescending { it.createdAt }
     }
 
     /** The last [MEMO_CAPACITY] found or withdrawn notes; a missing one is asked for again after [missingTtlSeconds]. */
@@ -257,10 +272,15 @@ class NostrNotificationsRepository(
             1, Kinds.COMMENT, Kinds.POLL -> {
                 val refs = Nip10.parse(tags)
                 val quoted = tags.firstOrNull { it.size >= 2 && it[0] == "q" && HEX64.matches(it[1]) }?.get(1)
+                val sensitive = NoteMedia.isSensitive(
+                    contentWarning = tags.firstOrNull { it.isNotEmpty() && it[0] == "content-warning" }?.let { it.getOrNull(1) ?: "" },
+                    hashtags = tags.filter { it.size >= 2 && it[0] == "t" }.map { it[1].lowercase() },
+                    content = event.content,
+                )
                 when {
-                    refs.replyToId != null -> NotificationItem(id, NotificationKind.REPLY, author, at, id, refs.replyToId, event.content, null, Nip13.effectiveBits(id, event.tags), refs.rootId)
-                    quoted != null -> NotificationItem(id, NotificationKind.QUOTE, author, at, id, quoted, event.content, null, Nip13.effectiveBits(id, event.tags))
-                    else -> NotificationItem(id, NotificationKind.MENTION, author, at, id, null, event.content, null, Nip13.effectiveBits(id, event.tags))
+                    refs.replyToId != null -> NotificationItem(id, NotificationKind.REPLY, author, at, id, refs.replyToId, event.content, null, Nip13.effectiveBits(id, event.tags), refs.rootId, sensitive)
+                    quoted != null -> NotificationItem(id, NotificationKind.QUOTE, author, at, id, quoted, event.content, null, Nip13.effectiveBits(id, event.tags), sensitive = sensitive)
+                    else -> NotificationItem(id, NotificationKind.MENTION, author, at, id, null, event.content, null, Nip13.effectiveBits(id, event.tags), sensitive = sensitive)
                 }
             }
             // backlog 135: a generic repost (kind 16) of a poll or a picture or video post reads like a kind 6
@@ -287,6 +307,7 @@ class NostrNotificationsRepository(
 
     private companion object {
         val KINDS = listOf(1, 6, 7, Kinds.TIP_RECEIPT, Kinds.COMMENT, Kinds.POLL, PostKinds.GENERIC_REPOST)
+        val NOTE_KINDS = listOf(1, Kinds.COMMENT, Kinds.POLL)
         /** What a like or repost may call "your note": the user's notes, polls, picture and video posts and reposts. */
         val OWN_KINDS = listOf(1, 6, Kinds.POLL, PostKinds.GENERIC_REPOST) + PostKinds.MEDIA
         /** What a notification may be about: [OWN_KINDS] and comments (a reply's parent). */

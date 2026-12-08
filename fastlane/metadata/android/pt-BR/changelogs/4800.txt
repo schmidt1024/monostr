@@ -1,0 +1,4 @@
+- Notificações de respostas, menções e citações: por padrão das contas que você segue; remetente e texto ficam ocultos até você ativá-los (Configurações › Notificações)
+- Busca nos marcadores: toque na lupa e filtre por texto ou autor; a busca acontece no seu telefone
+- Responder a comentários abaixo de uma nota
+- Correções

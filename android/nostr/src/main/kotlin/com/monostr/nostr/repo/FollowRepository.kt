@@ -50,6 +50,8 @@ interface FollowRepository {
      * proved there is none. Emits again after every accepted write.
      */
     fun followed(): Flow<Set<String>?>
+    /** The `p` set of the newest stored own kind 3, null when none is stored; the database only (no relay, no index relay, no wait), never throws. */
+    suspend fun followedStored(): Set<String>?
     /**
      * Spec 2026-10-27 §5: one kind 3 adding every pubkey of [pubkeys] not yet followed (the own key is skipped);
      * returns the ones added, empty = nothing written. Same errors as [follow].
@@ -116,6 +118,16 @@ class NostrFollowRepository(
         val loaded = mutex.withLock { load() }
         snapshot.value = loaded
         emitAll(snapshot.filterNotNull().map { s -> s.followed.takeIf { s.known } }.distinctUntilChanged())
+    }
+
+    // no lock: [load] holds it across a relay fetch. A database read sees one stored list or the next (both are stored lists),
+    // and [snapshotOf] touches only the volatile [memo], replaced whole: two readers at once at worst both decode the same event.
+    override suspend fun followedStored(): Set<String>? = try {
+        engine.query(filter()).firstOrNull()?.let { snapshotOf(it).followed }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     override suspend fun follow(pubkey: String) {

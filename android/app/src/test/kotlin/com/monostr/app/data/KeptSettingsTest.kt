@@ -135,6 +135,20 @@ class KeptSettingsTest {
     }
 
     @Test
+    fun `the mention choices come back`() = runBlocking<Unit> {
+        val before = PrefsMentionSettingsStore(store(alice))
+        before.setMode(MentionNotifyMode.EVERYONE); before.setShowSender(true); before.setShowText(true)
+        val entries = KeptSettings.encode(store(alice).data.first())
+
+        val fresh = PreferenceDataStoreFactory.create(scope = scope) { File(tmp, "fresh.preferences_pb") }
+        fresh.edit { KeptSettings.decodeInto(it, entries) }
+        val back = PrefsMentionSettingsStore(fresh)
+        assertEquals(MentionNotifyMode.EVERYONE, back.mode.first())
+        assertTrue(back.showSender.first())
+        assertTrue(back.showText.first())
+    }
+
+    @Test
     fun `a damaged package restores nothing`() = runBlocking<Unit> {
         fill(alice)
         kept.keep(SelfSigner(alice))

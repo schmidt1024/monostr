@@ -352,6 +352,15 @@
     <string name="settings_dm_relays_hint">Diğerleri mesajlarını buraya iletir; kind 10050 olarak yayımlanır. relay.monostr.com oturum açma gerektirir (NIP-42) – Amber\'ın kind 22242 izni gerekir, bkz. “Amber izinlerini yenile”.</string>
     <string name="settings_dm_preview_name">Bildirimlerde göndereni göster</string>
     <string name="settings_dm_preview_text">Bildirimlerde mesaj metnini göster</string>
+    <string name="settings_mentions_title">Yanıtlar ve bahsetmeler</string>
+    <string name="settings_mentions_off">Kapalı</string>
+    <string name="settings_mentions_follows">Takip ettiklerin</string>
+    <string name="settings_mentions_everyone">Herkes</string>
+    <string name="settings_mentions_hint">Yaklaşık 15 dakikada bir, Tor ile saatte bir kontrol edilir.</string>
+    <string name="settings_mentions_show_sender">Bildirimlerde göndereni göster</string>
+    <string name="settings_notif_sender_hint">Gönderenin adını relay\'lerden ister.</string>
+    <string name="settings_mentions_show_text">Bildirimlerde metni göster</string>
+    <string name="settings_messages_title">Mesajlar</string>
     <string name="settings_search_relays">Arama röleleri</string>
     <string name="settings_search_relays_hint">Yalnızca ad ve tam metin araması için (NIP-50), akış için asla. Arama terimlerin bu rölelere gider.</string>
     <string name="settings_search_relays_reset">Varsayılanlara dön</string>
@@ -530,12 +539,25 @@
         <item quantity="one">%1$d mesaj Amber\'ı bekliyor</item>
         <item quantity="other">%1$d mesaj Amber\'ı bekliyor</item>
     </plurals>
+    <string name="notif_mention_channel">Yanıtlar ve bahsetmeler</string>
+    <string name="notif_mention_replied">%1$s yanıt verdi</string>
+    <string name="notif_mention_mentioned">%1$s senden bahsetti</string>
+    <string name="notif_mention_quoted">%1$s seni alıntıladı</string>
+    <string name="notif_mention_new_reply">Yeni yanıt</string>
+    <string name="notif_mention_new_mention">Yeni bahsetme</string>
+    <string name="notif_mention_new_quote">Yeni alıntı</string>
+    <plurals name="notif_mention_more">
+        <item quantity="one">+ %1$d tane daha</item>
+        <item quantity="other">+ %1$d tane daha</item>
+    </plurals>
 
     <!-- bookmarks -->
     <string name="bookmarks_title">Yer imleri</string>
     <string name="bookmarks_empty">Henüz yer imi yok. Bir notun altındaki yer imi simgesine dokun.</string>
     <string name="bookmarks_missing">Not bulunamadı (%1$s)</string>
     <string name="bookmarks_error_load">Yer imleri yüklenemedi</string>
+    <string name="bookmarks_search_hint">Yer imlerinde ara</string>
+    <string name="bookmarks_no_match">Eşleşen yer imi yok</string>
     <string name="note_ref_label">not</string>
     <string name="quote_missing">Not bulunamadı</string>
     <string name="quote_gone">Not bulunamadı</string>
@@ -908,7 +930,7 @@
     <string name="settings_sub_privacy">Tor, bağlantı, önizleme, sessiz</string>
     <string name="settings_sub_relays">Sizinkiler, mesajlar, arama, PoW</string>
     <string name="settings_sub_monero">Cüzdan, watcher, tutarlar, birim</string>
-    <string name="settings_sub_notifications">Mesaj önizlemesi</string>
+    <string name="settings_sub_notifications">Yanıtlar ve bahsetmeler, mesaj önizlemesi</string>
     <string name="settings_sub_content">Resimler, GIF\'ler, tepkiler, PoW</string>
     <string name="settings_sub_translation">Hizmet, kendi sunucun</string>
     <string name="settings_sub_appearance">Tema, vurgu, dil</string>

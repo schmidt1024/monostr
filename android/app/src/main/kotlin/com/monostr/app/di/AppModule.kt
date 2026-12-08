@@ -57,6 +57,7 @@ object AppModule {
     @Provides @Singleton fun translateClient(http: OkHttpClient): com.monostr.app.translate.TranslateClient = com.monostr.app.translate.TranslateClient(http)
     @Provides @Singleton fun languageDetector(): com.monostr.app.translate.LanguageDetector = com.monostr.app.translate.LanguageDetector()
     @Provides @Singleton fun dmSettings(prefs: AccountPrefs): DmSettingsStore = PrefsDmSettingsStore(prefs)
+    @Provides @Singleton fun mentionSettings(prefs: AccountPrefs): MentionSettingsStore = PrefsMentionSettingsStore(prefs)
     @Provides @Singleton fun hints(prefs: AccountPrefs): HintStore = PrefsHintStore(prefs)
     @Provides @Singleton fun drafts(prefs: AccountPrefs): DraftStore = PrefsDraftStore(prefs)
     @Provides @Singleton fun articleDrafts(@ApplicationContext ctx: Context): ArticleDraftStore = FileArticleDraftStore(ctx.noBackupFilesDir, Dispatchers.IO)

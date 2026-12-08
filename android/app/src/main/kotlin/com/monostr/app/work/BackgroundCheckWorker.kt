@@ -202,8 +202,9 @@ internal suspend fun <R : Any> checkSession(
 
 /**
  * Runs every 15 minutes, 60 with Tor ([backgroundIntervalMinutes]), while the app is not visible (no push server, spec 5.7): one session
- * start for the DM check ([checkDms]) and the tip check ([checkTips]). Until 2026-11-02 they were two periodic workers, each starting the
- * engine, its relay connections and everything behind the startup gate on its own. The foreground app syncs both itself,
+ * start for the DM check ([checkDms]), the tip check ([checkTips]) and the reply and mention check ([checkMentions]). Until 2026-11-02
+ * the first two were periodic workers of their own, each starting the engine, its relay connections and everything behind the startup
+ * gate on its own. The foreground app syncs all three itself,
  * so a run while it is visible does nothing. Uses Hilt entry points instead of hilt-work.
  */
 class BackgroundCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -229,6 +230,7 @@ class BackgroundCheckWorker(context: Context, params: WorkerParameters) : Corout
     private suspend fun check(): Boolean {
         val dmDeps = EntryPointAccessors.fromApplication(applicationContext, DmCheckWorker.Deps::class.java)
         val tipDeps = EntryPointAccessors.fromApplication(applicationContext, TipCheckWorker.Deps::class.java)
+        val mentionDeps = EntryPointAccessors.fromApplication(applicationContext, MentionCheckDeps::class.java)
         val session = dmDeps.session()
         // the process may have been woken only for this job; track whether we are the ones starting the engine
         var startedHere = false
@@ -244,13 +246,23 @@ class BackgroundCheckWorker(context: Context, params: WorkerParameters) : Corout
             ) { ready ->
                 // spec perf2 A2 (4): a worker session has no feed to protect
                 ready.startupGate.open("worker")
-                // both parts run whatever the other did; one that failed asks for a retry of the whole run (both are idempotent:
+                // every part runs whatever the others did; one that failed asks for a retry of the whole run (all are idempotent:
                 // watermarks). Tips first: short, about money, and a DM sync that hangs must not keep them back.
-                val tips = runPart { checkTips(applicationContext, session, ready, tipDeps.settings()) }
+                var tipsRefreshed = false
+                val tips = runPart { checkTips(applicationContext, session, ready, tipDeps.settings()).also { tipsRefreshed = it.refreshed }.ok }
                 // logged out while the tip part ran: nothing of that account may be posted any more
                 if ((session.state.value as? SessionState.Active)?.ready !== ready) return@checkSession true
+                // backlog 138: replies, mentions and quotes from the notifications the tip part fetched (or one fetch of its own)
+                val mentions = runPart {
+                    checkMentions(
+                        applicationContext, session, ready, mentionDeps.mentionSettings(),
+                        readAt = { tipDeps.settings().notificationsReadAt.first() },
+                        powBits = { mentionDeps.uiSettings().powFilterBits.first() },
+                        refreshed = tipsRefreshed,
+                    )
+                }
                 val dms = runPart { checkDms(applicationContext, session, ready, dmDeps.dmSettings()) }
-                dms && tips
+                dms && tips && mentions
             }
         } finally {
             PerfTrace.mark("worker: ${android.os.SystemClock.elapsedRealtime() - wallStart} ms wall, process cpu ${android.os.Process.getElapsedCpuTime() - cpuStart} ms, engine started here: $startedHere")

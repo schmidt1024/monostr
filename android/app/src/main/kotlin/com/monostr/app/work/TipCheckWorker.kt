@@ -36,21 +36,25 @@ import kotlinx.coroutines.CancellationException
  * Pure part of the background check: which tips are new since the watermark. The first run only sets the
  * watermark. Receipts in the same second as the watermark are fetched again (`since - 1`) and kept out of
  * the result by [Outcome.notified], the ids already reported (capped at [NOTIFIED_CAP], oldest dropped).
+ * The fetch reaches back at least a day for the reply and mention part ([MentionCheckPlan.MAX_AGE_S]).
  */
 object TipChecker {
     const val NOTIFIED_CAP = 200
 
-    data class Outcome(val fresh: List<NotificationItem>, val watermark: Long, val notified: Set<String>)
+    /** [refreshed]: whether this check asked the relays for new notifications (not on the first run). */
+    data class Outcome(val fresh: List<NotificationItem>, val watermark: Long, val notified: Set<String>, val refreshed: Boolean)
 
     suspend fun check(notifications: NotificationsRepository, since: Long, now: Long, notified: Set<String>): Outcome {
-        if (since == 0L) return Outcome(emptyList(), now, notified)
-        notifications.refresh(since = since - 1)
+        if (since == 0L) return Outcome(emptyList(), now, notified, refreshed = false)
+        // the reply and mention part reads the same fetch and needs a day back: a reply that reached a relay late must not fall
+        // behind the tip watermark (backlog 138); the tips below still start at the watermark
+        notifications.refresh(since = minOf(since, now - MentionCheckPlan.MAX_AGE_S) - 1)
         val fresh = notifications.list()
             .filter { it.kind == NotificationKind.TIP && it.createdAt >= since && it.id !in notified }
             .sortedBy { it.createdAt }
         val updated = LinkedHashSet(notified).apply { fresh.forEach { add(it.id) } }
         while (updated.size > NOTIFIED_CAP) updated.remove(updated.first())
-        return Outcome(fresh, fresh.lastOrNull()?.createdAt ?: since, updated)
+        return Outcome(fresh, fresh.lastOrNull()?.createdAt ?: since, updated, refreshed = true)
     }
 }
 
@@ -107,8 +111,11 @@ class TipCheckWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
-/** The tip part of [BackgroundCheckWorker]: new receipts since the watermark become notifications. False: try again later. */
-internal suspend fun checkTips(context: Context, session: NostrSession, ready: Ready, settings: TipSettingsStore): Boolean {
+/** What the tip part did: [ok] false asks for a retry; [refreshed] says the notifications were fetched from the relays this run. */
+internal data class TipPart(val ok: Boolean, val refreshed: Boolean)
+
+/** The tip part of [BackgroundCheckWorker]: new receipts since the watermark become notifications. */
+internal suspend fun checkTips(context: Context, session: NostrSession, ready: Ready, settings: TipSettingsStore): TipPart {
     // logged out while this ran (the lookups suspend): nothing of that account may be posted or marked any more
     fun gone() = (session.state.value as? SessionState.Active)?.ready !== ready
     val outcome = try {
@@ -116,9 +123,10 @@ internal suspend fun checkTips(context: Context, session: NostrSession, ready: R
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        return false
+        return TipPart(ok = false, refreshed = false)
     }
-    if (gone()) return true
+    val done = TipPart(ok = true, refreshed = outcome.refreshed)
+    if (gone()) return done
     if (outcome.fresh.isNotEmpty()) {
         val notifier = TipNotifier(context)
         for (item in outcome.fresh) {
@@ -135,20 +143,20 @@ internal suspend fun checkTips(context: Context, session: NostrSession, ready: R
                 }
             }
             val unit = settings.amountUnit.first()
-            if (gone()) return true
+            if (gone()) return done
             notifier.show(ready.pubkey, name, item, unit)
         }
     }
     // receipts the check stored show in the badge and an open screen without waiting for their next reload (spec perf 3.6)
     ready.notificationsStore.reloadLocal()
-    if (gone()) return true
+    if (gone()) return done
     try {
         settings.setLastTipNotifiedAt(outcome.watermark)
         settings.setNotifiedReceiptIds(outcome.notified)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        return false
+        return done.copy(ok = false)
     }
-    return true
+    return done
 }

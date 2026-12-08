@@ -34,6 +34,9 @@ data class NoteMedia(
          * `#buttstr` came through unblurred in `#monero`). Deliberately short and unambiguous: no `#model`, `#gym`, `#lovestr`.
          */
         val ADULT_TAGS = setOf("nsfw", "nudestr", "boobstr", "buttstr", "nude", "nudes", "porn", "pornstr", "onlyfans", "xxx", "hentai")
+        /** Spec 3.1: a NIP-36 content warning, an adult hashtag (lowercase [hashtags]) or one in the [content]; the rule behind [Note.isSensitive] and the mention notifications. */
+        fun isSensitive(contentWarning: String?, hashtags: Collection<String>, content: String): Boolean =
+            contentWarning != null || hashtags.any { it in ADULT_TAGS } || NSFW.containsMatchIn(content)
         /** One of [ADULT_TAGS] as a whole hashtag, anywhere in the content. */
         val NSFW = Regex("(?<![\\p{L}\\p{N}_])#(?:${ADULT_TAGS.joinToString("|")})(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE) // regex
         private val URL = Regex("https?://[^\\s<>\"']+") // regex

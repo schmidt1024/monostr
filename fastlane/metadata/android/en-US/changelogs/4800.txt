@@ -1,0 +1,4 @@
+- Notifications for replies, mentions and quotes: from people you follow by default; sender and text stay hidden until you turn them on (Settings › Notifications)
+- Search in Bookmarks: tap the magnifier and filter by text or author; the search runs on your phone
+- Reply to comments under a note
+- Fixes

@@ -110,6 +110,23 @@ class FeedKindsCardTest {
     }
 
     @Test
+    fun aCommentUnderANoteOffersReply() {
+        // backlog 139: a reply bridged from the Fediverse, a 1111 whose root is a kind 1 note
+        val underNote = Note("7".repeat(64), bob, "from afar", 1100, 1111, null, "4".repeat(64), null, emptyList(), commentRootId = "4".repeat(64), commentRootKind = 1, commentRootAuthor = alice)
+        set(NoteUi(underNote, Profile.empty(bob), Profile.empty(bob)))
+        assertEquals(1, nodes("note-like-77777777").size)
+        assertEquals(1, nodes("note-reply-77777777").size)
+    }
+
+    @Test
+    fun aCommentThatNamesNoRootOffersNoReply() {
+        val loose = Note("9".repeat(64), bob, "lost", 1100, 1111, null, null, null, emptyList())
+        set(NoteUi(loose, Profile.empty(bob), Profile.empty(bob)))
+        assertEquals(1, nodes("note-like-99999999").size)
+        assertEquals(0, nodes("note-reply-99999999").size)
+    }
+
+    @Test
     fun aCommentUnderAPollOffersReply() {
         val underPoll = Note("6".repeat(64), bob, "pizza!", 1100, 1111, null, "3".repeat(64), null, emptyList(), commentRootId = "3".repeat(64), commentRootKind = 1068)
         set(NoteUi(underPoll, Profile.empty(bob), Profile.empty(bob)))

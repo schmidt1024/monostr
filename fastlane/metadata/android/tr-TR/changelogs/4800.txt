@@ -1,0 +1,4 @@
+- Yanıtlar, bahsetmeler ve alıntılar için bildirimler: varsayılan olarak takip ettiğiniz hesaplardan; gönderen ve metin, siz açana kadar gizli kalır (Ayarlar › Bildirimler)
+- Yer imlerinde arama: büyütece dokunun, metne veya yazara göre filtreleyin; arama telefonunuzda yapılır
+- Bir notun altındaki yorumlara yanıt verin
+- Düzeltmeler

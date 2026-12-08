@@ -107,12 +107,42 @@ class NoteMapperTest {
     }
 
     @Test
-    fun `a comment under a picture post has it as comment root, under a note none`() {
+    fun `a comment under a picture post has it as comment root, under an article by address none`() {
         val root = "e".repeat(64)
         val onPicture = NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "20"), listOf("e", root), listOf("k", "20"))))!!
         assertEquals(root, onPicture.commentRootId)
-        val onNote = NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "1"), listOf("e", root), listOf("k", "1"))))!!
-        assertNull(onNote.commentRootId)
+        val onOther = NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "30023"), listOf("e", root), listOf("k", "30023"))))!!
+        assertNull(onOther.commentRootId)
+    }
+
+    @Test
+    fun `backlog 139 - a comment under a note names its root and is answerable`() {
+        val root = "e".repeat(64)
+        val writer = "a".repeat(64)
+        val top = NoteMapper.note(event(1111, "from afar", listOf(listOf("E", root), listOf("K", "1"), listOf("P", writer), listOf("e", root), listOf("k", "1"), listOf("p", writer))))!!
+        assertEquals(Triple(root, 1, writer), Triple(top.commentRootId, top.commentRootKind, top.commentRootAuthor))
+        assertTrue(top.answerable)
+        // one level down: the parent is a comment, the root still the note
+        val deeper = NoteMapper.note(event(1111, "and back", listOf(listOf("E", root), listOf("K", "1"), listOf("P", writer), listOf("e", "c".repeat(64)), listOf("k", "1111"))))!!
+        assertEquals(root, deeper.commentRootId)
+        assertTrue(deeper.answerable)
+    }
+
+    @Test
+    fun `backlog 139 - a comment under a note with a malformed or missing root id is not answerable`() {
+        for (tags in listOf(listOf(listOf("E", "nope"), listOf("K", "1")), listOf(listOf("K", "1")), listOf(listOf("E", "E".repeat(64)), listOf("K", "1")))) {
+            val n = NoteMapper.note(event(1111, "x", tags))!!
+            assertNull(n.commentRootId, tags.toString())
+            assertFalse(n.answerable, tags.toString())
+        }
+    }
+
+    @Test
+    fun `backlog 139 - a note itself still takes no comments`() {
+        val note = NoteMapper.note(event(1, "hello", emptyList()))!!
+        assertFalse(note.takesComments)
+        assertFalse(1 in PostKinds.COMMENTED)
+        assertTrue(note.answerable)
     }
 
     @Test
@@ -123,8 +153,8 @@ class NoteMapperTest {
         assertEquals(writer, named.commentRootAuthor)
         assertNull(NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "20"), listOf("P", "A".repeat(64)))))!!.commentRootAuthor)
         assertNull(NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "20"))))!!.commentRootAuthor)
-        // under a note no root is read, so no author either
-        assertNull(NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "1"), listOf("P", writer))))!!.commentRootAuthor)
+        // under a root of a kind that is never answered by id no root is read, so no author either
+        assertNull(NoteMapper.note(event(1111, "nice", listOf(listOf("E", root), listOf("K", "30023"), listOf("P", writer))))!!.commentRootAuthor)
     }
 
     @Test

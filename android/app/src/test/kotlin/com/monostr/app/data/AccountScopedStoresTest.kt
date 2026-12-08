@@ -56,6 +56,34 @@ class AccountScopedStoresTest {
         assertEquals(Accent.ORANGE, ui.accent.first())
     }
 
+    @Test
+    fun `a login sets the mention floor to now even when an old one was kept`() = runTest {
+        val p = prefs()
+        val mentions = PrefsMentionSettingsStore(p)
+        val tips = PrefsTipSettingsStore(p)
+        val now = 1_800_000_000L
+        p.activate(a)
+        mentions.setFloor(now - 5 * 86_400L)
+        com.monostr.app.session.NostrSession.markLogin(tips, mentions, a, now)
+        assertEquals(now, mentions.floor())
+        assertEquals(now, tips.notificationsReadAt.first())
+    }
+
+    @Test
+    fun aFailingTipMarkWriteStillSetsTheMentionFloor() = runTest {
+        val p = prefs()
+        val mentions = PrefsMentionSettingsStore(p)
+        val failing = object : TipSettingsStore by PrefsTipSettingsStore(p) {
+            override suspend fun restoreReadMarks(pubkey: String, now: Long) = throw java.io.IOException("disk")
+        }
+        val now = 1_800_000_000L
+        p.activate(a)
+        // a kept floor of five days ago would notify a burst of old replies at the next run
+        mentions.setFloor(now - 5 * 86_400L)
+        com.monostr.app.session.NostrSession.markLogin(failing, mentions, a, now)
+        assertEquals(now, mentions.floor())
+    }
+
     /**
      * Final review M2: a store keyed by a pubkey writes to that account's own file, never to the one active at call time. A
      * composer's last save of A that runs after the switch to B lands in A's file; once A is removed nothing brings its file back.

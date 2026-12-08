@@ -42,6 +42,7 @@ import com.monostr.nostr.repo.AuthorRelaysRepository
 import com.monostr.nostr.repo.FollowCounts
 import com.monostr.nostr.repo.FollowCountsRepository
 import com.monostr.nostr.repo.BookmarkEntry
+import com.monostr.nostr.model.AddressRef
 import com.monostr.nostr.repo.BookmarkOutcome
 import com.monostr.nostr.repo.BookmarksRepository
 import com.monostr.nostr.repo.BookmarksState
@@ -60,6 +61,7 @@ import com.monostr.nostr.repo.ListState
 import com.monostr.nostr.repo.MuteRepository
 import com.monostr.nostr.repo.AboutNote
 import com.monostr.nostr.repo.NotificationItem
+import com.monostr.nostr.repo.NotificationKind
 import com.monostr.nostr.repo.NotificationsRepository
 import com.monostr.nostr.repo.OwnDmRelays
 import com.monostr.nostr.repo.ProfileRepository
@@ -254,14 +256,18 @@ class FakeProfiles(known: Map<String, Profile> = emptyMap()) : ProfileRepository
     override fun observe(pubkey: String) = current.map { it[pubkey] ?: Profile.empty(pubkey) }
     /** When set, get suspends here (the header still loading). */
     var getGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
-    override suspend fun get(pubkey: String, maxAgeSeconds: Long): Profile { getGate?.await(); return current.value[pubkey] ?: Profile.empty(pubkey) }
+    /** Number of get calls (getAll's own lookups included). */
+    var getCalls = 0
+    override suspend fun get(pubkey: String, maxAgeSeconds: Long): Profile { getCalls++; getGate?.await(); return current.value[pubkey] ?: Profile.empty(pubkey) }
     override suspend fun getAll(pubkeys: Collection<String>, maxAgeSeconds: Long): Map<String, Profile> {
         getAllCalls += pubkeys.toList()
         if (getAllDelayMs > 0) delay(getAllDelayMs)
         return pubkeys.distinct().associateWith { get(it, maxAgeSeconds) }
     }
     override fun prefetch(pubkeys: Collection<String>) { prefetched += pubkeys }
-    override suspend fun local(pubkeys: Collection<String>) = pubkeys.mapNotNull { current.value[it] }
+    /** The keys of every local call, in order. */
+    val localCalls = ArrayList<List<String>>()
+    override suspend fun local(pubkeys: Collection<String>) = pubkeys.toList().also { localCalls += it }.mapNotNull { current.value[it] }
     /** Pubkeys asked through [fetched] (background workers). */
     val fetchedCalls = ArrayList<String>()
     override suspend fun fetched(pubkey: String, timeout: Duration): Profile {
@@ -656,6 +662,8 @@ class FakeSearch : SearchRepository {
 
 class FakeNotifications(var items: List<NotificationItem> = emptyList()) : NotificationsRepository {
     var refreshCalls = ArrayList<Long?>()
+    override suspend fun noteItems(limit: Int, since: Long): List<NotificationItem> =
+        items.filter { it.kind in setOf(NotificationKind.REPLY, NotificationKind.MENTION, NotificationKind.QUOTE) && it.createdAt >= since }.sortedByDescending { it.createdAt }.take(limit)
     /** When set, `refresh` suspends until completed — models a slow relay fetch. */
     var refreshGate: CompletableDeferred<Unit>? = null
     var about: Map<String, AboutNote> = emptyMap()
@@ -917,10 +925,16 @@ class FakeBookmarks(initial: List<String> = emptyList(), var outcome: BookmarkOu
     var localNotes: Map<String, Note>? = null
     /** When set, `entries` suspends here (the relays are asked for the missing notes). */
     var entriesGate: CompletableDeferred<Unit>? = null
-    override suspend fun localEntries() = _state.value.ids.map { BookmarkEntry(it, (localNotes ?: notes)[it]) }
+    /** The articles of the `a` entries by coordinate; a coordinate missing here is left out, like an unparsable one. */
+    var articles: Map<String, AddressRef> = emptyMap()
+    var localEntriesCalls = 0
+    var entriesCalls = 0
+    private fun resolve(byId: Map<String, Note>) = _state.value.ordered.mapNotNull { (t, v) -> if (t == "e") BookmarkEntry(v, byId[v]) else articles[v]?.let { BookmarkEntry(v, null, it) } }
+    override suspend fun localEntries(): List<BookmarkEntry> { localEntriesCalls++; return resolve(localNotes ?: notes) }
     override suspend fun entries(): List<BookmarkEntry> {
+        entriesCalls++
         entriesGate?.await()
-        return _state.value.ids.map { BookmarkEntry(it, notes[it]) }
+        return resolve(notes)
     }
     override fun clear() { _state.value = BookmarksState() }
 }
@@ -1086,6 +1100,7 @@ class FakeFollows(initial: Map<String, FollowState> = emptyMap()) : FollowReposi
     override suspend fun unfollow(pubkey: String) = write(pubkey, FollowState.NotFollowing, "unfollow")
     /** When false, [followed] answers null (no contact list known yet). */
     var known = true
+    override suspend fun followedStored(): Set<String>? = if (known) states.value.filterValues { it == FollowState.Following }.keys else null
     override fun followed(): Flow<Set<String>?> = states.map { m -> if (known) m.filterValues { it == FollowState.Following }.keys else null }
     override suspend fun unfollowAll(pubkeys: Collection<String>): List<String> {
         val todo = pubkeys.distinct().filter { states.value[it] == FollowState.Following }
