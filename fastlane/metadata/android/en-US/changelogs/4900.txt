@@ -1,0 +1,5 @@
+- A note with a picture and a quote shows the picture first, then the quoted note
+- Tips setup names wallets for phones: Monerujo, Monfluo and Monero.com
+- Privacy policy linked under Settings › Help & about
+- New accounts get an updated list of Monero accounts to follow
+- Fixes

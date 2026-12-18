@@ -43,6 +43,53 @@ type fakeLWS struct {
 	failRescan  error
 	failDelete  error
 	rescanErrs  []error // per-call result, recorded attempts included; nil past the end
+
+	delAccounts     []string // addresses removed by DeleteAccounts
+	delAccErr       error    // DeleteAccounts fails with it
+	delAttempts     int      // DeleteAccounts calls, failed ones included
+	statusErr       error    // ModifyAccountStatus fails with it
+	listErr         error    // ListAccounts fails with it
+	listCalls       int
+	active          []string // as list_accounts reports them
+	inactive        []string
+	hidden          []string
+	calls           []string // order of "webhook_delete" and "delete_accounts"
+	onWebhookDelete func()   // runs inside WebhookDeleteUUID, before it records
+}
+
+func without(in []string, a string) []string {
+	var out []string
+	for _, x := range in {
+		if x != a {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+func (f *fakeLWS) DeleteAccounts(_ context.Context, addrs []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.delAttempts++
+	if f.delAccErr != nil {
+		return f.delAccErr
+	}
+	f.calls = append(f.calls, "delete_accounts")
+	for _, a := range addrs {
+		f.delAccounts = append(f.delAccounts, a)
+		f.active, f.inactive = without(f.active, a), without(f.inactive, a)
+	}
+	return nil
+}
+
+func (f *fakeLWS) ListAccounts(context.Context) (active, inactive, hidden []string, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.listCalls++
+	if f.listErr != nil {
+		return nil, nil, nil, f.listErr
+	}
+	return append([]string{}, f.active...), append([]string{}, f.inactive...), append([]string{}, f.hidden...), nil
 }
 
 func (f *fakeLWS) EnsureAccount(_ context.Context, address, key string) error {
@@ -52,13 +99,22 @@ func (f *fakeLWS) EnsureAccount(_ context.Context, address, key string) error {
 		return f.failEnsure
 	}
 	f.ensured = append(f.ensured, address+" "+key)
+	f.inactive = without(f.inactive, address)
+	f.active = append(without(f.active, address), address)
 	return nil
 }
 func (f *fakeLWS) ModifyAccountStatus(_ context.Context, status string, addrs []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.statusErr != nil {
+		return f.statusErr
+	}
 	for _, a := range addrs {
 		f.status = append(f.status, status+" "+a)
+		if status == "inactive" {
+			f.active = without(f.active, a)
+			f.inactive = append(without(f.inactive, a), a)
+		}
 	}
 	return nil
 }
@@ -75,10 +131,14 @@ func (f *fakeLWS) WebhookAdd(_ context.Context, address, pid, token, url string,
 func (f *fakeLWS) WebhookDeleteUUID(_ context.Context, ids []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.onWebhookDelete != nil {
+		f.onWebhookDelete()
+	}
 	if f.failDelete != nil {
 		return f.failDelete
 	}
 	f.deleted = append(f.deleted, ids...)
+	f.calls = append(f.calls, "webhook_delete")
 	return nil
 }
 func (f *fakeLWS) Rescan(_ context.Context, height uint64, addrs []string) error {

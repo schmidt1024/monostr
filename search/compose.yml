@@ -8,7 +8,7 @@ services:
       context: ${SEARCHNOS_SRC:-/opt/monostr/searchnos-src}
       dockerfile: docker/Dockerfile
     image: monostr-searchnos:current # tag is fixed; deploy.sh pins the source commit
-    restart: unless-stopped
+    restart: always # not unless-stopped: a signal sent with `docker kill -s` counts as a stop by hand (2026-12-15)
     mem_limit: 2g
     stop_grace_period: 30s
     logging: { driver: json-file, options: { max-size: "50m", max-file: "5" } }
@@ -29,7 +29,7 @@ services:
 
   caddy:
     image: caddy@sha256:0c994536bddb66445885237f1a5dcc1916bccea922661c76b4e9fc24061f9b52 # caddy:2 as of 2026-09-25
-    restart: unless-stopped
+    restart: always
     logging: { driver: json-file, options: { max-size: "50m", max-file: "5" } }
     ports:
       - "80:80"

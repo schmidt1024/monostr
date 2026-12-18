@@ -10,6 +10,12 @@ and [host a watcher](https://monostr.com/watcher/self-host/).
 This setup runs everything on one host with Docker Compose: a pruned Monero node (`monerod`), the
 scanner `monero-lws`, the watcher, and Caddy for HTTPS.
 
+The watcher implements the [tips protocol](../docs/protocol/monostr-tips.md) 1.0. What you can rely on as
+an operator: a 1.0 watcher keeps working with every later 1.x app without an update. Leftovers of earlier
+versions (tip intents without `pid_nonce`, watchers that do not report `protocol`) keep working until
+2027-07-01; from then an app or a watcher may refuse them, so update a watcher older than protocol 0.5
+before that date.
+
 ## Personal watcher (no node, no domain)
 
 The simplest way: a small always-on machine (a Raspberry Pi 4/5, a NAS with Docker, any VPS)
@@ -29,7 +35,7 @@ sed -i "s/^WATCHER_SECRET_KEY=.*/WATCHER_SECRET_KEY=$(openssl rand -hex 32)/" .e
 ```
 
 Fill in `.env`: your npub (`WATCHER_RECIPIENT`), the primary address and private view key of your
-tip wallet (Cake: Settings → Recovery & Keys; Monerujo: Settings → Show Secrets!; monfluo: tap the
+tip wallet (Monero.com: Settings → Recovery & Keys; Monerujo: Settings → Show Secrets!; Monfluo: tap the
 wallet name → Display wallet secrets). Then:
 
 ```bash
@@ -129,6 +135,22 @@ cd watcher && docker compose -f compose.selfhost.yml up -d --build
 
 The images of monerod, monero-lws and Caddy are pinned by digest in `compose.selfhost.yml`; a
 `git pull` brings tested new versions.
+
+### Deleting wallets on «Disable tips»
+
+When a user disables tips, the watcher asks monero-lws to delete the wallet address and its view
+key. The upstream monero-lws image in `compose.selfhost.yml` has no such command, so there the
+address is only set to `inactive` and stays stored. For real deletion build our patched image
+once (it takes a while) and switch the `monero-lws` service to it:
+
+```bash
+cd monostr/watcher && ./lws/build.sh    # builds the image named in lws/UPSTREAM, line 2
+```
+
+Then put that image name in place of the `vtnerd/monero-lws@…` line in `compose.selfhost.yml`, add
+`pull_policy: never` below it and run `docker compose -f compose.selfhost.yml up -d`. What the
+patch does and its limits: `lws/README.md`. A newer monero-lws may change its database, so copy
+the monero-lws volume before the switch if you want a way back.
 
 ### Backup
 

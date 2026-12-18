@@ -1,0 +1,122 @@
+[
+  {
+    "name": "info-0.4-shape",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "body": "{\"pubkey\":\"f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9\",\"relays\":[\"wss://relay1.example\",\"wss://relay2.example\"],\"network\":\"mainnet\",\"height\":3512345,\"version\":\"0.4.0\"}",
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "relays": [
+          "wss://relay1.example",
+          "wss://relay2.example"
+        ],
+        "network": "mainnet",
+        "height": 3512345,
+        "version": "0.4.0",
+        "protocol": null,
+        "supports_hidden_amounts": false
+      }
+    }
+  },
+  {
+    "name": "info-0.6-shape",
+    "since": "0.5",
+    "sides": [
+      "client"
+    ],
+    "body": "{\"pubkey\":\"f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9\",\"relays\":[\"wss://relay1.example\",\"wss://relay2.example\"],\"network\":\"mainnet\",\"height\":3512345,\"version\":\"0.6.0\",\"protocol\":\"0.6\"}",
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "relays": [
+          "wss://relay1.example",
+          "wss://relay2.example"
+        ],
+        "network": "mainnet",
+        "height": 3512345,
+        "version": "0.6.0",
+        "protocol": "0.6",
+        "supports_hidden_amounts": true
+      }
+    }
+  },
+  {
+    "name": "info-1.0-shape",
+    "since": "1.0",
+    "sides": [
+      "client"
+    ],
+    "body": "{\"pubkey\":\"f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9\",\"relays\":[\"wss://relay1.example\",\"wss://relay2.example\"],\"network\":\"mainnet\",\"height\":3512345,\"version\":\"1.0.0\",\"protocol\":\"1.0\"}",
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "relays": [
+          "wss://relay1.example",
+          "wss://relay2.example"
+        ],
+        "network": "mainnet",
+        "height": 3512345,
+        "version": "1.0.0",
+        "protocol": "1.0",
+        "supports_hidden_amounts": true
+      }
+    }
+  },
+  {
+    "name": "info-1.0-unknown-field",
+    "since": "1.0",
+    "sides": [
+      "client"
+    ],
+    "body": "{\"pubkey\":\"f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9\",\"relays\":[\"wss://relay1.example\",\"wss://relay2.example\"],\"network\":\"mainnet\",\"height\":3512345,\"version\":\"1.0.0\",\"protocol\":\"1.0\",\"future\":{\"a\":[1]}}",
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "relays": [
+          "wss://relay1.example",
+          "wss://relay2.example"
+        ],
+        "network": "mainnet",
+        "height": 3512345,
+        "version": "1.0.0",
+        "protocol": "1.0",
+        "supports_hidden_amounts": true
+      }
+    }
+  },
+  {
+    "name": "info-protocol-null",
+    "since": "0.5",
+    "sides": [
+      "client"
+    ],
+    "body": "{\"pubkey\":\"f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9\",\"relays\":[\"wss://relay1.example\",\"wss://relay2.example\"],\"network\":\"mainnet\",\"height\":3512345,\"version\":\"0.6.0\",\"protocol\":null}",
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "relays": [
+          "wss://relay1.example",
+          "wss://relay2.example"
+        ],
+        "network": "mainnet",
+        "height": 3512345,
+        "version": "0.6.0",
+        "protocol": null,
+        "supports_hidden_amounts": false
+      }
+    }
+  }
+]

@@ -333,14 +333,15 @@ private fun ListNoteCard(
                         NoteText(text, onOpen = onOpen, onHashtag = onHashtag, onOpenProfile = onOpenProfile, onOpenNote = onOpenNote, names = names, collapsible = collapsed, stateKey = shown.id, modifier = Modifier.fillMaxWidth().testTag("note-text-$id8"))
                     }
                     NoteTranslateRow(translation, shown.id, belowText = true)
-                    // polls spec 2026-11-12: the options right under the text, before quote, invoice and media
+                    // polls spec 2026-11-12: the options right under the text, before media, quote and invoice
                     if (shown.isPoll) PollCard(shown, Modifier.padding(top = Spacing.xxs))
+                    // the note's own pictures and videos above the note it quotes, so they read as its own
+                    NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo)
                     shown.quotedId?.let { qid ->
                         QuoteCard(qid, ForeignRule.quoteHints(shown.quoteRelays, foreign), names, onOpenNote = onOpenNote, onOpenProfile = onOpenProfile, onHashtag = onHashtag, modifier = Modifier.padding(top = Spacing.s), author = ForeignRule.quoteAuthor(shown.quoteAuthor, foreign), guesses = if (foreign) shown.mentionedPubkeys else emptyList())
                     }
                     shown.addressRef?.let { val (ref, f) = ForeignRule.address(it, foreign); AddressCard(ref, names, onOpenProfile = onOpenProfile, modifier = Modifier.padding(top = Spacing.s), sensitive = shown.isSensitive, allowForeign = f) }
                     shown.invoice?.let { InvoiceCard(it, Modifier.padding(top = Spacing.s)) }
-                    NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo)
                     NoteLinkPreview(shown, link)
                 }
                 // the actions stay: a repost bookmarked by mistake (backlog 60) can still be taken out of the bookmarks; not for a
@@ -449,12 +450,13 @@ private fun DetailNoteCard(
             }
             NoteTranslateRow(translation, shown.id, belowText = true)
             if (shown.isPoll) PollCard(shown, Modifier.padding(top = Spacing.xs))
+            // the note's own pictures and videos above the note it quotes, so they read as its own
+            NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo, detail = true)
             shown.quotedId?.let { qid ->
                 QuoteCard(qid, ForeignRule.quoteHints(shown.quoteRelays, foreign), names, onOpenNote = onOpenNote, onOpenProfile = onOpenProfile, onHashtag = onHashtag, modifier = Modifier.padding(top = Spacing.s), author = ForeignRule.quoteAuthor(shown.quoteAuthor, foreign), guesses = if (foreign) shown.mentionedPubkeys else emptyList())
             }
             shown.addressRef?.let { val (ref, f) = ForeignRule.address(it, foreign); AddressCard(ref, names, onOpenProfile = onOpenProfile, modifier = Modifier.padding(top = Spacing.s), sensitive = shown.isSensitive, allowForeign = f) }
             shown.invoice?.let { InvoiceCard(it, Modifier.padding(top = Spacing.s)) }
-            NoteMediaRow(shown, onOpenMedia = { i -> onOpenMedia(shown.id, i) }, onOpenVideo = onOpenVideo, detail = true)
             NoteLinkPreview(shown, link)
         }
         Spacer(Modifier.height(Spacing.m))

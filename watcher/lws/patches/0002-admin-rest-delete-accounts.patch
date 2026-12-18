@@ -1,0 +1,12 @@
+diff --git a/src/rest_server.cpp b/src/rest_server.cpp
+index c594a52..6be5395 100644
+--- a/src/rest_server.cpp
++++ b/src/rest_server.cpp
+@@ -1818,6 +1818,7 @@ namespace lws
+     {
+       {"/accept_requests",       call_admin<rpc::accept_requests_>, 50 * 1024, false},
+       {"/add_account",           call_admin<rpc::add_account_>,     50 * 1024, false},
++      {"/delete_accounts",       call_admin<rpc::delete_accounts_>, 50 * 1024, false},
+       {"/list_accounts",         call_admin<rpc::list_accounts_>,         100, false},
+       {"/list_requests",         call_admin<rpc::list_requests_>,         100, false},
+       {"/modify_account_status", call_admin<rpc::modify_account_>,  50 * 1024, false},

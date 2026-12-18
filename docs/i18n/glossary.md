@@ -1,6 +1,6 @@
 # Monostr – Glossar für Übersetzungen
 
-Verbindliche Begriffe pro Sprache. Eigennamen bleiben unübersetzt: Monostr, Nostr, Monero, XMR, Amber, Monerujo, Cake Wallet, Feather, NIP-55, NIP-65, npub, nsec.
+Verbindliche Begriffe pro Sprache. Eigennamen bleiben unübersetzt: Monostr, Nostr, Monero, XMR, Amber, Monerujo, Monfluo, Monero.com, NIP-55, NIP-65, npub, nsec.
 Stil: kurze Sätze, keine Ausrufezeichen. Anrede: de du · es tú · fr vous · pt você · ru вы · tr sen · it tu. Portugiesisch in brasilianischer Schreibung (größere Nutzerzahl), ohne regionale Umgangssprache.
 
 | Begriff (en) | Bedeutung | de | es | ru | tr | pt | fr | it |

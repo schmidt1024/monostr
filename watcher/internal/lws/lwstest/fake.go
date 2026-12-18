@@ -23,9 +23,12 @@ type Fake struct {
 	Active         []string // addresses reported by list_accounts
 	Inactive       []string
 	Hidden         []string
-	NextEventID    string // returned by webhook_add; default "00000000000000000000000000000001"
-	FailAddAccount bool   // add_account answers 500
-	FailWebhookAdd bool   // webhook_add answers 500
+	NextEventID    string   // returned by webhook_add; default "00000000000000000000000000000001"
+	FailAddAccount bool     // add_account answers 500
+	FailWebhookAdd bool     // webhook_add answers 500
+	Deleted        []string // addresses removed by delete_accounts
+	NoDelete       bool     // delete_accounts is unknown, as in upstream monero-lws: 404
+	FailDelete     bool     // delete_accounts answers 500
 	authKey        string
 }
 
@@ -102,6 +105,38 @@ func (f *Fake) handle(w http.ResponseWriter, r *http.Request) {
 			"event_id": eventID, "payment_id": req.Params["payment_id"], "token": req.Params["token"],
 			"confirmations": req.Params["confirmations"], "url": req.Params["url"],
 		})
+	case "delete_accounts":
+		f.mu.Lock()
+		noDelete, failDelete := f.NoDelete, f.FailDelete
+		f.mu.Unlock()
+		if noDelete {
+			w.WriteHeader(404)
+			return
+		}
+		if failDelete {
+			w.WriteHeader(500)
+			return
+		}
+		gone := map[string]bool{}
+		for _, a := range req.Params["addresses"].([]any) {
+			gone[a.(string)] = true
+		}
+		keep := func(in []string) []string {
+			var out []string
+			for _, a := range in {
+				if !gone[a] {
+					out = append(out, a)
+				}
+			}
+			return out
+		}
+		f.mu.Lock()
+		f.Active, f.Inactive, f.Hidden = keep(f.Active), keep(f.Inactive), keep(f.Hidden)
+		for _, a := range req.Params["addresses"].([]any) {
+			f.Deleted = append(f.Deleted, a.(string))
+		}
+		f.mu.Unlock()
+		json.NewEncoder(w).Encode(map[string]any{"updated": req.Params["addresses"]})
 	case "webhook_delete_uuid":
 		w.Write([]byte(`{}`))
 	default:

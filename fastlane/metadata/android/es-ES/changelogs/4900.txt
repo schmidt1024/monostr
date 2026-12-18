@@ -1,0 +1,5 @@
+- Una nota con imagen y cita muestra primero la imagen y después la nota citada
+- La configuración de propinas nombra monederos para el móvil: Monerujo, Monfluo y Monero.com
+- Política de privacidad enlazada en Ajustes › Ayuda e información
+- Las cuentas nuevas reciben una lista actualizada de cuentas de Monero para seguir
+- Correcciones

@@ -11,11 +11,13 @@ import (
 	"log/slog"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nbd-wtf/go-nostr"
 
 	"monostr.com/watcher/internal/api"
+	"monostr.com/watcher/internal/lws"
 	"monostr.com/watcher/internal/monero"
 	"monostr.com/watcher/internal/protocol"
 	"monostr.com/watcher/internal/ratelimit"
@@ -25,6 +27,10 @@ import (
 type LWSClient interface {
 	EnsureAccount(ctx context.Context, address, viewKeyHex string) error
 	ModifyAccountStatus(ctx context.Context, status string, addresses []string) error
+	// DeleteAccounts removes addresses with their view keys; lws.ErrNoDelete
+	// when the backend has no such command.
+	DeleteAccounts(ctx context.Context, addresses []string) error
+	ListAccounts(ctx context.Context) (active, inactive, hidden []string, err error)
 	WebhookAdd(ctx context.Context, address, paymentID, token, url string, confirmations uint32) (string, error)
 	WebhookDeleteUUID(ctx context.Context, eventIDs []string) error
 	Rescan(ctx context.Context, height uint64, addresses []string) error
@@ -98,6 +104,9 @@ type Service struct {
 	// accountMu serialises Register and Unregister, so an address is never
 	// deactivated at LWS while a concurrent registration adds a user of it
 	accountMu sync.Mutex
+	// noDelete is set once the backend answered that it cannot delete
+	// accounts; until restart addresses are only set inactive.
+	noDelete atomic.Bool
 	// newAccounts counts new registrations under one key (nil: no cap)
 	newAccounts *ratelimit.Window
 }
@@ -170,7 +179,7 @@ func (s *Service) Register(ctx context.Context, pubkey, address, viewKeyHex stri
 	// a new pubkey counts against the global cap; it is checked before LWS
 	// is touched and recorded only once the account exists, so failed
 	// attempts (e.g. the personal watcher's startup retries) cost nothing
-	_, known, err := s.deps.Store.GetAccount(pubkey)
+	old, known, err := s.deps.Store.GetAccount(pubkey)
 	if err != nil {
 		return err
 	}
@@ -182,6 +191,13 @@ func (s *Service) Register(ctx context.Context, pubkey, address, viewKeyHex stri
 	if err := s.deps.LWS.EnsureAccount(ctx, address, viewKeyHex); err != nil {
 		s.log.Error("lws ensure account failed", "err", err.Error())
 		return &api.HTTPError{Status: 502, Message: "watcher backend unavailable"}
+	}
+	if known && old.Address != address {
+		// noted before the row changes: if the process stops before the old
+		// address is deleted at LWS, the sweep finishes it
+		if err := s.deps.Store.AddPendingRetire(old.Address); err != nil {
+			return err
+		}
 	}
 	prev, err := s.deps.Store.PutAccount(store.Account{Pubkey: pubkey, Address: address, CreatedAt: s.cfg.Now()})
 	if err != nil {
@@ -197,34 +213,97 @@ func (s *Service) Register(ctx context.Context, pubkey, address, viewKeyHex stri
 	return nil
 }
 
-// Unregister removes the account, deactivates it at LWS and drops the
-// recipient's open intents and webhooks. It is idempotent.
+// Unregister removes the account, drops the recipient's open intents and
+// webhooks and deletes address and view key at LWS when no other account
+// uses the address. It is idempotent.
 func (s *Service) Unregister(ctx context.Context, pubkey string) error {
 	s.accountMu.Lock()
 	defer s.accountMu.Unlock()
-	acc, ok, err := s.deps.Store.DeleteAccount(pubkey)
+	acc, ok, err := s.deps.Store.GetAccount(pubkey)
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return nil
 	}
+	// noted before the row goes: if the process stops before the address is
+	// deleted at LWS, the sweep finishes it
+	if err := s.deps.Store.AddPendingRetire(acc.Address); err != nil {
+		return err
+	}
+	if _, _, err := s.deps.Store.DeleteAccount(pubkey); err != nil {
+		return err
+	}
 	s.retireAddress(ctx, pubkey, acc.Address)
 	return nil
 }
 
-// retireAddress removes the recipient's webhooks and deactivates the address
-// at LWS unless another account still uses it (accounts.address is not
-// unique: one wallet may serve several npubs); open intents are deleted,
-// seen/confirmed rows are kept.
+// retireAddress removes the recipient's webhooks and open intents (seen and
+// confirmed rows are kept) and then, unless another account still uses the
+// address (accounts.address is not unique: one wallet may serve several
+// npubs), deletes address and view key at LWS. The caller holds accountMu
+// and has noted the address as a pending retire.
 func (s *Service) retireAddress(ctx context.Context, pubkey, address string) {
-	if users, err := s.deps.Store.CountAccountsWithAddress(address); err != nil {
+	s.dropRecipientIntents(ctx, pubkey)
+	users, err := s.deps.Store.CountAccountsWithAddress(address)
+	if err != nil {
 		s.log.Error("count address users failed, address left active", "err", err.Error())
-	} else if users == 0 {
-		if err := s.deps.LWS.ModifyAccountStatus(ctx, "inactive", []string{address}); err != nil {
-			s.log.Error("lws deactivate failed", "err", err.Error())
-		}
+		return
 	}
+	if users > 0 {
+		s.forgetPendingRetire(address)
+		return
+	}
+	s.deleteAtLWS(ctx, address)
+}
+
+// deleteAtLWS deletes an address that no account uses any more, view key
+// included. The address is noted as pending (by Register and Unregister
+// before they change the account row, and here once more), so the sweep
+// finishes what fails or is interrupted. A backend without the command (upstream
+// monero-lws) only gets the address set inactive. It reports whether the
+// address needs no further attempt. The caller holds accountMu.
+func (s *Service) deleteAtLWS(ctx context.Context, address string) bool {
+	if s.noDelete.Load() {
+		s.deactivateAtLWS(ctx, address)
+		s.forgetPendingRetire(address)
+		return true
+	}
+	if err := s.deps.Store.AddPendingRetire(address); err != nil {
+		s.log.Error("note pending retire failed", "err", err.Error())
+	}
+	err := s.deps.LWS.DeleteAccounts(ctx, []string{address})
+	if err == nil {
+		s.forgetPendingRetire(address)
+		return true
+	}
+	if errors.Is(err, lws.ErrNoDelete) {
+		s.noDelete.Store(true)
+		s.log.Warn("monero-lws cannot delete accounts, addresses are only set inactive")
+		s.deactivateAtLWS(ctx, address)
+		s.forgetPendingRetire(address)
+		return true
+	}
+	s.log.Error("lws delete account failed, retried by the sweep", "err", err.Error())
+	s.deactivateAtLWS(ctx, address) // stopgap: at least no more scanning
+	return false
+}
+
+func (s *Service) deactivateAtLWS(ctx context.Context, address string) {
+	if err := s.deps.LWS.ModifyAccountStatus(ctx, "inactive", []string{address}); err != nil {
+		s.log.Error("lws deactivate failed", "err", err.Error())
+	}
+}
+
+func (s *Service) forgetPendingRetire(address string) {
+	if err := s.deps.Store.ForgetPendingRetire(address); err != nil {
+		s.log.Error("forget pending retire failed", "err", err.Error())
+	}
+}
+
+// dropRecipientIntents removes the recipient's LWS webhooks and deletes the
+// open intents; seen/confirmed rows are kept.
+func (s *Service) dropRecipientIntents(ctx context.Context, pubkey string) {
 	rows, err := s.deps.Store.IntentsForRecipient(pubkey)
 	if err != nil {
 		s.log.Error("list intents failed", "err", err.Error())

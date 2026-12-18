@@ -93,6 +93,27 @@ class ShareComposeTest {
     }
 
     @Test
+    fun anAttachedPictureStandsAboveTheQuotedNote() {
+        reachFeed()
+        // the composer reads the quoted note's id from its saved state, as the navigation route hands it over
+        val extras = androidx.lifecycle.viewmodel.MutableCreationExtras(rule.activity.defaultViewModelCreationExtras).apply {
+            set(androidx.lifecycle.DEFAULT_ARGS_KEY, android.os.Bundle().apply { putString("quote", "e".repeat(64)) })
+        }
+        val vm = ViewModelProvider(rule.activity.viewModelStore, rule.activity.defaultViewModelProviderFactory, extras)["quoting", ComposeViewModel::class.java]
+        // a quote composer takes no shares itself: the waiting picture is handed to it directly, so nothing is uploaded
+        vm.controller.offerShared(PendingShare(null, listOf(SharedItem(smallPng(), false)), false))
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                CompositionLocalProvider(LocalMediaSettings provides MediaSettings()) { MaterialTheme { ComposeScreen(onDone = {}, vm = vm) } }
+            }
+        }
+        rule.waitUntil(15_000) { nodes("compose-attachment-waiting-0").isNotEmpty() && nodes("compose-quote").isNotEmpty() }
+        val tile = nodes("compose-attachment-waiting-0").single().boundsInRoot
+        val quote = nodes("compose-quote").single().boundsInRoot
+        assertTrue("picture ends at ${tile.bottom}, quote starts at ${quote.top}", tile.bottom <= quote.top)
+    }
+
+    @Test
     fun aSharedPictureWaitsAndItsLinkIsHeldBackFromThePreviewUntilTheTextIsEdited() {
         reachFeed()
         val link = "https://example.org/a"

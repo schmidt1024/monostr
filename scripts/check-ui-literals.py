@@ -15,7 +15,7 @@ ALLOWED = re.compile(
     r"[a-z0-9_.:\-/?={}$+]*$|[0-9. ]*$|%|\+$|<redacted|Monostr$|"
     r"watcher pubkey|Existing\(|[A-Z_]+$|replyTo$|intro$|pubkey$|id$|noteId$|InlinedApi$|ClickableViewAccessibility$|"
     # third-party wallet brand names (proper nouns, like Monostr itself; never translated)
-    r"Monerujo$|Cake Wallet$|"
+    r"Monerujo$|Monero\.com$|"
     # blurhash base83 alphabet (spec-fixed data literal, not prose; the source has a
     # backslash-escaped $ for Kotlin string-interpolation, kept literally here)
     r"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\#\\\$%\*\+,\-\.:;=\?@\[\]\^_\{\|\}\~$)"

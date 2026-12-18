@@ -1,0 +1,5 @@
+- Une note avec une image et une citation affiche d’abord l’image, puis la note citée
+- La configuration des pourboires cite des portefeuilles pour téléphone : Monerujo, Monfluo et Monero.com
+- Politique de confidentialité accessible dans Paramètres › Aide et à propos
+- Les nouveaux comptes reçoivent une liste à jour de comptes Monero à suivre
+- Corrections

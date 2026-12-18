@@ -10,6 +10,7 @@ import (
 
 	"github.com/nbd-wtf/go-nostr"
 
+	"monostr.com/watcher/internal/lws"
 	"monostr.com/watcher/internal/monero"
 	"monostr.com/watcher/internal/store"
 )
@@ -472,5 +473,128 @@ func TestMigrateHookURLMovesLiveWebhooks(t *testing.T) {
 	}
 	if len(e.lws.hooks) != 2 || len(e.lws.deleted) != 1 {
 		t.Fatalf("migrated twice: %v %v", e.lws.hooks, e.lws.deleted)
+	}
+}
+
+func TestUnregisterLWSDownIsFinishedBySweep(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.lws.delAccErr, e.lws.statusErr = errors.New("lws down"), errors.New("lws down")
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 0 || len(e.lws.status) != 0 {
+		t.Fatalf("setup: %v %v", e.lws.delAccounts, e.lws.status)
+	}
+	e.lws.delAccErr, e.lws.statusErr = nil, nil
+	if err := e.svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr {
+		t.Fatalf("deleted %v", e.lws.delAccounts)
+	}
+	if p := pending(t, e); len(p) != 0 {
+		t.Fatalf("pending %v", p)
+	}
+}
+
+func TestPendingRetireDroppedWhenAddressInUseAgain(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	rsk := nostr.GeneratePrivateKey()
+	r1 := e.register(t, rsk)
+	e.lws.delAccErr = errors.New("boom")
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	if p := pending(t, e); len(p) != 1 {
+		t.Fatalf("setup: pending %v", p)
+	}
+	e.lws.delAccErr = nil
+	e.register(t, rsk)
+	if err := e.svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 0 {
+		t.Fatalf("address in use deleted: %v", e.lws.delAccounts)
+	}
+	if p := pending(t, e); len(p) != 0 {
+		t.Fatalf("pending %v", p)
+	}
+	if _, ok, _ := e.st.GetAccount(r1); !ok {
+		t.Fatal("account gone")
+	}
+}
+
+func TestPurgeDeletesLegacyInactive(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	e.register(t, nostr.GeneratePrivateKey()) // mainnetAddr has an account
+	e.lws.active = nil
+	e.lws.inactive = []string{mainnetAddr2, mainnetAddr}
+	if err := e.svc.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr2 {
+		t.Fatalf("deleted %v", e.lws.delAccounts)
+	}
+}
+
+func TestPurgeNeverTouchesActiveOrHidden(t *testing.T) {
+	e := newEnv(t, monero.Mainnet) // empty store
+	e.lws.active = []string{mainnetAddr, mainnetAddr2}
+	e.lws.hidden = []string{stagenetAddr}
+	if err := e.svc.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e.lws.listCalls != 1 {
+		t.Fatalf("list calls %d", e.lws.listCalls)
+	}
+	if e.lws.delAttempts != 0 || len(e.lws.status) != 0 {
+		t.Fatalf("touched: %d %v", e.lws.delAttempts, e.lws.status)
+	}
+}
+
+func TestPurgeSkippedWithoutDeleteCommand(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	e.lws.delAccErr = lws.ErrNoDelete
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	e.lws.inactive = append(e.lws.inactive, mainnetAddr2)
+	if err := e.svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if e.lws.listCalls != 0 || e.lws.delAttempts != 1 {
+		t.Fatalf("list %d delete attempts %d", e.lws.listCalls, e.lws.delAttempts)
+	}
+}
+
+func TestPurgeStopsAtBackendWithoutDeleteCommand(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	e.lws.delAccErr = lws.ErrNoDelete
+	e.lws.inactive = []string{mainnetAddr, mainnetAddr2}
+	ctx := context.Background()
+	if err := e.svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if e.lws.delAttempts != 1 || e.lws.listCalls != 1 {
+		t.Fatalf("delete attempts %d list %d", e.lws.delAttempts, e.lws.listCalls)
+	}
+}
+
+func TestPurgeListFailureIsNotFatal(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	e.lws.listErr = errors.New("lws down")
+	if err := e.svc.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok, _ := e.st.GetMeta("last_height"); !ok || v != "3200000" {
+		t.Fatalf("later sweep steps did not run: %q %v", v, ok)
 	}
 }

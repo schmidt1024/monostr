@@ -55,6 +55,7 @@ import javax.inject.Inject
 
 /** Spec 4/5: links built from the BuildConfig values; an empty value gives an empty link (its section is hidden). */
 object SupportLinks {
+    const val PRIVACY_URL = "https://monostr.com/privacy/"
     fun moneroUri(address: String): String = address.trim().let { if (it.isEmpty()) "" else "monero:$it" }
     fun issuesUrl(repoUrl: String): String = repoUrl.trim().trimEnd('/').let { if (it.isEmpty()) "" else "$it/issues" }
 }

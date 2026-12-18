@@ -217,7 +217,7 @@
     <string name="tip_custom_amount">%1$s cinsinden özel tutar</string>
     <string name="tip_pay">Cüzdanla öde</string>
     <string name="tip_no_wallet_title">Cüzdan uygulaması bulunamadı</string>
-    <string name="tip_no_wallet_text">Unstoppable veya Cake Wallet yükle ya da tutarı bu adrese elle öde:</string>
+    <string name="tip_no_wallet_text">Unstoppable veya Monero.com yükle ya da tutarı bu adrese elle öde:</string>
     <string name="tip_open_wallet_again">Cüzdanı tekrar aç</string>
     <string name="tip_sent">Cüzdan açıldı. Bahşiş, watcher onayını bekliyor.</string>
     <string name="tip_error_amount">Geçersiz tutar (ör. 0.005)</string>
@@ -255,8 +255,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · yükseklik %3$d</string>
     <string name="setup_privacy">Watcher bu cüzdana gelen her ödemeyi görür. Bu yüzden yalnızca bahşişler için ayrı bir cüzdan kullan.</string>
     <string name="setup_watcher_privacy">Watcher yalnızca gerekeni saklar: Nostr açık anahtarını, görüntüleme anahtarıyla birlikte cüzdan adresini ve açık bahşiş intent\'leri ile makbuzları (bunlar Nostr\'da zaten herkese açık). IP adresleri ne kaydedilir ne de saklanır. Bahşişleri kapatmak watcher\'daki hesabını siler; tarayıcısı adresi ve görüntüleme anahtarını işletmeci silene kadar pasif olarak tutar.</string>
-    <string name="setup_path_new_hint">Bu telefonda 25 kelimelik yeni bir seed oluşturur. Monostr yalnızca gelen bahşişleri izler; harcamak için seed\'i Cake Wallet, Monerujo veya Feather\'a aktar.</string>
-    <string name="setup_path_existing_hint">Cake Wallet, Monerujo veya Feather\'dan ana adresi ve özel görüntüleme anahtarını yapıştır.</string>
+    <string name="setup_path_new_hint">Bu telefonda 25 kelimelik yeni bir seed oluşturur. Monostr yalnızca gelen bahşişleri izler; harcamak için seed\'i Monerujo, Monfluo veya Monero.com\'a aktar.</string>
+    <string name="setup_path_existing_hint">Monerujo, Monfluo veya Monero.com\'dan ana adresi ve özel görüntüleme anahtarını yapıştır.</string>
     <string name="setup_announced_warning">Bu hesap bahşişleri zaten %1$s…%2$s adresine alıyor, başka bir cihazda kuruldu. Burada kurmak bu adresi değiştirir.</string>
     <string name="setup_announced_notice">Bu hesap için bahşişler zaten kurulu (adres %1$s…%2$s).</string>
     <string name="setup_payto_replace">Herkese açık Monero adresin %1$s…%2$s (Amethyst ve Ditto’da da görünür) bahşiş adresiyle değiştirilsin mi?</string>
@@ -269,7 +269,7 @@
     <string name="setup_existing_wallet">Mevcut bir cüzdanı kullan</string>
     <string name="setup_reuse_wallet">Kayıtlı cüzdanı bu watcher\'a taşı</string>
     <string name="setup_seed_title">Seed\'in (25 kelime)</string>
-    <string name="setup_seed_text">Kâğıda yaz. Bahşişleri daha sonra Monerujo, Cake veya Feather\'da yalnızca bununla harcayabilirsin. Uygulama yalnızca adresi ve görüntüleme anahtarını saklar.</string>
+    <string name="setup_seed_text">Kâğıda yaz. Bahşişleri daha sonra Monerujo, Monfluo veya Monero.com\'da yalnızca bununla harcayabilirsin. Uygulama yalnızca adresi ve görüntüleme anahtarını saklar.</string>
     <string name="setup_restore_height">Geri yükleme yüksekliği: %1$d</string>
     <string name="setup_seed_written">Yazdım</string>
     <string name="seed_copy">Seed\'i kopyala</string>
@@ -291,7 +291,7 @@
     <string name="setup_register">Watcher\'a kaydol</string>
     <string name="setup_done_title">Tamam</string>
     <string name="setup_done_text">Ödeme bilgin Nostr\'da yayınlandı. Bahşişler bu cüzdana gelir:</string>
-    <string name="setup_done_import">Harcamak için: seed\'i Monerujo, Cake veya Feather\'a aktar, geri yükleme yüksekliği %1$d.</string>
+    <string name="setup_done_import">Harcamak için: seed\'i Monerujo, Monfluo veya Monero.com\'a aktar, geri yükleme yüksekliği %1$d.</string>
     <string name="setup_err_url">Watcher URL\'si https:// ile başlamalı</string>
     <string name="setup_err_watcher_network">Watcher bilinmeyen bir ağ bildiriyor</string>
     <string name="setup_err_subaddress">Alt adresler desteklenmiyor. Lütfen ana adresi kullan (4 veya 5 ile başlar).</string>
@@ -656,6 +656,7 @@
     <string name="about_beta">Beta</string>
     <string name="about_feedback">Nostr\'da geri bildirim</string>
     <string name="about_issues">Sorun bildir</string>
+    <string name="about_privacy">Gizlilik politikası</string>
     <string name="about_license">Lisans: %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com mesaj rölelerinde yok, bu yüzden Monostr kullanıcıları sana ulaşamayabilir.</string>
     <string name="dm_relay_hint_add">Ekle</string>
@@ -805,11 +806,13 @@
     <string name="discover_failed">Yüklenemedi</string>
     <string name="discover_retry">Tekrar dene</string>
     <string name="discover_dismiss">Önerileri gizle</string>
-    <string name="create_who_rotten">Monero haberleri (Revuo)</string>
+    <string name="create_who_monerolove">Monero rehberleri ve haberleri</string>
+    <string name="create_who_xenu">Haftalık Monero podcast’i</string>
+    <string name="create_who_monerotopia">Monero programı ve konferansı</string>
+    <string name="create_who_monerotalk">Monero söyleşi programı</string>
+    <string name="create_who_kycnot">KYC’siz hizmetler</string>
+    <string name="create_who_xmrbazaar">Yeni XMRBazaar ilanları</string>
     <string name="create_who_shortwave">Monero kullanıcısı, uygulama test eder</string>
-    <string name="create_who_cybersatoshi">Monero fiyatı</string>
-    <string name="create_who_bisq">P2P borsa</string>
-    <string name="create_who_aillia">Gönüllülükçü, Monero</string>
     <string name="create_who_fuzzstone">Agorist, özgür yazılım</string>
     <string name="create_who_sambent">Gizlilik ve OPSEC</string>
     <string name="list_move_up">Yukarı taşı</string>

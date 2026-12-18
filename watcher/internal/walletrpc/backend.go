@@ -128,4 +128,10 @@ func (b *Backend) WebhookAdd(_ context.Context, _, paymentID, _, _ string, _ uin
 
 func (b *Backend) WebhookDeleteUUID(context.Context, []string) error           { return nil }
 func (b *Backend) ModifyAccountStatus(context.Context, string, []string) error { return nil }
-func (b *Backend) Rescan(context.Context, uint64, []string) error              { return nil }
+
+// DeleteAccounts and ListAccounts: the wallet RPC keeps no accounts of ours.
+func (b *Backend) DeleteAccounts(context.Context, []string) error { return nil }
+func (b *Backend) ListAccounts(context.Context) (active, inactive, hidden []string, err error) {
+	return nil, nil, nil, nil
+}
+func (b *Backend) Rescan(context.Context, uint64, []string) error { return nil }

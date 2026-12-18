@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy policy · Monostr</title>
+<meta name="description" content="What the Monostr app and the Monostr servers know about you, where it is kept and how to reach us.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png?v=2" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+<main>
+    <header class="page-head">
+        <p class="crumb"><a href="/">Monostr</a> / Privacy</p>
+        <h1>Privacy policy</h1>
+        <p class="lead">What the Monostr app and the Monostr servers know about you, where it is kept and how to reach us.</p>
+    </header>
+
+    <section>
+        <h2>Who is responsible</h2>
+        <p>Alexander Schmidt, Switzerland. Write to <a href="mailto:privacy@monostr.com">privacy@monostr.com</a> or send a Nostr message to <a href="https://njump.me/npub1zcqletxlyf7amggwx0n3j9unpdymusmtgw7aqv9hnx2g48e8fmfs89e6z2">monostr@monostr.com</a>.</p>
+    </section>
+
+    <section>
+        <h2>The app</h2>
+        <p>Monostr has no tracking, no analytics and no advertising. You need no account with us: your Nostr key is your identity and it stays on your phone or in your signer app.</p>
+        <p>The app talks to the servers it needs for what you do: Nostr relays, a media server, a watcher for tips, search and translation. Some of them are ours and many are not. Out of the box the app also uses public relays run by others (relay.damus.io, nos.lol, relay.primal.net, a few relays that index profiles and the search relay search.nos.today) and it loads profile pictures from the servers their owners chose. Those servers see your IP address and what you ask them. You can change the relay and search lists in the settings.</p>
+    </section>
+
+    <section>
+        <h2>Our servers</h2>
+        <p>We keep what a server needs to do its work:</p>
+        <ul>
+            <li><strong>Relay</strong> (relay.monostr.com): the Nostr events sent to it. Notes, profiles and reactions are public by design. Private messages in the current format arrive encrypted: we cannot read them or see who sent them, only whom they are for. We delete them after 30 days. Private messages in the old format show sender and recipient and only their text is encrypted. Notes, articles, reposts, reactions and old-format messages are deleted after one year. Everything else, such as profiles, lists, comments, polls and tip events, is kept without a time limit. A deleted event can stay in a backup for up to two more weeks.</li>
+            <li><strong>Media</strong> (media.monostr.com): the pictures and videos you upload, until they are deleted, with your public key, the time and the result of an automatic check for sensitive content that runs on our server. If uploads break the rules we record the warnings and bans for that key.</li>
+            <li><strong>Watcher</strong> (watcher.monostr.com). If you register to receive tips with receipts: your public key, your Monero address and its private view key. The view key shows every incoming payment of that wallet, not only tips, so use a wallet made for tips. If you send a tip to someone who uses this watcher: the announcement of your tip with your public key or a one-time key for an anonymous tip, the recipient, the note and the amount if it is shown. The watcher publishes the receipts on Nostr. “Disable tips” in the app removes your registration and stops the watching. Confirmed tips and receipts are kept. The address and view key stay stored, switched off, until you ask us to delete them. Daily backups of the watcher's database are kept for 7 days.</li>
+            <li><strong>Search</strong> (search.monostr.com): an index of public notes and profiles.</li>
+            <li><strong>Translation</strong> (translate.monostr.com): the text you ask to translate is processed and not stored. Requests are not logged.</li>
+            <li><strong>This website</strong>: no cookies. Your choice of light or dark stays in your browser.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Server logs</h2>
+        <p>Like every server, ours see the IP address a request comes from. Relay, media, search, the watcher and this website write it to their logs: relay and search with each connection, media with the file that was requested, the watcher only when a request fails, the website with the page, the browser name and the referring page. The log of the watcher's Monero software can contain Monero addresses. We use the logs to keep the servers running and to stop abuse.</p>
+        <p>The website's log is kept for about five weeks. The other logs are limited in size and not in time: busy ones reach back days to a few weeks, quiet ones such as error lines can reach back many months and have no fixed end. The system logs of two servers have no limit at present.</p>
+        <p>With Tor switched on in the app, our servers see a Tor address instead of yours.</p>
+    </section>
+
+    <section>
+        <h2>Where and who else</h2>
+        <p>The servers are rented from Hetzner in Germany and Finland and, for the watcher, from IONOS in Germany. Backups stay on these servers. We do not sell or share data with anyone else. We hand data to authorities only where the law requires it.</p>
+        <p>If you are in the EU: we process this data to provide the service you use and, for the logs, on our legitimate interest in running it securely.</p>
+    </section>
+
+    <section>
+        <h2>Your rights</h2>
+        <p>You can ask us what we hold about you, have it corrected or deleted and object to its use; write to the address above. You can also complain to your data protection authority, in Switzerland the FDPIC.</p>
+        <p>What we cannot take back: notes and tip receipts are public and are copied by other relays the moment they are published. Deleting them on our relay does not delete them elsewhere.</p>
+    </section>
+
+    <section>
+        <h2>Services that are not ours</h2>
+        <p>Other relays, media servers and watchers, whether preset or chosen by you, your wallet app, your signer app and the websites you open from Monostr follow their own rules. The Monero network and the Nostr network are public.</p>
+    </section>
+
+    <footer>
+        <p>Last changed: 2026-12-16</p>
+        <p><a href="/">monostr.com</a> · Source code: <a href="https://github.com/schmidt1024/monostr">github.com/schmidt1024/monostr</a> (AGPL-3.0-or-later)</p>
+    </footer>
+</main>
+
+<script>
+(function () {
+    let saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+    }
+})();
+</script>
+</body>
+</html>

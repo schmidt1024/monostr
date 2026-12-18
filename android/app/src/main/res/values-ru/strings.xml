@@ -227,7 +227,7 @@
     <string name="tip_custom_amount">Своя сумма в %1$s</string>
     <string name="tip_pay">Оплатить в кошельке</string>
     <string name="tip_no_wallet_title">Приложение-кошелёк не найдено</string>
-    <string name="tip_no_wallet_text">Установите Unstoppable или Cake Wallet либо переведите сумму вручную на этот адрес:</string>
+    <string name="tip_no_wallet_text">Установите Unstoppable или Monero.com либо переведите сумму вручную на этот адрес:</string>
     <string name="tip_open_wallet_again">Открыть кошелёк снова</string>
     <string name="tip_sent">Кошелёк открыт. Чаевые ожидают подтверждения от watcher.</string>
     <string name="tip_error_amount">Неверная сумма (например, 0.005)</string>
@@ -265,8 +265,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · высота %3$d</string>
     <string name="setup_privacy">Watcher видит все входящие платежи этого кошелька. Поэтому используйте отдельный кошелёк только для чаевых.</string>
     <string name="setup_watcher_privacy">Watcher хранит только необходимое: ваш публичный ключ Nostr, адрес кошелька с ключом просмотра, а также открытые интенты и квитанции чаевых (они и так публичны в Nostr). IP-адреса не логируются и не сохраняются. Отключение чаевых удаляет ваш аккаунт у watcher; его сканер хранит адрес и ключ просмотра как неактивные, пока оператор их не удалит.</string>
-    <string name="setup_path_new_hint">Создаёт новую сид-фразу из 25 слов на этом телефоне. Monostr только отслеживает входящие чаевые; чтобы их потратить, импортируйте сид-фразу в Cake Wallet, Monerujo или Feather.</string>
-    <string name="setup_path_existing_hint">Вставьте основной адрес и приватный ключ просмотра из Cake Wallet, Monerujo или Feather.</string>
+    <string name="setup_path_new_hint">Создаёт новую сид-фразу из 25 слов на этом телефоне. Monostr только отслеживает входящие чаевые; чтобы их потратить, импортируйте сид-фразу в Monerujo, Monfluo или Monero.com.</string>
+    <string name="setup_path_existing_hint">Вставьте основной адрес и приватный ключ просмотра из Monerujo, Monfluo или Monero.com.</string>
     <string name="setup_announced_warning">Этот аккаунт уже получает чаевые на адрес %1$s…%2$s, настроенный на другом устройстве. Настройка здесь заменит этот адрес.</string>
     <string name="setup_announced_notice">Чаевые для этого аккаунта уже настроены (адрес %1$s…%2$s).</string>
     <string name="setup_payto_replace">Заменить ваш публичный адрес Monero %1$s…%2$s (виден и в Amethyst и Ditto) адресом для чаевых?</string>
@@ -279,7 +279,7 @@
     <string name="setup_existing_wallet">Использовать существующий кошелёк</string>
     <string name="setup_reuse_wallet">Перенести сохранённый кошелёк на этот watcher</string>
     <string name="setup_seed_title">Ваша сид-фраза (25 слов)</string>
-    <string name="setup_seed_text">Запишите её на бумаге. Только с ней вы сможете потратить чаевые в Monerujo, Cake или Feather. Приложение хранит только адрес и ключ просмотра.</string>
+    <string name="setup_seed_text">Запишите её на бумаге. Только с ней вы сможете потратить чаевые в Monerujo, Monfluo или Monero.com. Приложение хранит только адрес и ключ просмотра.</string>
     <string name="setup_restore_height">Высота восстановления: %1$d</string>
     <string name="setup_seed_written">Записано</string>
     <string name="seed_copy">Скопировать сид-фразу</string>
@@ -301,7 +301,7 @@
     <string name="setup_register">Зарегистрироваться</string>
     <string name="setup_done_title">Готово</string>
     <string name="setup_done_text">Ваша платёжная информация опубликована в Nostr. Чаевые поступают на этот кошелёк:</string>
-    <string name="setup_done_import">Чтобы потратить: импортируйте сид-фразу в Monerujo, Cake или Feather, высота восстановления %1$d.</string>
+    <string name="setup_done_import">Чтобы потратить: импортируйте сид-фразу в Monerujo, Monfluo или Monero.com, высота восстановления %1$d.</string>
     <string name="setup_err_url">URL watcher должен начинаться с https://</string>
     <string name="setup_err_watcher_network">Watcher сообщает о неизвестной сети</string>
     <string name="setup_err_subaddress">Субадреса не поддерживаются. Используйте основной адрес (начинается с 4 или 5).</string>
@@ -686,6 +686,7 @@
     <string name="about_beta">Бета</string>
     <string name="about_feedback">Отзывы в Nostr</string>
     <string name="about_issues">Сообщить о проблеме</string>
+    <string name="about_privacy">Политика конфиденциальности</string>
     <string name="about_license">Лицензия: %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com нет среди ваших релеев сообщений, поэтому пользователи Monostr могут до вас не достучаться.</string>
     <string name="dm_relay_hint_add">Добавить</string>
@@ -843,11 +844,13 @@
     <string name="discover_failed">Не удалось загрузить</string>
     <string name="discover_retry">Повторить</string>
     <string name="discover_dismiss">Скрыть предложения</string>
-    <string name="create_who_rotten">Новости Monero (Revuo)</string>
+    <string name="create_who_monerolove">Руководства и новости Monero</string>
+    <string name="create_who_xenu">Еженедельный подкаст о Monero</string>
+    <string name="create_who_monerotopia">Шоу и конференция Monero</string>
+    <string name="create_who_monerotalk">Ток-шоу о Monero</string>
+    <string name="create_who_kycnot">Сервисы без KYC</string>
+    <string name="create_who_xmrbazaar">Новые объявления XMRBazaar</string>
     <string name="create_who_shortwave">Пользователь Monero, тестирует приложения</string>
-    <string name="create_who_cybersatoshi">Курс Monero</string>
-    <string name="create_who_bisq">P2P-биржа</string>
-    <string name="create_who_aillia">Волюнтарист, Monero</string>
     <string name="create_who_fuzzstone">Агорист, свободное ПО</string>
     <string name="create_who_sambent">Приватность и OPSEC</string>
     <string name="list_move_up">Переместить вверх</string>

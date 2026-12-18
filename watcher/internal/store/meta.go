@@ -89,13 +89,41 @@ func (s *Store) OrphanWebhooks() ([]string, error) {
 }
 
 func (s *Store) editOrphans(change func(map[string]bool)) error {
+	return s.editSet(metaOrphanWebhooks, change)
+}
+
+const metaPendingRetires = "pending_retires"
+
+// AddPendingRetire notes an address that has lost its last account and is
+// to be deleted at LWS; the note is written before the attempt and removed
+// when it succeeded, so the sweep can finish what an outage interrupted.
+func (s *Store) AddPendingRetire(address string) error {
+	return s.editSet(metaPendingRetires, func(set map[string]bool) { set[address] = true })
+}
+
+// ForgetPendingRetire drops the note; an unknown address is no error.
+func (s *Store) ForgetPendingRetire(address string) error {
+	return s.editSet(metaPendingRetires, func(set map[string]bool) { delete(set, address) })
+}
+
+// PendingRetires lists the noted addresses, sorted.
+func (s *Store) PendingRetires() ([]string, error) {
+	v, ok, err := s.GetMeta(metaPendingRetires)
+	if err != nil || !ok || v == "" {
+		return nil, err
+	}
+	return strings.Split(v, ","), nil
+}
+
+// editSet changes the comma-separated set stored under key in one transaction.
+func (s *Store) editSet(key string, change func(map[string]bool)) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	var v string
-	err = tx.QueryRow(`SELECT value FROM meta WHERE key = ?`, metaOrphanWebhooks).Scan(&v)
+	err = tx.QueryRow(`SELECT value FROM meta WHERE key = ?`, key).Scan(&v)
 	if err != nil && err != sql.ErrNoRows {
 		return err
 	}
@@ -112,7 +140,7 @@ func (s *Store) editOrphans(change func(map[string]bool)) error {
 	}
 	sort.Strings(ids)
 	if _, err := tx.Exec(`INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-		metaOrphanWebhooks, strings.Join(ids, ",")); err != nil {
+		key, strings.Join(ids, ",")); err != nil {
 		return err
 	}
 	return tx.Commit()

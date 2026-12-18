@@ -1,0 +1,4044 @@
+[
+  {
+    "name": "intent-note-tip",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-profile-tip",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "244fe9e6acc1b1ef954465f09c96174d2b65f4efa9fc66265e16fe3af5783af8",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "7b673d1d9def2bd448d3b9c20f52363adf10e4aef9764c951084fa90a0ef138b22a6cefdda3b5debe0fdd272bbdf350098c44221996e5d57249e74f08ab76521"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": null,
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-anonymous",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "40b747f202197947ed967ef01c16998e6ffc29212f29821769fb15624ebb0a22",
+      "pubkey": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "881e78704427c01e"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "anon"
+        ]
+      ],
+      "content": "",
+      "sig": "5fa85fed45929e7d6f0f27ed21e3dfb48721f03cff746307a4518ac15d58a90baf4546e709caf9c38b08def332844b5a85681f0cb88a348b35efe7867ec32989"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "881e78704427c01e",
+        "bound": true,
+        "anon": true,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-without-amount",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "69b4218cfc76e72532a207ddd1b1894b3f6948b1b45528f866ef9e21c22612b1",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "edc0d4f002dd524c16f6ceb53bce4d8f745f1c394ce6926021449077f36b4f08e5ccf1996091725cdbe23e9bcd90f67619282b808a0fcaf72cce3ab64f338b45"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": null,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-bound-check-value-recipient-key",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "cfd08dce4dde2f2f3e78c6120f2b8a62f1a8c60c99467e07412a8a395cc2a31b",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "4b827455c05329d0"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "0868e95ef1e0fb4d42ca3f5d75849362402b12288516d83b014610676cbb53af0f198e0a40ed0e3825832fc119674a666a1606ff72f1adf8f0179a8a17c0e823"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+        "sender": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "4b827455c05329d0",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-unbound",
+    "since": "0.1",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "920be8d401077292a02b97fa1475b8893e44f7eac6a04c4fe1a9cccddc048a78",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "a1b2c3d4e5f60718"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "48a5ead552e6d2d70d47e2eb51cb67a422cb13d2c2be3a8dc12107152e4577ae48532f2d5173dbd2d756f022adb844c0006ced554e4308d14b8d21f325e14ea9"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "a1b2c3d4e5f60718",
+        "bound": false,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-type-like",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "88eb87ca1a63855079d2e455511454922cdaf01ab472ff3d71b66fe5c0db0953",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "like"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "97f85dc64465e678dbd5428491e526b7d9e82849695c2179da4ad72c62d6870a545dda8515375c19be08d3124ca7b06a0fd4e47911b1febdb9d644ac4bc83adb"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "like",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-type-boost",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "21dc3ef2e9661d56853bf66b8fb4e44d8d05fd71bda2eed94215bcf7f0301e1e",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "boost"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "eede66a4491fa6f81f75cbbc789e71bafbf527bfc967452d198b24c6bbb236931850e4121c6daf5c0cd1d2ed4e61c0cb18e1eda1f590ae8eb917ed56febb4f41"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "boost",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-no-type",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "d5bca70453e3fd4f5e3a6fd0327c6ed3f6a0d72e416b4c3039fc55d1ad691684",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "71a1b36512d3573edca2a1b2706536a42ef02d6914cd630d5a1a3a10720f69eafc4daf3a4620a666adbc8abd9889bc60cc0f2b4bf3a4e2d8ab65f01fcb9b1d21"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-with-comment",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "89dc133bb80ca7b830b53a645b21a53422f818cf8e6a19b43137da108b43a6dc",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "Thanks for the note!",
+      "sig": "e51ba2f9f7029cd0d2eb985dea432e679345cb1362fb63a13afa16f0f6e46215059674fe2a875fb6576395a65cc2e5c2fa62e28aae14cecde4b3ccf999215f92"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000,
+        "comment": "Thanks for the note!"
+      }
+    }
+  },
+  {
+    "name": "intent-unknown-tag",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "1e365b2f020d57d1855871be4a82fb0cb58002cbceaa00dbfa93227966cf6406",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "x-future",
+          "1",
+          "2",
+          "3"
+        ]
+      ],
+      "content": "",
+      "sig": "e8a0f5bb5ab74ce2cfad83bd7c119a8218135ae3efddf2a76c3a5b12796a50330349a85d3f61e163d9bfb0a65ee24b2068fda58285f31b45c03b09a6745e9c33"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-expiration-48-hours",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "84027fdb237d3161d66e6c31b0828cb43772bf2f3c736b4233618fd3d307631f",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767398400"
+        ]
+      ],
+      "content": "",
+      "sig": "d2288813ba42bca08aef5345bf14156daba44f761912db522c90a6785ea878dea19399e0dde38162d0c244c20310986eabfdeaa9ee5bf16e94b186a6d3e32cdd"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767398400
+      }
+    }
+  },
+  {
+    "name": "intent-created-at-300-seconds-ahead",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767225300
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-e-63-hex-digits",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "3ecdffdf591c5e2bf149bd503a6a5ed09c397b47dec04fee3d885e8ba1489162",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "2213b5a753584fcd145236322da55478f37f97600fa0e2a7b56214a40f4ab5bd2ff5413398cff64a65810b12cdda2f5491e9c8e77e76fe09ed5e76f3daba89f3"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-e-upper-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "d0b2f11851d213120eb6902f1e35914c2ea806b7ee4b0724a548b6988ede256b",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5C83DA7C8F2F4C6A0B4E9E1D3A2B1C0D9E8F7A6B5C4D3E2F1A0B9C8D7E6F5A4B"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "234c8e504f04095bbed6ac9a9131f36d3134a0c681ac3daeef9335b3904e87cea60943665adb3af1c651b5122a61b5cb05bca59637a9b497ccf8abc712446aa9"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-e-mixed-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "72873a290098c9f49399a9fadcf0fcb167c30a3138edc2493aaff1d265fb046e",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5C83dA7C8F2F4C6A0B4E9E1D3A2B1C0D9E8F7A6B5C4D3E2F1A0B9C8D7E6F5A4B"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "7156ab32e633da2ef4bf8f5e64ce5ded55a58e8a027faf360cda4f504adc410d510d18857332ae6afb424804f4a5a653c537c506de540f0bc36232544f93616e"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-e-without-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "a98b27f5a08486a4be86b50a83cf40899e679ce721c90fd8d9b33a368a6d296b",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "a670459c763f3a1f7f510ad7ebf403d1f823f19bae2422bfb14cb8c7f3b5c4bdc0da36d11cf57ecb6d464e93ccbde8392fdc88a9342d8579b74eaf63df6e2877"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-no-p",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "4f8a1b91681b26706150daa8dc544d5edd29af2f28efdc4265468412b65daede",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "4ebc3f2349550f01f3361c2ff256a3b94dd55404b34bdf04a9e7b807c76345c71221536176b196ddcf9bd7bafa8287ab73169dfc43b9a15e51a5f11f082d9754"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-p-upper-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "b86c3229388ae25f855e155dfe7bf083268e093e113f2e2d29b860cc213a2feb",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "C6047F9441ED7D6D3045406E95C07CD85C778E4B8CEF3CA7ABAC09B95C709EE5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "96ed618771cea83be7814e194d314ffe10495bd8ad9d180522ec818d599e249a85fbf0065a516189b0bf03b93b9b0a9eeb971236b1927e45ed3d557dec341bf5"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-p-mixed-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "94ae66284c549761f28dbac1a6b6a5edf056efc75269f7a7a6ccbd3d5e57364d",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047F9441eD7D6D3045406E95c07Cd85C778E4B8CeF3Ca7aBaC09b95C709Ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "85f9d51d51bcb9d178f2e165a79e1733342c5173ff5e16de894ea7c0f506d2df32444feaa4eae9c9fd56539ad440d54d4c000fb8e779c0efd7a01dc9f63afb30"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-no-pid",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "eabb9c52a0cf73c34465f9689a970feedeac421ba14ba745688c429d2795e65f",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "7836debabfa5fa985d8393b6ecc2a6c9e4e58af4622e6a68b5a005b200ccf6becb1c05562db178938e3676246b5f403b584da20f5228f7d3f593efec9c3e143e"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-upper-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "6bb30bd9e9e8501c7cae48b20d78e132057e170262cfd68cd2ef4a64827aa52d",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "BC14ADA49F3E78D6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "739cec137f342e74f279faf2ab2a194e59d6eddf73e5e7ff39a0bb77c16b361de699c30515c8629bdd135d1b65f95536426fc89960729271cc3f279ef31dd9eb"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-mixed-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "562446fefe13038802e63ea4926852a93653a0f1d50b89619f56cc49d5ee6211",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bC14aDa49F3E78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "a42eb2c13591b4cf327e0f715cf22fc3eb8d4487fd7a0db7cbc345a4b78226e7da26f3e56ddcad7160692c857a1ecf53690a4e8de721d1db4e99279394df7716"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-15-hex-digits",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "866044d4e18c527ebfb0da483b566c26e34d0ecc62b9b3976ce663b8b8b05430",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "1b2c3d4e5f60718"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "77281e0f97eec4efd4c204f093ceb4cbcaa3537571ee3e0796cab76ece91a77db788971901d3c45d1094393c010df03fbdfa9b6a1342d647babdb453a19aafbe"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-nonce-upper-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "ec133e56d88ab0da68719044610abbe456d991705b2d28cc7cc89329b6f394fe",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090A0B0C0D0E0F"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9bb8a6e21471af3e09e7d512646f7f961da62c03807870af811b55911fab091375396c31ebfab539365448c18aa4492b66a1a9ce8fda9dd00fceac70214fa8b0"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-nonce-mixed-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "0e4bdb534fe84497650894bdee8b482354782addab9f5bf0089585d766d25144",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0F"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "0924f1654bd1922d4fd596b2039d317721fb2d5f517d5aabc599e83f29bd32789b8abf16795718b7c6da76171f02a17945fd63ee2dfa276232d8385b1dc51032"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-nonce-30-hex-digits",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "697034df697d0e71d49abfcd935d93d167426108efec06c29809f9fc7f45edb4",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "0102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "d0e13ff1591f85dd0bf491d116db4fb08d1abf101490c91d6ea680fb93798006d45a7f39ecada99dbba052c5575ff4d1a595711096f38b4867dff4872ae74db3"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-nonce-without-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "260b006cb16bebe608dc6e74d07da96754db4eb1c035ca849d4fe7c0dd5f25b8",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "d1014b10b53308fceb049c973faf464b16676009e3ac7b9572b79a845297ca4b7275a17b825267bdfd026e01cb3f05b80f7165cec4ef381f8b763d4f3b4c0b22"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-type-unknown",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "3296c934c25c9268b16d8a334bfb80e16da8a3d5a640235dbf4788ffa8634631",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "zap"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "e8f47f8e924543a8a0a1dafa9a3f14cbbb6ce11fb2d621eb43bb23f0b3728115c99dd2d8526306f7e43601f30f75c14b133772e036c3775f3cc2c160fc23ee89"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-type-upper-case",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "db7130734d1dc2d49766d061adea9e5a388b903ad67c746773afb2febdbd14fa",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "TIP"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "08200da9186c210f7dab5a65468cfa0a485e227c961a81f57d15a7d2251b2771e817d10dd46fa2ffb57c99442e6f26f77be4db0096a027bb369155f9c3e22c34"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-type-without-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "9c66563616d0dbf2eae93f4c0e9a4bef7b50b990ea5fd1bcf14b99837c517c8d",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "848f6d3f3a254659a3451bb98c8c6aa29b110aa647d0888e0f8cc87126c5eb65585848a75b7b500026ea0f2b855ea51eddf20ecbf8a92599fab99b6af2475036"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-p-without-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "302073e9c05845d92eb625a0e4f534f194c832b4ac8f95deefb395e8e3135f8d",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "c26b1aaf6bc10fca09cec0b4801677db904d906df77fd2a3283493e921ab6b2e0fa518ecec7862c4761a4d0fe53be1e92ed8a5b1351b972288591bdc318224d0"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-expiration-without-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "595f8e21cb2b482765334650effba2762362a3ef26dd12e4f433b08a4c761164",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration"
+        ]
+      ],
+      "content": "",
+      "sig": "ea3bdc41e8fc5657bedc62a1550374231d037dcaef8574c9318dc22d511c301184eff9561b3522264772c5a6d17bb965d5b7e00f56cb13d732633fda44d96ad7"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-no-expiration",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "57272dcffc0aa7c63e050f2a0b4a009a3ff4972a41be5f2be7cc6660d131128c",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ]
+      ],
+      "content": "",
+      "sig": "a6725ab18a2c35058d71a1172d66811a70cd2e41425995a66eb98a0f1400c547efd1802eb83a8459117c20b1b6c32f7c1a3190e102281846ab38d56d2a7b38a4"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-expiration-not-a-number",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "b1c8770b18a302c46fbd2b37543714df9573b772e838ed319ec044b2c6ad7e2c",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "tomorrow"
+        ]
+      ],
+      "content": "",
+      "sig": "e8bf996391afbc8a297c8cb81478f002755300e8cc3e8de61b2a0ea3af09f54781f3315863a52167a748d412e24c88d53577865831582afb0c8c5940025a25dd"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-amount-1",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "4873846a75599baf792152b97f8d887448198709a5c2d01e7760b591258e1aa7",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "1"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "cf19b4afd8cb1492996c8187add85fc8985d2faa8d7eee5f60af228174804f74dcd4ae58e9e4b6b0c146349cb90a01933a91a9e42b530661c53a8f4572b46f4f"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 1,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-amount-max-int64",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "fccfc248738b80b9733222261244b5d955a960d13123515f71cefd56ff98fe16",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "9223372036854775807"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "ae10578fb240ad8471007581b284fa5077436199241c107db38bbbd4bf4e14e16e110879076eb98f776d91e910e385116295e3a22643b30c1086f1d1ea9b5ff2"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 9223372036854775807,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-amount-plus-sign",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "1ad15821cd2b0ca897c17ea2f678da44ba2ef1c12319df6d4264f3b1f2a22234",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "+5"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "e877e2fe36ff1f710d0d5423007fb71f3768715f7ef5946b273ec82d9f579bc9de391df6106d01892d6bbeb7973fcec9b67d69e6031c0a2be4ea05c057f57a6c"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-amount-leading-zero",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "e4935736b1ea33666531042b58d0f535ea2b985f9b2deebc7734a96f28d156d2",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "05"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "0b91fea5d5bd6039862dbed97f409901f0da63beb41db5dd8e51df615989c190ec25a499e11a764cf1f83b3660d4193de283a272171d18b0402af74903aa2bb8"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-amount-zero",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "68505be263eb8955f58c30e2f43f498ada32c1b3a02d311f9cb9fb8cb57fcced",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "0"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9b1636dbf648605a80401d97918bae1ca8c5ae28c54b51e9c6d6b4909dbdd8352a0a134d50bc103be36cac45306f93f737fb45e2c9996185f1cf3c95964a891e"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-amount-negative",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "72ead1f1bf836c3ccc466eedd18e28207a4b3dfde094c67876c9c55c78d590eb",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "-1"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "4139a1aebe9a1faf08c44f51bb1c72b5ad62f7959ba484cb11f8bf5ff449afe378bc3e44c0d79bac5e263a50fdbb00afb20a03adf802be2c63dc7c946500fba6"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-amount-decimal",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "0636ae135a12bf471cce45e2569d36affda5d547c49587e8f002d1be3ccb6c33",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5.0"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "ef9f11663f9717917b0002b4ee2cf53d145bf49bf97855aac1fce7f4cccd6bfe411be0602cd12180af1491032b3b0d73fb230b9bab6da24b22c36f22332144a1"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-amount-above-int64",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "e343bad4315a9dd64b48b952d171e9d946510da6c2db59f2a594584ba93fd976",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "9223372036854775808"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "4afc8d33a42fa840b923b41d41d0d19d8aad1aa61bb3a7ae8339561db05e2b20339f1c7f5addb69f15dc7d779d0b168a9f730614ae01021c586af205d3ac417c"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-amount-empty",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "91043e93b4ae9aff7feda35543649fca83ce4116c32cd109835e56a87ecc0ecc",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          ""
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "3d40bfafaaa78ff56512dc99bff313126c2ace2789231e3649275b2869dfad163f911acaf13d6004e24edb84ea4beb0110b746b594c413ea63dad6824d7388af"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-amount-without-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "7f0ebbc25de4654d4fa7c5464c5a618f56c712d88c51193dece795ca9a8414ad",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "122b697876b6f7e368964ed1aa165df47c0339cde0490414870efd57ab153fceebb6d10f5fdb8671d9d3a3aff0cfcf57f5ae16756008eba183f6b15c56eecb56"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-amount-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "e9d5c5ad802c14e7bd7ebf2a371787f233928b655bb55775102dd53bbfeb900c",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "amount",
+          "1000"
+        ]
+      ],
+      "content": "",
+      "sig": "68caade44197f2d868b58cf638df72867a9b2c7de2ccde0e2efea72c489cf0b286d7f1a78f139f7ab9e1f99bd4b4716a8f799a7a25ac1be2b42059eda442f810"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-amount-tags-first-invalid",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "47e1ae631b7381cb9528b482255b1f8f39fb90ff3be73e2b5ae1f56eb734d8a7",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "0"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ]
+      ],
+      "content": "",
+      "sig": "8afb4843d107f2b9d02a6687e515ea15720d9cdbfa1e180260ee664c2e956779c35c3f4c9f0c1a6c423d658b93dea406305fc3d96980b248086db16e44fd895d"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-pid-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "de5d488ad2498244134d34779525305ae92219db0f95c5d5244665f328af4456",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "pid",
+          "a1b2c3d4e5f60718"
+        ]
+      ],
+      "content": "",
+      "sig": "dc76177ae790c10653e28301c17c0b1e800a3ca182f8dcedfc35b17321eaa2fe0fa277cb7af44985b6d6880addaa0e94ad921ea62e7c52d94a66e1889a59d7bc"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-anon-with-value",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "f66fdbfe88833a616f3d8f63efd3c6423239e7c65bbb11b421b1eb4de13c36c5",
+      "pubkey": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "881e78704427c01e"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "anon",
+          "x"
+        ]
+      ],
+      "content": "",
+      "sig": "62dcd47598e8d6c5dad8e0d16a8169271f5046b38ff52e6474ccee40224f4869b7c244eb14dbc716a8dad8335c88764856c70304e086b628dc38813f92735af4"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "881e78704427c01e",
+        "bound": true,
+        "anon": true,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-pid-nonce-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "eaa4586af84c12445590096b2947e459dfc964395773367ea1dba943f2ce40dd",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "pid_nonce",
+          "f0e0d0c0b0a090807060504030201000"
+        ]
+      ],
+      "content": "",
+      "sig": "a457342facfac92c63463b01d79077e915aa62b2e7037a8727bd14445a7d16c7b980bcbcc025a9921fd0e52c0119be61c2a6879d39ba5a35333c603746a7833e"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-pid-nonce-tags-first-invalid",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "20288d6aa84227784821d8978a98471e2598341afadd9e9b0f9bcda2a9d46317",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "0102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ]
+      ],
+      "content": "",
+      "sig": "e0d06f0cdfa2a9ffa3c3451069aaee5d1e13120af326e23f0e983a1d29b10c3acdf9c6728e54e5f4373d4639a345cc3040ddb4505ea7dc6d4d15b3c88e8b20e8"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-e-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "ec2fc2530c5fd00ee2c93d630993836262cb09869a81cc84b20af93573cfe2bc",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "e",
+          "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"
+        ]
+      ],
+      "content": "",
+      "sig": "90a98b94d0966f4aa866dddfbbcd17d901f3603cc250c6b6f9184fbfc24728cf82995e365e121da9b254c72e15c0037aa09cd5512cba61172d026f5da26b607d"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-e-tags-first-invalid",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "12c4571605763aa043e6df9e0ef78039b9eea722b1936643e474db187fd44426",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ]
+      ],
+      "content": "",
+      "sig": "a027a88c9cc313a356def8840dcea89352fd653e219cde88ec2ad1f81134637a2278d554d7fce5c8977c9c0a3c453bbc4cde178e4b8945f08c154a400ae5a679"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-p-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "f276473d1b28fd5cef9a55168634480559305191412da5c9d5b4fe027c3e1baa",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "p",
+          "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+        ]
+      ],
+      "content": "",
+      "sig": "aa87f11ee866d862b145f846c737589746090bcfa15511ffefd63410c94ed9d2d3e1ab4d2899f6528c89a36b61a03b34d0118bc2ca1753332e76d98e653bc8c0"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-p-tags-first-invalid",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "9499122d98336baea6801b54546f9397c7658ce739bba49032d6afc78cb601fc",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "C6047F9441ED7D6D3045406E95C07CD85C778E4B8CEF3CA7ABAC09B95C709EE5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ]
+      ],
+      "content": "",
+      "sig": "ef09de985591f62cf2873c911aec5d59084261620c7dc23a0ba23fb1b35944615ed36cbc1fb5b2d0e9fbf7ca926f241cb2f46f4da66627c6a66d0844e4cc5f2d"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-type-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "5caf4900dce5b4a4c432a339a135615c621c2110116ba2f8c10a1f436219d2ae",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "like"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "type",
+          "boost"
+        ]
+      ],
+      "content": "",
+      "sig": "24d0f83e964393d599bba770ac44723b42e137f7e677b48d36d059939e45e7392fa451f841a3eca1fbb28d9fe437f8e212272b3d40dc6a365fda93a8b041e8c8"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "like",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-type-tags-first-unknown",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "93101368ea2156f2e43dfa48b460e8e407d3c23626c6a8c3b011a7f121c22dd5",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "zap"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "type",
+          "tip"
+        ]
+      ],
+      "content": "",
+      "sig": "95f80e2921baa5253ec8742d53eb086f15b6f18d6909a14aab309290c4b2b5bc1dec730d9249c2cf1353fdf972755620578068747d931e515d717a15cc93bb04"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-expiration-tags",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "866efe82e69aa1edcadec5feeb55501a0789517167b0576c9c37afd43dbdba69",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "expiration",
+          "1767229200"
+        ]
+      ],
+      "content": "",
+      "sig": "a27f733faf49680f4324599825ffc74a56ff194af16ba605ceccae26421dd154b5a79bc2a039bf786479f9f90eb96e60d2204f14ae8ec811992db46c0f3c178b"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-expiration-tags-first-invalid",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "edfab51c6e611d0a2c4d37a3d0d99b332bfd0d3619713030cff54cb61c91abed",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "tomorrow"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "15f8ac90f569cef65b31401843a9d3343d50bcb73996fbcf2aa8d11fe58c212f6594ffdb20f08fa02ec4298770eadca95e065429d72ef6965c0595ca9770b317"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-not-bound",
+    "since": "0.6",
+    "sides": [
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "71b78726b673f5a7c7130b9332f0988446e5c4281d60a46d9196d28fac13b7da",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "4b827455c05329d0"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "4c6013bead452d1cc3b33aacd905ef8e0340e975f11a959f9f994563a09816ec52c4dc63a932964138a0437f4f4962fc990c87963aa99fe218ac00fa8594068a"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-pid-not-bound-client",
+    "since": "0.6",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "71b78726b673f5a7c7130b9332f0988446e5c4281d60a46d9196d28fac13b7da",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "4b827455c05329d0"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "4c6013bead452d1cc3b33aacd905ef8e0340e975f11a959f9f994563a09816ec52c4dc63a932964138a0437f4f4962fc990c87963aa99fe218ac00fa8594068a"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "4b827455c05329d0",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-two-pid-tags-first-not-bound",
+    "since": "0.6",
+    "sides": [
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "d9df344a14fa094f9a2c90c044ff17ae291a0e11c4a5c572b26f8720dd5a67de",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "4b827455c05329d0"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ]
+      ],
+      "content": "",
+      "sig": "3822da3209edbbd1de092cd59133ba4fd96159b204b5dd6241c22407cfa5ea035806a91aa5431a6977b93f213fbf955990dfaf73a5c3d98cf86ceb2c3586e6f1"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-two-pid-tags-first-not-bound-client",
+    "since": "0.6",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "d9df344a14fa094f9a2c90c044ff17ae291a0e11c4a5c572b26f8720dd5a67de",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "4b827455c05329d0"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ]
+      ],
+      "content": "",
+      "sig": "3822da3209edbbd1de092cd59133ba4fd96159b204b5dd6241c22407cfa5ea035806a91aa5431a6977b93f213fbf955990dfaf73a5c3d98cf86ceb2c3586e6f1"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "4b827455c05329d0",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-expired-at-now",
+    "since": "0.6",
+    "sides": [
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767312000
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-expired-at-now-client",
+    "since": "0.6",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767312000
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-expiration-1-second-after-now",
+    "since": "0.6",
+    "sides": [
+      "client",
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767311999
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  },
+  {
+    "name": "intent-expiration-48-hours-1-second",
+    "since": "0.6",
+    "sides": [
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "810a87765dae387002b168506ce3a9ebb49b71447c897b18f9a4b366c6cccc28",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767398401"
+        ]
+      ],
+      "content": "",
+      "sig": "3d553db1494797660f8c021ff4c7edbe4059fb3a175a2306172918fbc89d4bdea5c46253e8ed906315e07a0874d129f2fd84b4c5892cb64fd690aad514cde294"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-expiration-48-hours-1-second-client",
+    "since": "0.6",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "810a87765dae387002b168506ce3a9ebb49b71447c897b18f9a4b366c6cccc28",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767398401"
+        ]
+      ],
+      "content": "",
+      "sig": "3d553db1494797660f8c021ff4c7edbe4059fb3a175a2306172918fbc89d4bdea5c46253e8ed906315e07a0874d129f2fd84b4c5892cb64fd690aad514cde294"
+    },
+    "context": {
+      "now": 1767225660
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767398401
+      }
+    }
+  },
+  {
+    "name": "intent-created-at-301-seconds-ahead",
+    "since": "0.6",
+    "sides": [
+      "watcher"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767225299
+    },
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "intent-created-at-301-seconds-ahead-client",
+    "since": "0.6",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 9738,
+      "id": "bc61bce77ede627d46fae4e7450a3788a06ebf845e35e91247c23a5533c05754",
+      "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "e",
+          "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        ],
+        [
+          "p",
+          "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        ],
+        [
+          "amount",
+          "5000000000"
+        ],
+        [
+          "pid",
+          "bc14ada49f3e78d6"
+        ],
+        [
+          "pid_nonce",
+          "000102030405060708090a0b0c0d0e0f"
+        ],
+        [
+          "type",
+          "tip"
+        ],
+        [
+          "expiration",
+          "1767312000"
+        ]
+      ],
+      "content": "",
+      "sig": "9653ab20d39c327eb6ee38ae653f0b3b95a92fd15aeb5276e633147c51bc44470380414bec3ca4b53295f85fc6ae402cb905ca6d8ed02e17e8d6604366c1d424"
+    },
+    "context": {
+      "now": 1767225299
+    },
+    "expect": {
+      "valid": true,
+      "fields": {
+        "recipient": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+        "sender": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "note": "5c83da7c8f2f4c6a0b4e9e1d3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+        "amount": 5000000000,
+        "pid": "bc14ada49f3e78d6",
+        "bound": true,
+        "anon": false,
+        "type": "tip",
+        "expiration": 1767312000
+      }
+    }
+  }
+]

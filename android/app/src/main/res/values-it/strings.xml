@@ -219,7 +219,7 @@
     <string name="tip_custom_amount">Importo libero in %1$s</string>
     <string name="tip_pay">Paga con il portafoglio</string>
     <string name="tip_no_wallet_title">Nessuna app portafoglio trovata</string>
-    <string name="tip_no_wallet_text">Installa Unstoppable o Cake Wallet, oppure paga l\'importo manualmente a questo indirizzo:</string>
+    <string name="tip_no_wallet_text">Installa Unstoppable o Monero.com, oppure paga l\'importo manualmente a questo indirizzo:</string>
     <string name="tip_open_wallet_again">Riapri il portafoglio</string>
     <string name="tip_sent">Portafoglio aperto. La mancia attende la conferma del watcher.</string>
     <string name="tip_error_amount">Importo non valido (ad es. 0.005)</string>
@@ -257,8 +257,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · altezza %3$d</string>
     <string name="setup_privacy">Il watcher vede ogni pagamento in arrivo di questo portafoglio. Per questo conviene usarne uno separato solo per le mance.</string>
     <string name="setup_watcher_privacy">Il watcher conserva solo il necessario: la tua chiave pubblica Nostr, l\'indirizzo del portafoglio con la chiave di visualizzazione e gli intent e le ricevute di mancia aperti (comunque pubblici su Nostr). Gli indirizzi IP non vengono né registrati né conservati. Disattivare le mance elimina il tuo account presso il watcher; il suo scanner conserva indirizzo e chiave di visualizzazione come inattivi finché l\'operatore non li rimuove.</string>
-    <string name="setup_path_new_hint">Crea un nuovo seed di 25 parole su questo telefono. Monostr osserva solo le mance in arrivo; per spenderle, importa il seed in Cake Wallet, Monerujo o Feather.</string>
-    <string name="setup_path_existing_hint">Incolla l\'indirizzo principale e la chiave di visualizzazione privata da Cake Wallet, Monerujo o Feather.</string>
+    <string name="setup_path_new_hint">Crea un nuovo seed di 25 parole su questo telefono. Monostr osserva solo le mance in arrivo; per spenderle, importa il seed in Monerujo, Monfluo o Monero.com.</string>
+    <string name="setup_path_existing_hint">Incolla l\'indirizzo principale e la chiave di visualizzazione privata da Monerujo, Monfluo o Monero.com.</string>
     <string name="setup_announced_warning">Questo account riceve già mance su %1$s…%2$s, configurato su un altro dispositivo. Configurare qui sostituisce quell\'indirizzo.</string>
     <string name="setup_announced_notice">Le mance sono già configurate per questo account (indirizzo %1$s…%2$s).</string>
     <string name="setup_payto_replace">Sostituire il tuo indirizzo Monero pubblico %1$s…%2$s (visibile anche in Amethyst e Ditto) con l’indirizzo per le mance?</string>
@@ -271,7 +271,7 @@
     <string name="setup_existing_wallet">Usa un portafoglio esistente</string>
     <string name="setup_reuse_wallet">Sposta il portafoglio salvato su questo watcher</string>
     <string name="setup_seed_title">Il tuo seed (25 parole)</string>
-    <string name="setup_seed_text">Scrivilo su carta. Solo con esso potrai spendere le mance in seguito in Monerujo, Cake o Feather. L\'app conserva solo l\'indirizzo e la chiave di visualizzazione.</string>
+    <string name="setup_seed_text">Scrivilo su carta. Solo con esso potrai spendere le mance in seguito in Monerujo, Monfluo o Monero.com. L\'app conserva solo l\'indirizzo e la chiave di visualizzazione.</string>
     <string name="setup_restore_height">Altezza di ripristino: %1$d</string>
     <string name="setup_seed_written">Scritto</string>
     <string name="seed_copy">Copia seed</string>
@@ -293,7 +293,7 @@
     <string name="setup_register">Registrati al watcher</string>
     <string name="setup_done_title">Fatto</string>
     <string name="setup_done_text">Le tue informazioni di pagamento sono pubblicate su Nostr. Le mance arrivano in questo portafoglio:</string>
-    <string name="setup_done_import">Per spendere: importa il seed in Monerujo, Cake o Feather, altezza di ripristino %1$d.</string>
+    <string name="setup_done_import">Per spendere: importa il seed in Monerujo, Monfluo o Monero.com, altezza di ripristino %1$d.</string>
     <string name="setup_err_url">L\'URL del watcher deve iniziare con https://</string>
     <string name="setup_err_watcher_network">Il watcher segnala una rete sconosciuta</string>
     <string name="setup_err_subaddress">I sottoindirizzi non sono supportati. Usa l\'indirizzo principale (inizia con 4 o 5).</string>
@@ -664,6 +664,7 @@
     <string name="about_beta">Beta</string>
     <string name="about_feedback">Feedback su Nostr</string>
     <string name="about_issues">Segnala un problema</string>
+    <string name="about_privacy">Informativa sulla privacy</string>
     <string name="about_license">Licenza: %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com manca dai tuoi relay dei messaggi, quindi gli utenti di Monostr potrebbero non raggiungerti.</string>
     <string name="dm_relay_hint_add">Aggiungi</string>
@@ -815,11 +816,13 @@
     <string name="discover_failed">Impossibile caricare</string>
     <string name="discover_retry">Riprova</string>
     <string name="discover_dismiss">Nascondi suggerimenti</string>
-    <string name="create_who_rotten">Notizie Monero (Revuo)</string>
+    <string name="create_who_monerolove">Guide e notizie Monero</string>
+    <string name="create_who_xenu">Podcast settimanale su Monero</string>
+    <string name="create_who_monerotopia">Show e conferenza Monero</string>
+    <string name="create_who_monerotalk">Talk show su Monero</string>
+    <string name="create_who_kycnot">Servizi senza KYC</string>
+    <string name="create_who_xmrbazaar">Nuovi annunci XMRBazaar</string>
     <string name="create_who_shortwave">Utente Monero, prova app</string>
-    <string name="create_who_cybersatoshi">Prezzo di Monero</string>
-    <string name="create_who_bisq">Exchange P2P</string>
-    <string name="create_who_aillia">Volontarista, Monero</string>
     <string name="create_who_fuzzstone">Agorista, software libero</string>
     <string name="create_who_sambent">Privacy e OPSEC</string>
     <string name="list_move_up">Sposta su</string>

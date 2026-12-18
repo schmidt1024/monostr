@@ -51,6 +51,7 @@ fun AboutContent(
     onIssues: () -> Unit,
     /** Plan 10e: the host of the project's media server; empty hides the line. */
     mediaHost: String = "",
+    onPrivacy: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val ink = ColorFilter.tint(MaterialTheme.colorScheme.onBackground)
@@ -75,6 +76,7 @@ fun AboutContent(
         if (issuesUrl.isNotBlank()) {
             TextButton(onClick = onIssues, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("about-issues")) { Text(stringResource(R.string.about_issues)) }
         }
+        TextButton(onClick = onPrivacy, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("about-privacy")) { Text(stringResource(R.string.about_privacy)) }
         if (mediaHost.isNotBlank()) {
             Spacer(Modifier.height(Spacing.s))
             Text(stringResource(R.string.about_media, mediaHost), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("about-media"))

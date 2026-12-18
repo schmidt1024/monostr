@@ -81,7 +81,17 @@ SIGILL). Update: neuen Digest auf dem Host mit `docker run --rm --entrypoint mon
 
 `./deploy.sh mainnet` (baut das Image `monostr-watcher:current` mit der Git-Version als Build-Arg
 und startet geänderte Services). Ein manuelles `docker compose up -d` startet das zuletzt gebaute Image.
-Für LWS/Caddy den Digest im Compose-File ändern, dann deployen (Relay: siehe `../relay/README.md`).
+Für Caddy den Digest im Compose-File ändern, dann deployen (Relay: siehe `../relay/README.md`).
+
+monero-lws ist ein eigener Build (`lws/README.md`): Upstream-Release plus `delete_accounts`. Das
+Image wird lokal gebaut (`./lws/build.sh`, dauert lange; der Host ist dafür zu klein) und mit
+`./deploy.sh lws` auf den Host kopiert (`docker save`/`load`, startet nichts), danach
+`./deploy.sh stagenet` bzw. `mainnet`. Ein neuer Upstream-Stand: `lws/UPSTREAM` ändern, zuerst auf
+Stagenet prüfen; vor dem Wechsel auf Mainnet das Volume `lws-data` sichern (eine neuere Datenbank
+öffnet mit dem alten Image womöglich nicht mehr). `./deploy.sh mainnet` verweigert deshalb den
+Wechsel des laufenden monero-lws-Images, solange die Sicherungskopie fehlt (`ops/lws-guard.sh`,
+Test `ops/test_lws_guard.sh`). Ein `docker compose up -d` von Hand auf dem Host kennt diese Sperre
+nicht.
 Watchtower aktualisiert weiterhin nur `monerod` und `tor`.
 
 ### Stagenet (E2E-Checkliste)
@@ -153,10 +163,14 @@ Der Watcher speichert nur, was er braucht: Nostr-Pubkey des Empfängers, Wallet-
 privaten View-Key (in monero-lws), offene Tip-Intents und Receipts. Client-IP-Adressen dienen
 nur dem Rate-Limit im Arbeitsspeicher und werden weder geloggt noch gespeichert; das HTTP-Log
 enthält Methode, Pfad, Status und Dauer, kein Body, keine Adresse; Caddy schreibt kein Access-Log.
-`DELETE /v1/accounts` (Tips abschalten in der App) löscht das Watcher-Konto; in monero-lws wird das
-Konto nur auf `inactive` gesetzt, Adresse und View-Key bleiben dort, bis der Betreiber sie manuell
-entfernt (LWS-Admin, kein Purge-Endpunkt in v1.0.1). Dieser Text steht so auch im Onboarding der
-App (`setup_watcher_privacy`) – ändert sich Logging oder Löschverhalten, ändert sich beides.
+`DELETE /v1/accounts` (Tips abschalten in der App) löscht das Watcher-Konto und, wenn kein anderes
+Konto die Adresse nutzt, Adresse und View-Key in monero-lws (`delete_accounts`, eigener Build unter
+`lws/`). Dasselbe gilt für die alte Adresse, wenn ein Konto eine neue registriert. Schlägt das
+Löschen fehl, holt es der Sweep nach; er löscht auch Adressen, die monero-lws als `inactive` führt
+und die kein Konto mehr nutzt. Aktive Konten fasst er nie an. Mit dem Upstream-Image wird das Konto
+nur auf `inactive` gesetzt. Bestätigte Intents und Receipts bleiben in `watcher.db`. Ändert sich
+Logging oder Löschverhalten, ändern sich auch das Onboarding der App (`setup_watcher_privacy`) und die
+Datenschutzerklärung (`site/privacy/`).
 
 Der Betreiber von monero-lws sieht alle eingehenden Transaktionen einer
 registrierten Wallet. Empfängern wird eine eigene Wallet nur für Tips

@@ -2,20 +2,21 @@ Monostr, Monero ile bahşiş verilebilen bir Android Nostr istemcisidir.
 
 <b>Bildiğin Nostr</b>
 • Takip ettiklerinin akışı, konuşmalar, Gönderiler, Yanıtlar, Paylaşımlar, Makaleler ve Listeler sekmeli profiller
-• Beğen, yeniden paylaş, alıntıla, yanıtla; dokunulabilir bahsetmeler, etiketler ve bağlantılar
+• Beğen, yeniden paylaş, alıntıla, yanıtla, bir notun altındaki yorumları da; dokunulabilir bahsetmeler, etiketler ve bağlantılar
 • Kaydırarak gezilen 20 görsele kadar galeriler, süresi gösterilen 2 dakikaya kadar videolar, kendi yüklemelerin (Blossom), hassas içerik bulanık
-• Uzun makaleleri (NIP-23) doğrudan uygulamada oku; beğeni, paylaşım, yanıt, yer imi ve bahşiş desteğiyle; makalelere, canlı yayınlara ve diğer olaylara giden bağlantılar kart olarak görünür
+• Uzun makaleleri (NIP-23) doğrudan uygulamada oku; beğeni, paylaşım, yanıt, yer imi ve bahşiş desteğiyle; metni seçip kopyala veya alıntıla; makalelere, canlı yayınlara ve diğer olaylara giden bağlantılar kart olarak görünür
+• Başlık, kapak resmi ve önizlemeyle makale yaz; taslaklar telefonunda kalır
 • Anketler (NIP-88): oy ver ve sonuçları gör ya da 2–12 seçenekli, tek veya çok cevaplı, en fazla 7 gün süren kendi anketini oluştur
-• Özel mesajlar (NIP-17), özel yer imleri ve sessize alınanlar (NIP-51)
+• Özel mesajlar (NIP-17), telefonunda arayabildiğin özel yer imleri ve sessize alınanlar (NIP-51)
 • Kişi ve not arama (NIP-50), beğeni, paylaşım, yanıt ve bahşiş bildirimleri
 • Relay listen (NIP-65); bir yazarın yazma relay'leri profili açıkken eklenir
 • Amber (NIP-55), anahtar veya parola korumalı anahtar yedeğiyle (ncryptsec, NIP-49) giriş; anahtarını bir parolayla yedekleyebilirsin de; açık ve koyu tema, 8 dil
 • Tek telefonda birden fazla hesap: avatarından geç; her biri kendi relay'lerini ve ayarlarını korur ve yeni Tor devreleri alır
 • Diğer uygulamalardan resim, video, metin ve bağlantıları yeni bir nota paylaş; Yükle'ye dokunana kadar hiçbir şey yüklenmez
-• Akışta resim ve video gönderileri (NIP-68, NIP-71); bir saat, bir gün, bir hafta veya bir ay sonra kaybolan notlar (NIP-40)
+• Akışta resim ve video gönderileri (NIP-68, NIP-71) ve takip ettiğin hesapların vurguları; bir saat, bir gün, bir hafta veya bir ay sonra kaybolan notlar (NIP-40)
 
 <b>Monero ile bahşiş</b>
-• Bir nota veya profile kendi cüzdan uygulamandan (Unstoppable, monfluo, Cake …) monero: bağlantısıyla bahşiş ver
+• Bir nota veya profile kendi cüzdan uygulamandan (Unstoppable, Monfluo, Monero.com …) monero: bağlantısıyla bahşiş ver
 • Monostr'da cüzdan ve harcama anahtarı yoktur
 • Bahşiş almak için iki yol var. Ya Monero adresini yayımlarsın (NIP-A3 payto): başkaları kendi cüzdanından öder, Monostr'da makbuz olmadan
 • Ya da adresini ve özel görüntüleme anahtarını bir watcher'a kaydedersin (varsayılan watcher.monostr.com ya da kendi watcher'ın). Watcher gelen ödemelerini görür ve imzalı bahşiş makbuzlarını Nostr'da yayımlar; böylece herkes bahşişi notta görür
@@ -27,9 +28,11 @@ Monostr, Monero ile bahşiş verilebilen bir Android Nostr istemcisidir.
 • Web bağlantıları açılmadan önce sorar; Tor ile onları kopyalayıp Tor Browser'a yapıştırabilirsin
 • Tor IP adresini gizler; hesabını, cüzdanını veya tarayıcını değil
 • Sessize alınan kelimeler, takip etmediğin hesapların notlarını gizler; bir notu veya hesabı bize özel olarak bildirebilirsin
+• Yanıt, bahsetme ve alıntı bildirimleri varsayılan olarak takip ettiğin hesaplardan gelir; gönderen ve metin, sen açana kadar gizli kalır
 
 <b>Açık</b>
 Monostr özgür yazılımdır (AGPL-3.0-or-later). Notlar, beğeniler ve paylaşımlar “via Monostr” taşır (varsayılan olarak kapalı, açılabilir).
+Gizlilik politikası: https://monostr.com/privacy/
 
 Tor, The Tor Project'in ticari markasıdır. Monostr, Tor Project tarafından desteklenmez ve onunla bağlantılı değildir.
 

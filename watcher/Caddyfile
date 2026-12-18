@@ -1,3 +1,19 @@
+# The gate (watcher/ops/gate, 62.238.98.193) forwards TCP 80/443 to this host so that Tor users can reach the
+# watcher: the provider here drops traffic from Tor exits (found 2026-12-15). The gate sends the PROXY protocol, so
+# the watcher still sees each client's own address for its registration limit. Only the gate may send that header;
+# from anyone else it is ignored and direct connections work as before.
+{
+	servers {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 62.238.98.193/32
+			}
+			tls
+		}
+	}
+}
+
 {$WATCHER_DOMAIN:watcher.monostr.com} {
 	encode zstd gzip
 	@internal path /internal/*

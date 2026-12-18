@@ -6,7 +6,10 @@ import com.monostr.app.R
 /** One account of the fixed follow list; [name] is only a fallback label before login (spec 2026-10-17 §5, §11). */
 data class SuggestedFollow(val pubkey: String, val name: String, @StringRes val who: Int)
 
-/** The 14 suggested accounts (spec 2026-10-17 §5; 2026-10-27: Monostr, Schmidt, then members of the Monero list in its order). */
+/**
+ * The 14 suggested accounts (spec 2026-10-17 §5): Monostr, Schmidt, then the first twelve members of the
+ * Monero list in its order (kind 30000 d=monero, as republished 2026-12-17).
+ */
 object SuggestedFollows {
     val all: List<SuggestedFollow> = listOf(
         SuggestedFollow(
@@ -25,44 +28,19 @@ object SuggestedFollows {
             R.string.create_who_mrl,
         ),
         SuggestedFollow(
-            "a6038971d542950c13c4da295bcaa37c7985195b12b0fa95f6886fe608050bb9",
-            "OrangeFren",
-            R.string.create_who_orangefren,
+            "e394cb0804bac2c4a67cf1ccab84473e9fc22cdec7c9bb3f861eff979e43561c",
+            "Monero Love",
+            R.string.create_who_monerolove,
         ),
         SuggestedFollow(
-            "d54c85fa6483639e306db3efa0f8c6bf3f79ca61df1fc58bbc3e9c9d1e8504f5",
-            "Rotten",
-            R.string.create_who_rotten,
+            "d13301e499f9289b188cec2a662951779bd4c45b06062a35da262d68f44c1da2",
+            "xenumonero",
+            R.string.create_who_xenu,
         ),
         SuggestedFollow(
-            "465eb13404d7219cd91c2b4a8a7e308ad4e09bc1298dc08c5eec852e9bf5da09",
-            "shortwavesurfer2009",
-            R.string.create_who_shortwave,
-        ),
-        SuggestedFollow(
-            "7dc18ff0eec577704b3b8bdf8c85e30e3c9573939d2eafe0c331dc18b378181e",
-            "CyberSatoshi",
-            R.string.create_who_cybersatoshi,
-        ),
-        SuggestedFollow(
-            "5cde0d3cb27cc59bbc4132fffa5c6e74c75e7e64a5af592e1d5c6e0e8dcc9e46",
-            "MrWonderland",
-            R.string.create_who_orangefren,
-        ),
-        SuggestedFollow(
-            "8027a1877f39e603dafc63279e004b4ed9df861d18ce81d9c43c7d7135da8f65",
-            "Bisq",
-            R.string.create_who_bisq,
-        ),
-        SuggestedFollow(
-            "ecbff9758417655ad8ba123d9e08d60d767045da22472ede86cfea8e9a2cd17c",
-            "AilliA",
-            R.string.create_who_aillia,
-        ),
-        SuggestedFollow(
-            "5e60b49b811061e2b2479e22075d6360e45c20884f04b85e27f4040b9a37ce5f",
-            "TheFuzzStone",
-            R.string.create_who_fuzzstone,
+            "93c842ebf23e099f3b8526322e36734475126d68e3b0f597c6631c737e105525",
+            "MoneroTopia",
+            R.string.create_who_monerotopia,
         ),
         SuggestedFollow(
             "2786c134148537aa3142222cccc1b6fcf4863643ca78a9625d91aa9748d0e478",
@@ -70,14 +48,39 @@ object SuggestedFollows {
             R.string.create_who_sambent,
         ),
         SuggestedFollow(
-            "877308276be50ce9bafa7e5e374e4fcbf5e9859a21918f34baefd000746b7d35",
-            "rafael_xmr",
+            "5e60b49b811061e2b2479e22075d6360e45c20884f04b85e27f4040b9a37ce5f",
+            "TheFuzzStone",
+            R.string.create_who_fuzzstone,
+        ),
+        SuggestedFollow(
+            "58ed4545f9d6ce855c25f288436861db3f71a310273bf520003e84abef24cf5b",
+            "MoneroTalk",
+            R.string.create_who_monerotalk,
+        ),
+        SuggestedFollow(
+            "39cc53c9e3f7d4980b21bea5ebc8a5b9cdf7fa6539430b5a826e8ad527168656",
+            "KYCnot.me",
+            R.string.create_who_kycnot,
+        ),
+        SuggestedFollow(
+            "5f17d7be02ab98c11360c241556017377fa0f00127cd0a912f128e288c8c4dca",
+            "pluja",
             R.string.create_who_orangefren,
         ),
         SuggestedFollow(
-            "1222aa72b4100d9f822185cc5e5341dae474c345c93cf35d8497fb7d7b4f0211",
-            "1984",
+            "a6038971d542950c13c4da295bcaa37c7985195b12b0fa95f6886fe608050bb9",
+            "OrangeFren",
             R.string.create_who_orangefren,
+        ),
+        SuggestedFollow(
+            "fe293c5b993b1a61bb2a9f2f357bb056302c0174ba3e5bd3fb5d1debb655b406",
+            "XMRBazaar Observer",
+            R.string.create_who_xmrbazaar,
+        ),
+        SuggestedFollow(
+            "465eb13404d7219cd91c2b4a8a7e308ad4e09bc1298dc08c5eec852e9bf5da09",
+            "shortwavesurfer2009",
+            R.string.create_who_shortwave,
         ),
     )
 }

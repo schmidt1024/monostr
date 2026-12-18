@@ -111,7 +111,7 @@ func TestInfo(t *testing.T) {
 	if resp.StatusCode != 200 || out["pubkey"] != strings.Repeat("a", 64) || out["network"] != "stagenet" || out["height"] != float64(42) {
 		t.Fatalf("%d %v", resp.StatusCode, out)
 	}
-	if out["protocol"] != "0.6" {
+	if out["protocol"] != "1.0" {
 		t.Fatalf("protocol %v", out["protocol"])
 	}
 	if resp.Header.Get("Content-Type") != "application/json" {

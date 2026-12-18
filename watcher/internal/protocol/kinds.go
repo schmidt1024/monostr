@@ -14,7 +14,7 @@ const (
 
 // Version is the tip protocol version this watcher implements
 // (docs/protocol/monostr-tips.md).
-const Version = "0.6"
+const Version = "1.0" // 1.x: additions only, see docs/protocol/monostr-tips.md
 
 func isLowerHex(s string, n int) bool {
 	if len(s) != n {

@@ -55,7 +55,7 @@ class TipWalletLinkPromptTest {
     private val entry get() = EntryPointAccessors.fromApplication(ctx, NostrSessionEntryPoint::class.java)
     private val web = allOf(hasAction(Intent.ACTION_VIEW), hasDataString(startsWith("http")))
     // read from the recorder, not with intended(): that checks a root view, and the tip sheet's window has the focus
-    private fun cake() = Intents.getIntents().count { allOf(web, hasDataString(startsWith("https://cakewallet.com"))).matches(it) }
+    private fun walletSite() = Intents.getIntents().count { allOf(web, hasDataString(startsWith("https://monero.com"))).matches(it) }
     private fun nodes(tag: String) = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes()
 
     @Before fun stubWeb() {
@@ -117,11 +117,11 @@ class TipWalletLinkPromptTest {
         rule.onNodeWithTag("tip-send").performClick()
         rule.waitUntil(30_000) { nodes("tip-fallback").isNotEmpty() }
 
-        rule.onNodeWithText("Cake Wallet").performClick()
+        rule.onNodeWithText("Monero.com").performClick()
         rule.waitUntil(10_000) { nodes("link-prompt").isNotEmpty() }
-        assertEquals(0, cake())
+        assertEquals(0, walletSite())
         rule.onNodeWithTag("link-cancel").performClick()
         rule.waitUntil(10_000) { nodes("link-prompt").isEmpty() }
-        assertEquals(0, cake())
+        assertEquals(0, walletSite())
     }
 }

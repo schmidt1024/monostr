@@ -1,0 +1,1282 @@
+[
+  {
+    "name": "payment-info-url-form",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "2cc07bcf173e07e42b67dda3b8eaf822e369d25e0c29e4a83bd2dc2a6645be91",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "4d115693a567cab73bf602af71ee1702103cf68463959b4adf0833e5dea6595ef354a6261b9b17f4d0d18db80c64fda300fe6c628efcefc710689829fc60aea4"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-1-relay",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "7eac1c26c198e9a92eed4110a0238b87647572d3c77e16854573d8894fcdc2fc",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "7893e295bb26c140638b2ba56641a1c69bfe078095165aa13225258ae1756066f392122e360d7668b7f5da7e2dbe1c1c1b38ddfc3accae23177c263162edb167"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "pubkey",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "watcher_relays": [
+          "wss://relay1.example"
+        ],
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-4-relays",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "148db7b4f3baa13d57f653bdf015c072db416c6ab8009269e860f17d2130ca2e",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example",
+          "wss://relay2.example",
+          "wss://relay3.example",
+          "wss://relay4.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "496e28df0ad03772bdc36150b63425d3ebe8cc20bd2be1b9bf972b76ce39ec884cc1e26f8c83789c961fd6064c456839d2e558c8d7c4f908833ee520ed417026"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "pubkey",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "watcher_relays": [
+          "wss://relay1.example",
+          "wss://relay2.example",
+          "wss://relay3.example",
+          "wss://relay4.example"
+        ],
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-no-relay",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "5e6ee0d8239d5537cec1d0fa908f4535bdc01f17f83c18db8bd5743a83f25acf",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "b540a660b7a0c67bcca6487934ab6540fdd1b08926188c7b91a9a2aefc5cb7647a51248e5b2f0e971462f6f30f876cc1226d77444bd7e388610d1f344c62ab5d"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-5-relays",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "9a0c4e3f767544949f129986c6e649d70cf523e097654e0fe78c7da621585dc4",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example",
+          "wss://relay2.example",
+          "wss://relay3.example",
+          "wss://relay4.example",
+          "wss://relay5.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "88eb3ad5561daa763a4595b022c21898382a13b1dce7ab25d26bd0deb2dbf667763b96389894498c72f66068e1abfb55fa7fb37ff79f5bf4ad41870f895d549d"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-ws-relay",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "518c12a938101fba109d0c12eff7bedb61ac803a0006aa6c1592ce5d36745094",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "ws://relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "52d537da0444fb392bea9ff02a5aee9ee261458289290a8c394b38d10842707dc7896e8b986aec623c4adbff50c5ade803af691afd1d62fe5a267b832a83015c"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-relay-with-userinfo",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "abefdb0a9c7411487e748bf31b6195c427d44c0ceb57834874761f192a841b63",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://user@relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "159caf07962016be3c44db77c1bf1e31765e858e30123fa8cbbbcba4ecc64120ed36dad2ccc70edb0f70a3c3712821433404596571f3dbd5003e2fe579329e2a"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-relay-with-query",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "ce1d70477ff4cd53ae1c75f6fd2f1be18210385f056d5575aa4903f45f416193",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example/?a=b"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "40677589d745f5416730cac9172402956b914158c28b1977b74d32bee8ee9b5ca4cf3e56fbe176bc9a64a5ec5cf5002bbd979cd182380c84a86277a4a6538421"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-relay-with-fragment",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "0334d0bf045d10c320f823047ce701efd5a15f5ed2a25f8336ba9cf5ffa25526",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example/#a"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "049f2c7ee4fc5635425b413464e314cb027b901c2e0611bce52b55c2de9dff5aee7eb3e510b07fa1a7dd55eefa80a6e070ead3d642fea4a594b923a94ce4400d"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-local-relay",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "60cb450d4f5fe847157aba13124453b69eea155a823bafaf0562c0c6317f116c",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://192.168.1.10"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "088f527d232b90f47ed385234a9b6486d41695c5e695fcdb92bf255fdecb73a0a0dd4c5512496bfc3a402d51c34abeb38fb6959695425617912e3334acfd10a4"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-hidden-amounts",
+    "since": "0.5",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "429bac4e71b94d279870bde405b1b20851a4fc583141442642973e984b9e98f6",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ],
+        [
+          "amounts",
+          "hidden"
+        ]
+      ],
+      "content": "",
+      "sig": "c671201b0c9cc6d0af5e8c71c0d2d6bd97d98294cbad8fb6848bc12907cb52cf4b94e059cf2192027a301fe61d34386f893abbd0c489ff0a2019b724d92966f8"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": true
+      }
+    }
+  },
+  {
+    "name": "payment-info-unknown-amounts-value",
+    "since": "0.5",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "889454876f29123acf8845543c5ec6d4a36454fa961b76fc88dea630c8fb60d9",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ],
+        [
+          "amounts",
+          "rounded"
+        ]
+      ],
+      "content": "",
+      "sig": "b926c276c9a48f20cd2eafec657e01ff943b03aab4dbceca5d279e7048f4dc8a8520f4418469ffe4c62d037e758fbfe5590afe41e930538563f212ab372245f8"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-no-address",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "130d8a96bb24f16d64a9a8aa98297e4c06ca724477e95a30c2d358359f56f616",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "b0b876986c3e61073d569f1b1e8109201e462cf94a3d5a7890619f5e9cf3e5322dcc16e446101994945f2baf447e1849b63d454daeea190d95b5a008ba9209dc"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-no-tags",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "c40013a7ddb8a526ff4962176a9bbbb2e59d0008a4a262ea3f7908dde0f77927",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [],
+      "content": "",
+      "sig": "553210f0176a8b1a60b64f76042d9087a971d6aa12900b53a8c853ddd07d27a14f06581c9f857d04e99463fdca2d3094e69bc3694e6ec0574c8197a4a3d6c885"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-no-watcher",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "1f5242b40998275636256cb321b8f615957bd82cf23295902426a32b8ddddb9a",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "75ef64c9fbaef09f4243c8d30790a5e134e875d97f9a53d12b692f337fe7002efd93ea0989eb0ec56e13b2224fcb44d015362cc40cdedf271f6cf22e5f78d379"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-url-form-upper-case-watcher-pubkey",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "ad03de0e2f9a2faf0d8306c502c1e679c7e86f90a037782d48dc309357211281",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "F9308A019258C31049344F85F89D5229B531C845836F99B08601F113BCE036F9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "567df2cb6d5184607b9d2ab7595ba23bbd8f2a3a0c831607c9f10b7ad8cef67cca29da27666eda0c81d405a6ff199eec9a9cc1503749121af5a8cb41fa815fa6"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-stagenet",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "299bacde4d71981d2139c3ec209e5901ff22446a9ef0235f158c6899266b9a0c",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "52zucA3UF6NTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQf9eTdc"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "stagenet"
+        ]
+      ],
+      "content": "",
+      "sig": "d6276619a292433b6db84c5b43e7c8a4e8a489ab1527b8de694e9027e9f4f9ff3b469d42bf56a49b3bd3793ad59ddfde0f6730b550d3e45429c050010f3a76e3"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "52zucA3UF6NTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQf9eTdc",
+        "network": "stagenet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-unknown-network",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "2069c2209a21c920f31224709dabfe5a9de2fa9887705e1e975ad3349f3a3e3d",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "testnet"
+        ]
+      ],
+      "content": "",
+      "sig": "6b08b683d864bfbc67d1de9dee9bc0f576b8ae49f2eb4df847c662dad89e17058224e501e17c9b2eaccf6640d7112d62e9332f7dafa56bd691dd6caf3a96edda"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-no-network",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "050a5a28fc074f4b2500fdaeb5ea876ddd3c27cfc2b6f66191f1cc56f21483ca",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ]
+      ],
+      "content": "",
+      "sig": "8d2c7961d95e422548196c1b559857c36a6585b96009270c36070a80fce144ce43d96b421e6042add4166dc1e6f3e7856cc1f36c46bb2656f7d520368eceb243"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-network-mismatch",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "7f3139197d85237d184af8b4735e4bebeae6f95d9f658f7afb46b7d14104359b",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "stagenet"
+        ]
+      ],
+      "content": "",
+      "sig": "50c4334f96527db5692dd95dedcb3e310e2b27003716b1a247c88da268ed8a4975c24f26540e81dbfd3a51e740dce474973efe96a09a72b7ae0c48e471b8f8c4"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-subaddress",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "b2481fb1b01c927c1f5fd9f3c7ddc0ed9d06634b06efed7deed557acf1e5ff41",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "83d1rgnMBugTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQcDvCUm"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "d0a25af03790d116df4612bcc3f6b6a670a12d58e657a6a82c604005ce07c0e2e7e5db778d2f885d8de00056f9810dfb4af10874b46021669b3aca3ef4af17b9"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-integrated-address",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "26182cdeed1f0be06604c3d1301fe7188b7a617c9223b0cfc09527c27f42619d",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "4CVYY7x1CknTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnbxc5xHroTU8U3vykdq"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "4a9cb671ddf27ad6ec37e343952c5867930a89c9158a068a505be8fa0b4bc6033a78697bfdffa04879e35b5bd8f6d53b6ea83562b1b5687a83b88bb29527e828"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-url-form-mixed-case-watcher-pubkey",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "a35f8efab04e435d0f9478c465d1f499a7165179c63c8a148015ec7600e78d82",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "F9308A019258C31049344F85F89D5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "d2f9f9f76c15e6cb2131985e630de528cf58ba7225e1d74ec7422fc498543f0a148933ea26ba8c4b44baa3c9a1b90a6bf2638262b86fe738c7af4a4a17a9e4b9"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-upper-case-watcher-pubkey",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "2126185723235614e87f6f6d776763f7fc9c2b6f3e913330056ba4ac0bac2341",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "F9308A019258C31049344F85F89D5229B531C845836F99B08601F113BCE036F9",
+          "wss://relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "fa839c6605e5386a0461cc7cba97847389c068d0b5ca142eac7a92bcd9214a3e1d7941f7fa4760b5b026c8f2b1d048499ee58592c5be9e736d7a94704c1a2d90"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-pubkey-form-mixed-case-watcher-pubkey",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "6457ac1e012e2540dd8f6694bc2affeb453742e36bc9b1e83d443cc770ece689",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "F9308A019258C31049344F85F89D5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "0c5ea2b0577c8e95597915723a64dbae9d1b2fa251edec717d7a03a1b51cb4a3a66448f2ab4b9a7a265f5fc1d219986f9499d2d9529715afaa0e3bdb6e7c8d95"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-watcher-bare-host",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "a0e09390b303b7030a5986f0301c7c8aca43a2a48b57ff7397186450e8637609",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "12bba623348df5ff63fae3fe6439095d21bb9ad46b8bce6289b02f069580c92b2421deba1fdc54209dd33c76863437c2f5e63660025312a423b833cee65b4f2b"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-watcher-ftp-url",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "ac2d9c13d4754c12776d30fd3769fe6f09582b9fd5e5c9e53c79013a47ea8b27",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "ftp://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "e449e04b952999ff665f20cf9dede4f6fbb0dab215d6ac0f1ce3b9c4a1227970dcdd7399c9d9f1fac9fe0e1ff4f9118e2afaea8cb55ca7ebee4f9a5719fed65d"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-watcher-63-hex-digits",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "b8550ed1837899271e82a5f8bb4f3c7a43df3497ddb601891a5abf5300c376ca",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "f167eede69370ef8ebd5d6b67ea6d4fea3b867602e022b889b936eb2b0d1d0140c7aaec97cd02163596770b23c1ea42e78773f0a983a07cb9539213f5271b7db"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-url-form-trailing-slash",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "633a6af80c0ebe591eff16ef5e66b8c4433fd65456d14c23d156ceb653d34099",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example/",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "436542b3bda1ee0d73abe63c82fcdcd337b48895c4860e839049f4019cfd4d299fa2bd85c0b33fdd1df93efbe7912dc18a1e88cbdd7b3a32bc986411345850b7"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-url-form-upper-case-scheme",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "23e656bccf837fdc652e8eb774dccbffa9b724f76671e8b3c2afce66c3a8a4ca",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "HTTPS://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "f3ce5d06f431410e06741cdd85ce841d3c50b9a4595dac44ef8db48c64718503fa30c5307baac4a51a70caa12c77adb19acf5780bc80d9dc99a1180815401d7b"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-two-watcher-tags",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "5d45f330cb2f5cd71cb0b99f0a2e5b56abee4f84446fcc5540c3f6fdc0b2fcc1",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "wss://relay1.example"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "9768fd9c491b754cb065d918f1a61f4c52abf00cb43adb0b0dc9151cacf25c8935d17e47866c2b60f9a293fc57590bad176d8dc85eb729382bca8e8f9d4f7da6"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-two-watcher-tags-first-invalid",
+    "since": "0.4",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "c46e9446af3161476c250e926f8b492b34c36958b268828ea82c9bdc4a39b93f",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "662e3b658a306fcf873d3a79c8957fb7c1572be119901890d403a69fbeebb44355c77ce3b412d094fe2a773ee7518736901c7378353d1660be4ac070be1a5611"
+    },
+    "context": {},
+    "expect": {
+      "valid": false,
+      "fields": {}
+    }
+  },
+  {
+    "name": "payment-info-two-address-tags",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "c5527c00b63b1f2746cd75f8c8e3fc32005ed892a1cb0040afc66a75bd65043d",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "address",
+          "49qUXGDJkmKec7SCQmAMLBGUAFk9ikkEAX9yFKNFvvHe3JFr9Bpbs7ejM5HBGqzAV6V8J3qkfqCoQLEVX4M2Y59TShdHphX"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ]
+      ],
+      "content": "",
+      "sig": "64c02f93c4e73b51e543601e0d74e2c128f00fe142b625a297640fffdb882c3e9c11211bf97eb2456883c873137c987210e7a116a0292ebd9ca67b45f7e9d5c6"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  },
+  {
+    "name": "payment-info-unknown-tag",
+    "since": "0.1",
+    "sides": [
+      "client"
+    ],
+    "event": {
+      "kind": 10037,
+      "id": "03f666e618aca99cf2c407783a906a31220e796000cd3f0499e4433f8bc5da2d",
+      "pubkey": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "created_at": 1767225600,
+      "tags": [
+        [
+          "address",
+          "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3"
+        ],
+        [
+          "watcher",
+          "https://watcher.example",
+          "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+        ],
+        [
+          "network",
+          "mainnet"
+        ],
+        [
+          "x-future",
+          "1",
+          "2",
+          "3"
+        ]
+      ],
+      "content": "",
+      "sig": "09f09ae54bafc8da70a81f555975aaf7b5e3812e98f8760ae4e982c40f4cfc599c52fc7b6ba3365579489d4b9d9c6b78c3ca1b92716cbcdf53918192e7c6f826"
+    },
+    "context": {},
+    "expect": {
+      "valid": true,
+      "fields": {
+        "address": "42nsXK8WbVGTNayQ6Kjw5UdgqbQY5KCCufdxdCgF7NgTfjC69Mna7DJSYyie77hZTQ8H92G2HwgFhgEUYnDzrnLnQdF28r3",
+        "network": "mainnet",
+        "watcher_form": "url",
+        "watcher_url": "https://watcher.example",
+        "watcher_pubkey": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+        "amounts_hidden": false
+      }
+    }
+  }
+]

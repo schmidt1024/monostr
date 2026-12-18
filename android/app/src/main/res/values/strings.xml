@@ -220,7 +220,7 @@
     <string name="tip_custom_amount">Custom amount in %1$s</string>
     <string name="tip_pay">Pay with wallet</string>
     <string name="tip_no_wallet_title">No wallet app found</string>
-    <string name="tip_no_wallet_text">Install Unstoppable or Cake Wallet, or pay the amount manually to this address:</string>
+    <string name="tip_no_wallet_text">Install Unstoppable or Monero.com, or pay the amount manually to this address:</string>
     <string name="tip_open_wallet_again">Open wallet again</string>
     <string name="tip_sent">Wallet opened. The tip is waiting for the watcher\'s confirmation.</string>
     <string name="tip_error_amount">Invalid amount (e.g. 0.005)</string>
@@ -258,8 +258,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · height %3$d</string>
     <string name="setup_privacy">The watcher sees every incoming payment of this wallet. That is why you should use a separate wallet just for tips.</string>
     <string name="setup_watcher_privacy">The watcher stores only what it needs: your Nostr public key, the wallet address with its view key and the open tip intents and receipts (which are public on Nostr anyway). No IP addresses are logged or stored. Disabling tips deletes your account at the watcher; its scanner keeps the address and view key marked inactive until the operator purges them.</string>
-    <string name="setup_path_new_hint">Creates a fresh 25-word seed on this phone. Monostr only watches incoming tips; to spend them, import the seed into Cake Wallet, Monerujo or Feather.</string>
-    <string name="setup_path_existing_hint">Paste the primary address and the private view key from Cake Wallet, Monerujo or Feather.</string>
+    <string name="setup_path_new_hint">Creates a fresh 25-word seed on this phone. Monostr only watches incoming tips; to spend them, import the seed into Monerujo, Monfluo or Monero.com.</string>
+    <string name="setup_path_existing_hint">Paste the primary address and the private view key from Monerujo, Monfluo or Monero.com.</string>
     <string name="setup_announced_warning">This account already receives tips at %1$s…%2$s, set up on another device. Setting up here replaces that address.</string>
     <string name="setup_announced_notice">Tips are already set up for this account (address %1$s…%2$s).</string>
     <string name="setup_payto_replace">Replace your public Monero address %1$s…%2$s (also visible in Amethyst and Ditto) with the tip address?</string>
@@ -272,7 +272,7 @@
     <string name="setup_existing_wallet">Use an existing wallet</string>
     <string name="setup_reuse_wallet">Move the stored wallet to this watcher</string>
     <string name="setup_seed_title">Your seed (25 words)</string>
-    <string name="setup_seed_text">Write it down on paper. Only with it can you later spend the tips in Monerujo, Cake or Feather. The app keeps only the address and the view key.</string>
+    <string name="setup_seed_text">Write it down on paper. Only with it can you later spend the tips in Monerujo, Monfluo or Monero.com. The app keeps only the address and the view key.</string>
     <string name="setup_restore_height">Restore height: %1$d</string>
     <string name="setup_seed_written">Written down</string>
     <string name="seed_copy">Copy seed</string>
@@ -294,7 +294,7 @@
     <string name="setup_register">Register with the watcher</string>
     <string name="setup_done_title">Done</string>
     <string name="setup_done_text">Your payment info is published on Nostr. Tips arrive in this wallet:</string>
-    <string name="setup_done_import">To spend: import the seed into Monerujo, Cake or Feather, restore height %1$d.</string>
+    <string name="setup_done_import">To spend: import the seed into Monerujo, Monfluo or Monero.com, restore height %1$d.</string>
     <string name="setup_err_url">Watcher URL must start with https://</string>
     <string name="setup_err_watcher_network">Watcher reports an unknown network</string>
     <string name="setup_err_subaddress">Subaddresses are not supported. Please use the primary address (starts with 4 or 5).</string>
@@ -661,6 +661,7 @@
     <string name="about_beta">Beta</string>
     <string name="about_feedback">Feedback on Nostr</string>
     <string name="about_issues">Report a problem</string>
+    <string name="about_privacy">Privacy policy</string>
     <string name="about_license">Licence: %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com is missing from your message relays, so Monostr users may not reach you.</string>
     <string name="dm_relay_hint_add">Add</string>
@@ -811,11 +812,13 @@
     <string name="discover_failed">Could not load</string>
     <string name="discover_retry">Try again</string>
     <string name="discover_dismiss">Hide suggestions</string>
-    <string name="create_who_rotten">Monero news (Revuo)</string>
+    <string name="create_who_monerolove">Monero guides and news</string>
+    <string name="create_who_xenu">Weekly Monero podcast</string>
+    <string name="create_who_monerotopia">Monero show and conference</string>
+    <string name="create_who_monerotalk">Monero talk show</string>
+    <string name="create_who_kycnot">Services without KYC</string>
+    <string name="create_who_xmrbazaar">New XMRBazaar listings</string>
     <string name="create_who_shortwave">Monero user, tests apps</string>
-    <string name="create_who_cybersatoshi">Monero price updates</string>
-    <string name="create_who_bisq">P2P exchange</string>
-    <string name="create_who_aillia">Voluntaryist, Monero</string>
     <string name="create_who_fuzzstone">Agorist, free software</string>
     <string name="create_who_sambent">Privacy and OPSEC</string>
     <string name="list_move_up">Move up</string>

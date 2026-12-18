@@ -1177,17 +1177,6 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
                 val current = remember(text) { articlePrefillRef(text.toString()) }
                 if (current?.coordinate == shared.coordinate) PrefillArticleCard(shared)
             }
-            vm.quoteId?.let { id ->
-                Spacer(Modifier.height(Spacing.m))
-                Text(stringResource(R.string.compose_quote_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(Spacing.xs))
-                // spec 4.1: shown, not editable; taps on the card do nothing here. Backlog 130: the user chose this note, so no muted word hides it
-                val quotes = LocalQuoteLoader.current
-                val plainQuotes = remember(quotes) { quotes?.withoutWords() }
-                CompositionLocalProvider(LocalQuoteLoader provides plainQuotes) {
-                    Box(Modifier.testTag("compose-quote")) { QuoteCard(id, hints = emptyList(), names = emptyMap(), onOpenNote = {}, onOpenProfile = {}) }
-                }
-            }
             state.poll?.let { poll ->
                 Spacer(Modifier.height(Spacing.m))
                 PollBlock(
@@ -1214,6 +1203,18 @@ fun ComposeScreen(onDone: () -> Unit, onBackToSharer: () -> Unit = {}, vm: Compo
                     }
                     Spacer(Modifier.width(Spacing.l))
                     Switch(checked = state.sensitive, onCheckedChange = null, enabled = !state.sending && !state.pendingResend)
+                }
+            }
+            // as in the sent note: the quoted note below the poll and the attached pictures and videos
+            vm.quoteId?.let { id ->
+                Spacer(Modifier.height(Spacing.m))
+                Text(stringResource(R.string.compose_quote_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(Spacing.xs))
+                // spec 4.1: shown, not editable; taps on the card do nothing here. Backlog 130: the user chose this note, so no muted word hides it
+                val quotes = LocalQuoteLoader.current
+                val plainQuotes = remember(quotes) { quotes?.withoutWords() }
+                CompositionLocalProvider(LocalQuoteLoader provides plainQuotes) {
+                    Box(Modifier.testTag("compose-quote")) { QuoteCard(id, hints = emptyList(), names = emptyMap(), onOpenNote = {}, onOpenProfile = {}) }
                 }
             }
             // like X: the tools right under what is written, not at the screen's foot; with the keyboard open they sit on it

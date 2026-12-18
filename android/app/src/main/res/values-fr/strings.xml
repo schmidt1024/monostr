@@ -219,7 +219,7 @@
     <string name="tip_custom_amount">Montant libre en %1$s</string>
     <string name="tip_pay">Payer avec le portefeuille</string>
     <string name="tip_no_wallet_title">Aucune app de portefeuille trouvée</string>
-    <string name="tip_no_wallet_text">Installez Unstoppable ou Cake Wallet, ou payez le montant manuellement à cette adresse :</string>
+    <string name="tip_no_wallet_text">Installez Unstoppable ou Monero.com, ou payez le montant manuellement à cette adresse :</string>
     <string name="tip_open_wallet_again">Rouvrir le portefeuille</string>
     <string name="tip_sent">Portefeuille ouvert. Le pourboire attend la confirmation du watcher.</string>
     <string name="tip_error_amount">Montant invalide (p. ex. 0.005)</string>
@@ -257,8 +257,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · hauteur %3$d</string>
     <string name="setup_privacy">Le watcher voit tous les paiements entrants de ce portefeuille. Utilisez donc un portefeuille séparé, réservé aux pourboires.</string>
     <string name="setup_watcher_privacy">Le watcher ne conserve que le nécessaire : votre clé publique Nostr, l\'adresse du portefeuille avec sa clé de visualisation, ainsi que les intents et reçus de pourboire en cours (de toute façon publics sur Nostr). Aucune adresse IP n\'est journalisée ni conservée. Désactiver les pourboires supprime votre compte chez le watcher ; son scanner conserve l\'adresse et la clé de visualisation comme inactives jusqu\'à ce que l\'opérateur les purge.</string>
-    <string name="setup_path_new_hint">Crée une nouvelle phrase seed de 25 mots sur ce téléphone. Monostr ne fait qu\'observer les pourboires reçus ; pour les dépenser, importez la phrase seed dans Cake Wallet, Monerujo ou Feather.</string>
-    <string name="setup_path_existing_hint">Collez l\'adresse principale et la clé de visualisation privée depuis Cake Wallet, Monerujo ou Feather.</string>
+    <string name="setup_path_new_hint">Crée une nouvelle phrase seed de 25 mots sur ce téléphone. Monostr ne fait qu\'observer les pourboires reçus ; pour les dépenser, importez la phrase seed dans Monerujo, Monfluo ou Monero.com.</string>
+    <string name="setup_path_existing_hint">Collez l\'adresse principale et la clé de visualisation privée depuis Monerujo, Monfluo ou Monero.com.</string>
     <string name="setup_announced_warning">Ce compte reçoit déjà des pourboires à %1$s…%2$s, configuré sur un autre appareil. Une configuration ici remplace cette adresse.</string>
     <string name="setup_announced_notice">Les pourboires sont déjà configurés pour ce compte (adresse %1$s…%2$s).</string>
     <string name="setup_payto_replace">Remplacer votre adresse Monero publique %1$s…%2$s (visible aussi dans Amethyst et Ditto) par l’adresse des pourboires ?</string>
@@ -271,7 +271,7 @@
     <string name="setup_existing_wallet">Utiliser un portefeuille existant</string>
     <string name="setup_reuse_wallet">Transférer le portefeuille enregistré vers ce watcher</string>
     <string name="setup_seed_title">Votre phrase seed (25 mots)</string>
-    <string name="setup_seed_text">Notez-la sur papier. Elle seule vous permettra de dépenser plus tard les pourboires dans Monerujo, Cake ou Feather. L\'app ne conserve que l\'adresse et la clé de visualisation.</string>
+    <string name="setup_seed_text">Notez-la sur papier. Elle seule vous permettra de dépenser plus tard les pourboires dans Monerujo, Monfluo ou Monero.com. L\'app ne conserve que l\'adresse et la clé de visualisation.</string>
     <string name="setup_restore_height">Hauteur de restauration : %1$d</string>
     <string name="setup_seed_written">C\'est noté</string>
     <string name="seed_copy">Copier la phrase seed</string>
@@ -293,7 +293,7 @@
     <string name="setup_register">S\'inscrire auprès du watcher</string>
     <string name="setup_done_title">Terminé</string>
     <string name="setup_done_text">Vos informations de paiement sont publiées sur Nostr. Les pourboires arrivent dans ce portefeuille :</string>
-    <string name="setup_done_import">Pour dépenser : importez la phrase seed dans Monerujo, Cake ou Feather, hauteur de restauration %1$d.</string>
+    <string name="setup_done_import">Pour dépenser : importez la phrase seed dans Monerujo, Monfluo ou Monero.com, hauteur de restauration %1$d.</string>
     <string name="setup_err_url">L\'URL du watcher doit commencer par https://</string>
     <string name="setup_err_watcher_network">Le watcher signale un réseau inconnu</string>
     <string name="setup_err_subaddress">Les sous-adresses ne sont pas prises en charge. Utilisez l\'adresse principale (commence par 4 ou 5).</string>
@@ -664,6 +664,7 @@
     <string name="about_beta">Bêta</string>
     <string name="about_feedback">Retours sur Nostr</string>
     <string name="about_issues">Signaler un problème</string>
+    <string name="about_privacy">Politique de confidentialité</string>
     <string name="about_license">Licence : %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com manque dans vos relais de messages : les utilisateurs de Monostr risquent de ne pas vous joindre.</string>
     <string name="dm_relay_hint_add">Ajouter</string>
@@ -815,11 +816,13 @@
     <string name="discover_failed">Chargement impossible</string>
     <string name="discover_retry">Réessayer</string>
     <string name="discover_dismiss">Masquer les suggestions</string>
-    <string name="create_who_rotten">Actus Monero (Revuo)</string>
+    <string name="create_who_monerolove">Guides et actus Monero</string>
+    <string name="create_who_xenu">Podcast Monero hebdomadaire</string>
+    <string name="create_who_monerotopia">Émission et conférence Monero</string>
+    <string name="create_who_monerotalk">Émission de débats Monero</string>
+    <string name="create_who_kycnot">Services sans KYC</string>
+    <string name="create_who_xmrbazaar">Nouvelles annonces XMRBazaar</string>
     <string name="create_who_shortwave">Utilisateur Monero, teste des apps</string>
-    <string name="create_who_cybersatoshi">Cours du Monero</string>
-    <string name="create_who_bisq">Échange P2P</string>
-    <string name="create_who_aillia">Volontariste, Monero</string>
     <string name="create_who_fuzzstone">Agoriste, logiciel libre</string>
     <string name="create_who_sambent">Vie privée et OPSEC</string>
     <string name="list_move_up">Monter</string>

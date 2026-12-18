@@ -10,6 +10,7 @@ import (
 	"github.com/nbd-wtf/go-nostr"
 
 	"monostr.com/watcher/internal/api"
+	"monostr.com/watcher/internal/lws"
 	"monostr.com/watcher/internal/monero"
 	"monostr.com/watcher/internal/protocol"
 	"monostr.com/watcher/internal/ratelimit"
@@ -104,8 +105,8 @@ func TestRegisterReplacesAddress(t *testing.T) {
 	if err := e.svc.Register(context.Background(), rpk, mainnetAddr2, viewKey2); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.lws.status) != 1 || e.lws.status[0] != "inactive "+mainnetAddr {
-		t.Fatalf("old account not deactivated: %v", e.lws.status)
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr || len(e.lws.status) != 0 {
+		t.Fatalf("old account not deleted: %v %v", e.lws.delAccounts, e.lws.status)
 	}
 	if len(e.lws.deleted) != 1 || e.lws.deleted[0] != "event1" {
 		t.Fatalf("old webhook not deleted: %v", e.lws.deleted)
@@ -137,8 +138,8 @@ func TestUnregister(t *testing.T) {
 	if _, ok, _ := e.st.GetAccount(rpk); ok {
 		t.Fatal("account kept")
 	}
-	if len(e.lws.status) != 1 || e.lws.status[0] != "inactive "+mainnetAddr {
-		t.Fatalf("status %v", e.lws.status)
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr || len(e.lws.status) != 0 {
+		t.Fatalf("deleted %v status %v", e.lws.delAccounts, e.lws.status)
 	}
 	if len(e.lws.deleted) != 1 {
 		t.Fatalf("webhook not deleted: %v", e.lws.deleted)
@@ -202,14 +203,14 @@ func TestSharedAddressStaysActiveAndPidsDoNotCross(t *testing.T) {
 	if err := e.svc.Unregister(ctx, b); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.lws.status) != 0 {
-		t.Fatalf("address deactivated while still in use: %v", e.lws.status)
+	if len(e.lws.status) != 0 || len(e.lws.delAccounts) != 0 {
+		t.Fatalf("address touched while still in use: %v %v", e.lws.status, e.lws.delAccounts)
 	}
 	if err := e.svc.Unregister(ctx, a); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.lws.status) != 1 || e.lws.status[0] != "inactive "+mainnetAddr {
-		t.Fatalf("last user gone, status %v", e.lws.status)
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr {
+		t.Fatalf("last user gone, deleted %v", e.lws.delAccounts)
 	}
 }
 
@@ -280,5 +281,179 @@ func TestInfoAdvertisesPublicRelays(t *testing.T) {
 	e.svc.cfg.PublicRelays = nil
 	if info := e.svc.Info(context.Background()); len(info.Relays) != 2 || info.Relays[0] != "wss://w1.example" {
 		t.Fatalf("fallback relays %v", info.Relays)
+	}
+}
+
+func pending(t *testing.T, e *env) []string {
+	t.Helper()
+	p, err := e.st.PendingRetires()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestUnregisterDeletesAddress(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	if err := e.svc.Unregister(context.Background(), r1); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr {
+		t.Fatalf("deleted %v", e.lws.delAccounts)
+	}
+	if len(e.lws.status) != 0 {
+		t.Fatalf("status %v", e.lws.status)
+	}
+	if p := pending(t, e); len(p) != 0 {
+		t.Fatalf("pending %v", p)
+	}
+}
+
+func TestUnregisterSharedAddressKeepsAccount(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.register(t, nostr.GeneratePrivateKey())
+	if err := e.svc.Unregister(context.Background(), r1); err != nil {
+		t.Fatal(err)
+	}
+	if e.lws.delAttempts != 0 || len(e.lws.status) != 0 || len(pending(t, e)) != 0 {
+		t.Fatalf("attempts %d status %v pending %v", e.lws.delAttempts, e.lws.status, pending(t, e))
+	}
+}
+
+func TestReRegisterOtherAddressDeletesOld(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	if err := e.svc.Register(context.Background(), r1, mainnetAddr2, viewKey2); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 1 || e.lws.delAccounts[0] != mainnetAddr {
+		t.Fatalf("deleted %v", e.lws.delAccounts)
+	}
+}
+
+func TestUnregisterRemovesWebhooksBeforeAccount(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.svc.HandleIntent(context.Background(), intentEvent(t, nostr.GeneratePrivateKey(), r1, "0123456789abcdef", 5, t0))
+	if err := e.svc.Unregister(context.Background(), r1); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.calls) != 2 || e.lws.calls[0] != "webhook_delete" || e.lws.calls[1] != "delete_accounts" {
+		t.Fatalf("order %v", e.lws.calls)
+	}
+}
+
+func TestUnregisterWithoutDeleteCommandFallsBack(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	e.lws.delAccErr = lws.ErrNoDelete
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	r2, _ := nostr.GetPublicKey(nostr.GeneratePrivateKey())
+	if err := e.svc.Register(ctx, r2, mainnetAddr2, viewKey2); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.status) != 1 || e.lws.status[0] != "inactive "+mainnetAddr || len(pending(t, e)) != 0 {
+		t.Fatalf("status %v pending %v", e.lws.status, pending(t, e))
+	}
+	if err := e.svc.Unregister(ctx, r2); err != nil {
+		t.Fatal(err)
+	}
+	if e.lws.delAttempts != 1 {
+		t.Fatalf("delete tried again on a backend without the command: %d", e.lws.delAttempts)
+	}
+	if len(e.lws.status) != 2 || e.lws.status[1] != "inactive "+mainnetAddr2 || len(pending(t, e)) != 0 {
+		t.Fatalf("status %v pending %v", e.lws.status, pending(t, e))
+	}
+}
+
+func TestUnregisterDeleteFailsStaysPending(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	e.lws.delAccErr = errors.New("boom")
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	if err := e.svc.Unregister(context.Background(), r1); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.status) != 1 || e.lws.status[0] != "inactive "+mainnetAddr {
+		t.Fatalf("status %v", e.lws.status)
+	}
+	if p := pending(t, e); len(p) != 1 || p[0] != mainnetAddr {
+		t.Fatalf("pending %v", p)
+	}
+}
+
+// A stop of the process between the removal of the account row and the
+// delete at LWS must not leave the address active for good: the note for
+// the sweep exists before anything else is done for the retired address.
+func TestPendingRetireIsNotedBeforeTheFirstLWSCall(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.svc.HandleIntent(ctx, intentEvent(t, nostr.GeneratePrivateKey(), r1, "0123456789abcdef", 5, t0))
+	var seen []string
+	e.lws.onWebhookDelete = func() { seen, _ = e.st.PendingRetires() }
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 1 || seen[0] != mainnetAddr {
+		t.Fatalf("pending at the first LWS call: %v", seen)
+	}
+	if p := pending(t, e); len(p) != 0 {
+		t.Fatalf("pending after the delete: %v", p)
+	}
+}
+
+func TestReRegisterNotesOldAddressBeforeTheFirstLWSCall(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.svc.HandleIntent(ctx, intentEvent(t, nostr.GeneratePrivateKey(), r1, "0123456789abcdef", 5, t0))
+	var seen []string
+	e.lws.onWebhookDelete = func() { seen, _ = e.st.PendingRetires() }
+	if err := e.svc.Register(ctx, r1, mainnetAddr2, viewKey2); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 1 || seen[0] != mainnetAddr {
+		t.Fatalf("pending at the first LWS call: %v", seen)
+	}
+	if p := pending(t, e); len(p) != 0 {
+		t.Fatalf("pending after the delete: %v", p)
+	}
+}
+
+func TestSharedAddressLeavesNoPendingRetire(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.register(t, nostr.GeneratePrivateKey())
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	if p := pending(t, e); len(p) != 0 {
+		t.Fatalf("pending for an address still in use: %v", p)
+	}
+}
+
+// A pending retire for an address that a different account registered in the
+// meantime is dropped by the sweep, the account at LWS stays.
+func TestPendingRetireDroppedWhenOtherAccountTookTheAddress(t *testing.T) {
+	e := newEnv(t, monero.Mainnet)
+	ctx := context.Background()
+	r1 := e.register(t, nostr.GeneratePrivateKey())
+	e.lws.delAccErr = errors.New("boom")
+	if err := e.svc.Unregister(ctx, r1); err != nil {
+		t.Fatal(err)
+	}
+	e.lws.delAccErr = nil
+	e.register(t, nostr.GeneratePrivateKey()) // another npub, same wallet
+	if err := e.svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.lws.delAccounts) != 0 || len(pending(t, e)) != 0 {
+		t.Fatalf("deleted %v pending %v", e.lws.delAccounts, pending(t, e))
 	}
 }

@@ -4,7 +4,7 @@ name: relay
 
 services:
   relay:
-    image: ghcr.io/hoytech/strfry@sha256:36f1886d185a88ca57c66ebe52e6e9e8428dac2486eea0a5d50ff934f18b60c3 # latest as of 2026-09-25
+    image: ghcr.io/hoytech/strfry@sha256:4773acf70ba58196ba9f5b3dcf73de59aaa500e1ce6460c97ed7d788683a72e4 # 1.1.2-150-ge96f967 (2026-12-08): fixes the crash after a close frame
     restart: unless-stopped
     mem_limit: 512m
     logging: { driver: json-file, options: { max-size: "50m", max-file: "5" } }

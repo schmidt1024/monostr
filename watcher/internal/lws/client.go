@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,7 +24,9 @@ func New(baseURL, authKey string) *Client {
 	return &Client{
 		BaseURL: strings.TrimRight(baseURL, "/"),
 		AuthKey: authKey,
-		HTTP:    &http.Client{Timeout: 15 * time.Second},
+		// no keep-alive: monero-lws closes an idle connection after a few
+		// seconds and logs a warning each time, and the calls are rare
+		HTTP: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}},
 	}
 }
 
@@ -111,6 +114,22 @@ func (c *Client) ListAccounts(ctx context.Context) (active, inactive, hidden []s
 
 func (c *Client) ModifyAccountStatus(ctx context.Context, status string, addresses []string) error {
 	return c.call(ctx, "modify_account_status", map[string]any{"status": status, "addresses": addresses}, nil)
+}
+
+// ErrNoDelete says that this monero-lws has no delete_accounts command
+// (upstream has none; our build under watcher/lws adds it).
+var ErrNoDelete = errors.New("lws: delete_accounts not available")
+
+// DeleteAccounts removes the addresses with everything stored for them, the
+// view key included. A monero-lws without the command answers 404 for the
+// unknown path (rest_server.cpp, get_endpoint): ErrNoDelete.
+func (c *Client) DeleteAccounts(ctx context.Context, addresses []string) error {
+	err := c.call(ctx, "delete_accounts", map[string]any{"addresses": addresses}, nil)
+	var e *Error
+	if errors.As(err, &e) && e.Status == http.StatusNotFound {
+		return ErrNoDelete
+	}
+	return err
 }
 
 // EnsureAccount makes address an active LWS account: known accounts are

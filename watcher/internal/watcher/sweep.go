@@ -9,7 +9,7 @@ import (
 )
 
 // Sweep is the periodic job: drop stale receipts, retry unpublished ones,
-// register missing webhooks, expire intents, remember the chain height and
+// register missing webhooks, delete retired addresses at LWS, expire intents, remember the chain height and
 // refresh old relay lists.
 func (s *Service) Sweep(ctx context.Context) error {
 	now := s.cfg.Now()
@@ -23,6 +23,7 @@ func (s *Service) Sweep(ctx context.Context) error {
 		return err
 	}
 	s.removeOrphanWebhooks(ctx)
+	s.purgeRetiredAccounts(ctx)
 	if err := s.expireIntents(ctx, now); err != nil {
 		return err
 	}
@@ -339,5 +340,72 @@ func (s *Service) removeOrphanWebhooks(ctx context.Context) {
 	}
 	if err := s.deps.Store.ForgetOrphanWebhooks(ids); err != nil {
 		s.log.Warn("orphan webhooks not forgotten", "err", err.Error())
+	}
+}
+
+// purgeRetiredAccounts finishes the deletions at LWS that could not be done
+// when an address lost its last account, and deletes the addresses LWS lists
+// as inactive that no account uses (left over from the time when retiring
+// only deactivated). Active and hidden LWS accounts are never touched here:
+// an empty or restored database must not be able to wipe LWS. Failures stay
+// for the next sweep.
+func (s *Service) purgeRetiredAccounts(ctx context.Context) {
+	if s.noDelete.Load() {
+		return
+	}
+	s.accountMu.Lock()
+	defer s.accountMu.Unlock()
+	deleted := 0
+	// unused reports whether no account uses address; on a store error it
+	// says no, so nothing is deleted on a guess
+	unused := func(address string) bool {
+		users, err := s.deps.Store.CountAccountsWithAddress(address)
+		if err != nil {
+			s.log.Error("count address users failed, address left alone", "err", err.Error())
+			return false
+		}
+		return users == 0
+	}
+	pending, err := s.deps.Store.PendingRetires()
+	if err != nil {
+		s.log.Error("list pending retires failed", "err", err.Error())
+	}
+	tried := map[string]bool{}
+	for _, address := range pending {
+		users, err := s.deps.Store.CountAccountsWithAddress(address)
+		if err != nil {
+			s.log.Error("count address users failed, address left alone", "err", err.Error())
+			continue
+		}
+		if users > 0 { // registered again in the meantime
+			s.forgetPendingRetire(address)
+			continue
+		}
+		tried[address] = true
+		if s.deleteAtLWS(ctx, address) && !s.noDelete.Load() {
+			deleted++
+		}
+		if s.noDelete.Load() {
+			return
+		}
+	}
+	_, inactive, _, err := s.deps.LWS.ListAccounts(ctx)
+	if err != nil {
+		s.log.Warn("lws list accounts failed, inactive accounts not purged", "err", err.Error())
+		return
+	}
+	for _, address := range inactive {
+		if tried[address] || !unused(address) {
+			continue
+		}
+		if s.deleteAtLWS(ctx, address) && !s.noDelete.Load() {
+			deleted++
+		}
+		if s.noDelete.Load() {
+			return
+		}
+	}
+	if deleted > 0 {
+		s.log.Info("retired addresses deleted at lws", "count", deleted)
 	}
 }

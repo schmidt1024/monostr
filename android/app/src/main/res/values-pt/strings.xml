@@ -219,7 +219,7 @@
     <string name="tip_custom_amount">Outro valor em %1$s</string>
     <string name="tip_pay">Pagar com a carteira</string>
     <string name="tip_no_wallet_title">Nenhum app de carteira encontrado</string>
-    <string name="tip_no_wallet_text">Instale Unstoppable ou Cake Wallet, ou pague o valor manualmente para este endereço:</string>
+    <string name="tip_no_wallet_text">Instale Unstoppable ou Monero.com, ou pague o valor manualmente para este endereço:</string>
     <string name="tip_open_wallet_again">Abrir a carteira de novo</string>
     <string name="tip_sent">Carteira aberta. A gorjeta aguarda a confirmação do watcher.</string>
     <string name="tip_error_amount">Valor inválido (por ex. 0.005)</string>
@@ -257,8 +257,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · altura %3$d</string>
     <string name="setup_privacy">O watcher vê todos os pagamentos recebidos desta carteira. Por isso, use uma carteira separada só para gorjetas.</string>
     <string name="setup_watcher_privacy">O watcher guarda apenas o necessário: sua chave pública Nostr, o endereço da carteira com a chave de visualização e os intents e recibos de gorjeta abertos (que já são públicos no Nostr). Endereços IP não são registrados nem guardados. Desativar as gorjetas apaga sua conta no watcher; o scanner dele mantém o endereço e a chave de visualização como inativos até o operador removê-los.</string>
-    <string name="setup_path_new_hint">Cria uma nova seed de 25 palavras neste telefone. O Monostr só observa as gorjetas recebidas; para gastá-las, importe a seed no Cake Wallet, Monerujo ou Feather.</string>
-    <string name="setup_path_existing_hint">Cole o endereço principal e a chave de visualização privada do Cake Wallet, Monerujo ou Feather.</string>
+    <string name="setup_path_new_hint">Cria uma nova seed de 25 palavras neste telefone. O Monostr só observa as gorjetas recebidas; para gastá-las, importe a seed no Monerujo, Monfluo ou Monero.com.</string>
+    <string name="setup_path_existing_hint">Cole o endereço principal e a chave de visualização privada do Monerujo, Monfluo ou Monero.com.</string>
     <string name="setup_announced_warning">Esta conta já recebe gorjetas em %1$s…%2$s, configurada em outro dispositivo. Configurar aqui substitui esse endereço.</string>
     <string name="setup_announced_notice">As gorjetas já estão configuradas para esta conta (endereço %1$s…%2$s).</string>
     <string name="setup_payto_replace">Substituir seu endereço Monero público %1$s…%2$s (também visível no Amethyst e no Ditto) pelo endereço de gorjetas?</string>
@@ -271,7 +271,7 @@
     <string name="setup_existing_wallet">Usar uma carteira existente</string>
     <string name="setup_reuse_wallet">Mover a carteira salva para este watcher</string>
     <string name="setup_seed_title">Sua seed (25 palavras)</string>
-    <string name="setup_seed_text">Anote em papel. Só com ela você poderá gastar as gorjetas depois no Monerujo, Cake ou Feather. O app guarda apenas o endereço e a chave de visualização.</string>
+    <string name="setup_seed_text">Anote em papel. Só com ela você poderá gastar as gorjetas depois no Monerujo, Monfluo ou Monero.com. O app guarda apenas o endereço e a chave de visualização.</string>
     <string name="setup_restore_height">Altura de restauração: %1$d</string>
     <string name="setup_seed_written">Anotei</string>
     <string name="seed_copy">Copiar seed</string>
@@ -293,7 +293,7 @@
     <string name="setup_register">Registrar no watcher</string>
     <string name="setup_done_title">Concluído</string>
     <string name="setup_done_text">Sua informação de pagamento foi publicada no Nostr. As gorjetas chegam nesta carteira:</string>
-    <string name="setup_done_import">Para gastar: importe a seed no Monerujo, Cake ou Feather, altura de restauração %1$d.</string>
+    <string name="setup_done_import">Para gastar: importe a seed no Monerujo, Monfluo ou Monero.com, altura de restauração %1$d.</string>
     <string name="setup_err_url">A URL do watcher deve começar com https://</string>
     <string name="setup_err_watcher_network">O watcher informa uma rede desconhecida</string>
     <string name="setup_err_subaddress">Subendereços não são suportados. Use o endereço principal (começa com 4 ou 5).</string>
@@ -664,6 +664,7 @@
     <string name="about_beta">Beta</string>
     <string name="about_feedback">Feedback no Nostr</string>
     <string name="about_issues">Relatar um problema</string>
+    <string name="about_privacy">Política de privacidade</string>
     <string name="about_license">Licença: %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com não está nos seus relays de mensagens, então usuários do Monostr podem não conseguir falar com você.</string>
     <string name="dm_relay_hint_add">Adicionar</string>
@@ -815,11 +816,13 @@
     <string name="discover_failed">Não foi possível carregar</string>
     <string name="discover_retry">Tentar novamente</string>
     <string name="discover_dismiss">Ocultar sugestões</string>
-    <string name="create_who_rotten">Notícias de Monero (Revuo)</string>
+    <string name="create_who_monerolove">Guias e notícias de Monero</string>
+    <string name="create_who_xenu">Podcast semanal de Monero</string>
+    <string name="create_who_monerotopia">Programa e conferência de Monero</string>
+    <string name="create_who_monerotalk">Programa de entrevistas de Monero</string>
+    <string name="create_who_kycnot">Serviços sem KYC</string>
+    <string name="create_who_xmrbazaar">Novos anúncios do XMRBazaar</string>
     <string name="create_who_shortwave">Usuário de Monero, testa apps</string>
-    <string name="create_who_cybersatoshi">Cotação do Monero</string>
-    <string name="create_who_bisq">Exchange P2P</string>
-    <string name="create_who_aillia">Voluntarista, Monero</string>
     <string name="create_who_fuzzstone">Agorista, software livre</string>
     <string name="create_who_sambent">Privacidade e OPSEC</string>
     <string name="list_move_up">Mover para cima</string>

@@ -219,7 +219,7 @@
     <string name="tip_custom_amount">Otro importe en %1$s</string>
     <string name="tip_pay">Pagar con la wallet</string>
     <string name="tip_no_wallet_title">No se encontró ninguna app de wallet</string>
-    <string name="tip_no_wallet_text">Instala Unstoppable o Cake Wallet, o paga el importe manualmente a esta dirección:</string>
+    <string name="tip_no_wallet_text">Instala Unstoppable o Monero.com, o paga el importe manualmente a esta dirección:</string>
     <string name="tip_open_wallet_again">Abrir la wallet de nuevo</string>
     <string name="tip_sent">Wallet abierta. La propina espera la confirmación del watcher.</string>
     <string name="tip_error_amount">Importe no válido (p. ej. 0.005)</string>
@@ -257,8 +257,8 @@
     <string name="setup_watcher_info">Watcher %1$s · %2$s · altura %3$d</string>
     <string name="setup_privacy">El watcher ve todos los pagos entrantes de esta wallet. Por eso conviene usar una wallet aparte solo para propinas.</string>
     <string name="setup_watcher_privacy">El watcher guarda solo lo necesario: tu clave pública de Nostr, la dirección de la wallet con su clave de visualización y los intents y recibos de propinas abiertos (que de todos modos son públicos en Nostr). No se registran ni guardan direcciones IP. Desactivar las propinas elimina tu cuenta en el watcher; su escáner conserva la dirección y la clave de visualización como inactivas hasta que el operador las borre.</string>
-    <string name="setup_path_new_hint">Crea una semilla nueva de 25 palabras en este teléfono. Monostr solo observa las propinas entrantes; para gastarlas, importa la semilla en Cake Wallet, Monerujo o Feather.</string>
-    <string name="setup_path_existing_hint">Pega la dirección principal y la clave de visualización privada de Cake Wallet, Monerujo o Feather.</string>
+    <string name="setup_path_new_hint">Crea una semilla nueva de 25 palabras en este teléfono. Monostr solo observa las propinas entrantes; para gastarlas, importa la semilla en Monerujo, Monfluo o Monero.com.</string>
+    <string name="setup_path_existing_hint">Pega la dirección principal y la clave de visualización privada de Monerujo, Monfluo o Monero.com.</string>
     <string name="setup_announced_warning">Esta cuenta ya recibe propinas en %1$s…%2$s, configurada en otro dispositivo. Configurar aquí reemplaza esa dirección.</string>
     <string name="setup_announced_notice">Las propinas ya están configuradas para esta cuenta (dirección %1$s…%2$s).</string>
     <string name="setup_payto_replace">¿Reemplazar tu dirección pública de Monero %1$s…%2$s (también visible en Amethyst y Ditto) por la dirección de propinas?</string>
@@ -271,7 +271,7 @@
     <string name="setup_existing_wallet">Usar una wallet existente</string>
     <string name="setup_reuse_wallet">Pasar la wallet guardada a este watcher</string>
     <string name="setup_seed_title">Tu semilla (25 palabras)</string>
-    <string name="setup_seed_text">Anótala en papel. Solo con ella podrás gastar después las propinas en Monerujo, Cake o Feather. La app solo guarda la dirección y la clave de visualización.</string>
+    <string name="setup_seed_text">Anótala en papel. Solo con ella podrás gastar después las propinas en Monerujo, Monfluo o Monero.com. La app solo guarda la dirección y la clave de visualización.</string>
     <string name="setup_restore_height">Altura de restauración: %1$d</string>
     <string name="setup_seed_written">Anotada</string>
     <string name="seed_copy">Copiar semilla</string>
@@ -293,7 +293,7 @@
     <string name="setup_register">Registrarse en el watcher</string>
     <string name="setup_done_title">Listo</string>
     <string name="setup_done_text">Tu información de pago está publicada en Nostr. Las propinas llegan a esta wallet:</string>
-    <string name="setup_done_import">Para gastar: importa la semilla en Monerujo, Cake o Feather, altura de restauración %1$d.</string>
+    <string name="setup_done_import">Para gastar: importa la semilla en Monerujo, Monfluo o Monero.com, altura de restauración %1$d.</string>
     <string name="setup_err_url">La URL del watcher debe empezar por https://</string>
     <string name="setup_err_watcher_network">El watcher indica una red desconocida</string>
     <string name="setup_err_subaddress">Las subdirecciones no son compatibles. Usa la dirección principal (empieza por 4 o 5).</string>
@@ -664,6 +664,7 @@
     <string name="about_beta">Beta</string>
     <string name="about_feedback">Comentarios en Nostr</string>
     <string name="about_issues">Informar de un problema</string>
+    <string name="about_privacy">Política de privacidad</string>
     <string name="about_license">Licencia: %1$s</string>
     <string name="dm_relay_hint_missing">relay.monostr.com no está en tus relays de mensajes, así que es posible que los usuarios de Monostr no te lleguen.</string>
     <string name="dm_relay_hint_add">Añadir</string>
@@ -815,11 +816,13 @@
     <string name="discover_failed">No se pudo cargar</string>
     <string name="discover_retry">Reintentar</string>
     <string name="discover_dismiss">Ocultar sugerencias</string>
-    <string name="create_who_rotten">Noticias de Monero (Revuo)</string>
+    <string name="create_who_monerolove">Guías y noticias de Monero</string>
+    <string name="create_who_xenu">Pódcast semanal de Monero</string>
+    <string name="create_who_monerotopia">Programa y conferencia de Monero</string>
+    <string name="create_who_monerotalk">Programa de entrevistas de Monero</string>
+    <string name="create_who_kycnot">Servicios sin KYC</string>
+    <string name="create_who_xmrbazaar">Nuevos anuncios de XMRBazaar</string>
     <string name="create_who_shortwave">Usuario de Monero, prueba apps</string>
-    <string name="create_who_cybersatoshi">Precio de Monero</string>
-    <string name="create_who_bisq">Exchange P2P</string>
-    <string name="create_who_aillia">Voluntarista, Monero</string>
     <string name="create_who_fuzzstone">Agorista, software libre</string>
     <string name="create_who_sambent">Privacidad y OPSEC</string>
     <string name="list_move_up">Subir</string>

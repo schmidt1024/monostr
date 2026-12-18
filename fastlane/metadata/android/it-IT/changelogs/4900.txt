@@ -1,0 +1,5 @@
+- Una nota con immagine e citazione mostra prima l’immagine, poi la nota citata
+- La configurazione delle mance indica portafogli per il telefono: Monerujo, Monfluo e Monero.com
+- Informativa sulla privacy collegata in Impostazioni › Aiuto e informazioni
+- I nuovi account ricevono un elenco aggiornato di account Monero da seguire
+- Correzioni

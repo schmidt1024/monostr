@@ -1,0 +1,5 @@
+- Uma nota com imagem e citação mostra primeiro a imagem, depois a nota citada
+- A configuração de gorjetas indica carteiras para o celular: Monerujo, Monfluo e Monero.com
+- Política de privacidade com link em Configurações › Ajuda e sobre
+- Contas novas recebem uma lista atualizada de contas de Monero para seguir
+- Correções

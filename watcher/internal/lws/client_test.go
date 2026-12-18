@@ -3,8 +3,13 @@ package lws
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"monostr.com/watcher/internal/lws/lwstest"
 )
@@ -109,5 +114,89 @@ func TestRescanParams(t *testing.T) {
 	p := f.CallsFor("rescan")[0].Params
 	if p["height"] != float64(2192100) || p["addresses"].([]any)[0] != addr {
 		t.Fatalf("params %v", p)
+	}
+}
+
+func TestDeleteAccountsRequest(t *testing.T) {
+	f := lwstest.NewFake(t, authKey)
+	f.Inactive = []string{"A1", "A2", "A3"}
+	c := New(f.URL, authKey)
+	if err := c.DeleteAccounts(context.Background(), []string{"A1", "A2"}); err != nil {
+		t.Fatal(err)
+	}
+	calls := f.CallsFor("delete_accounts")
+	if len(calls) != 1 {
+		t.Fatalf("calls: %v", f.Calls)
+	}
+	got := calls[0].Params["addresses"].([]any)
+	if len(got) != 2 || got[0] != "A1" || got[1] != "A2" {
+		t.Fatalf("params: %v", calls[0].Params)
+	}
+	if len(f.Deleted) != 2 || len(f.Inactive) != 1 || f.Inactive[0] != "A3" {
+		t.Fatalf("deleted %v inactive %v", f.Deleted, f.Inactive)
+	}
+	// the auth key is sent: a client without it is refused
+	if err := New(f.URL, "").DeleteAccounts(context.Background(), []string{"A3"}); err == nil {
+		t.Fatal("no auth accepted")
+	}
+}
+
+func TestDeleteAccountsUnknownCommand(t *testing.T) {
+	f := lwstest.NewFake(t, authKey)
+	f.NoDelete = true
+	err := New(f.URL, authKey).DeleteAccounts(context.Background(), []string{addr})
+	if !errors.Is(err, ErrNoDelete) {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestDeleteAccountsOtherError(t *testing.T) {
+	f := lwstest.NewFake(t, authKey)
+	f.FailDelete = true
+	err := New(f.URL, authKey).DeleteAccounts(context.Background(), []string{addr})
+	if err == nil || errors.Is(err, ErrNoDelete) {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// monero-lws closes an idle REST connection after a few seconds and logs a
+// warning each time; the watcher calls it about once a minute, so it must
+// not leave connections open between calls.
+func TestClientLeavesNoIdleConnection(t *testing.T) {
+	var mu sync.Mutex
+	opened, closed := 0, 0
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"active":[],"inactive":[],"hidden":[]}`))
+	}))
+	srv.Config.ConnState = func(_ net.Conn, s http.ConnState) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch s {
+		case http.StateNew:
+			opened++
+		case http.StateClosed:
+			closed++
+		}
+	}
+	srv.Start()
+	defer srv.Close()
+	c := New(srv.URL, authKey)
+	for i := 0; i < 2; i++ {
+		if _, _, _, err := c.ListAccounts(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.Lock()
+		o, cl := opened, closed
+		mu.Unlock()
+		if o == 2 && cl == 2 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("connections opened %d closed %d, want 2 and 2", o, cl)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }

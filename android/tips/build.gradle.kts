@@ -28,6 +28,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // VectorsTest reads the shared protocol vectors: a changed vector file must re-run the tests
+    inputs.dir("../../docs/protocol/vectors").withPropertyName("protocolVectors").withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

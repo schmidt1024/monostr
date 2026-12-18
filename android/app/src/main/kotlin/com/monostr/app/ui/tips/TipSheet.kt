@@ -238,7 +238,7 @@ private fun ColumnScope.WalletFallback(uri: String, address: String, amount: Lon
                         Text(stringResource(R.string.tip_no_wallet_text), style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                             TextButton(onClick = { uriHandler.openUri("https://f-droid.org/packages/io.horizontalsystems.bankwallet/") }) { Text("Unstoppable") }
-                            TextButton(onClick = { uriHandler.openUri("https://cakewallet.com") }) { Text("Cake Wallet") }
+                            TextButton(onClick = { uriHandler.openUri("https://monero.com") }) { Text("Monero.com") }
                         }
                         QrCode(uri, Modifier.size(200.dp).align(Alignment.CenterHorizontally))
                         Spacer(Modifier.height(Spacing.s))

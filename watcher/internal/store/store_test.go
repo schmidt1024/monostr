@@ -632,3 +632,32 @@ func TestReplaceRefusesWhenAnyConflictIsKept(t *testing.T) {
 		t.Fatal("unbound row removed although nothing replaced it")
 	}
 }
+
+func TestPendingRetires(t *testing.T) {
+	s := openTemp(t)
+	for _, a := range []string{"A", "A", "B"} {
+		if err := s.AddPendingRetire(a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := s.PendingRetires()
+	if err != nil || len(got) != 2 || got[0] != "A" || got[1] != "B" {
+		t.Fatalf("pending %v %v", got, err)
+	}
+	if err := s.ForgetPendingRetire("A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ForgetPendingRetire("unknown"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.PendingRetires()
+	if len(got) != 1 || got[0] != "B" {
+		t.Fatalf("after forget %v", got)
+	}
+	if err := s.ForgetPendingRetire("B"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.PendingRetires(); len(got) != 0 {
+		t.Fatalf("not empty %v", got)
+	}
+}

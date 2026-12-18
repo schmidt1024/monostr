@@ -7,6 +7,8 @@ val versionProps: Map<String, String> = providers.fileContents(rootProject.layou
     .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
 val appVersionCode = versionProps.getValue("versionCode").toInt()
 val appVersionName = versionProps.getValue("versionName")
+// the «Beta» badge ends with 1.0 by itself: every 0.x version is a beta
+fun isBeta(versionName: String): Boolean = versionName.startsWith("0.")
 // signing only when the four MONOSTR_* gradle properties exist (~/.gradle/gradle.properties, never in the repo)
 val releaseStoreFile = providers.gradleProperty("MONOSTR_STORE_FILE").orNull
 // public app values from gradle.properties (spec 4/5); an empty value hides the section that shows it
@@ -31,8 +33,8 @@ android {
         buildConfigField("String", "FEEDBACK_NPUB", "\"${appValue("MONOSTR_FEEDBACK_NPUB")}\"")
         buildConfigField("String", "REPO_URL", "\"${appValue("MONOSTR_REPO_URL")}\"")
         buildConfigField("String", "LICENSE", "\"${appValue("MONOSTR_LICENSE")}\"")
-        // spec 5: true until 1.0
-        buildConfigField("boolean", "BETA", "true")
+        // spec 5: true until 1.0, the version name decides
+        buildConfigField("boolean", "BETA", isBeta(appVersionName).toString())
         // spec perf 3.9: timing marks only in a build made with -Pmonostr.perf=true
         buildConfigField("boolean", "PERF", (providers.gradleProperty("monostr.perf").orNull == "true").toString())
     }

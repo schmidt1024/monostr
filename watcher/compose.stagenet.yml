@@ -19,7 +19,8 @@ services:
       --zmq-pub tcp://0.0.0.0:38083
 
   stagenet-lws:
-    image: vtnerd/monero-lws@sha256:637bfc6225422eed94950b85b05a0d771490632ad121f0c38b272ee92c73c53d # v1.0.1, same as compose.yml
+    image: monostr-lws:1.0.6-p1 # same as compose.yml: our build with delete_accounts (lws/), copied to the host by `./deploy.sh lws`
+    pull_policy: never
     container_name: stagenet-lws
     restart: unless-stopped
     networks: [stagenet]

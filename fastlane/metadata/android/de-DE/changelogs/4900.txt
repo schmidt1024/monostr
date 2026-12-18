@@ -1,0 +1,5 @@
+- Eine Note mit Bild und Zitat zeigt zuerst das Bild, dann die zitierte Note
+- Die Tips-Einrichtung nennt Wallets fürs Handy: Monerujo, Monfluo und Monero.com
+- Datenschutzerklärung verlinkt unter Einstellungen › Hilfe & Info
+- Neue Konten erhalten eine aktualisierte Liste von Monero-Konten zum Folgen
+- Korrekturen

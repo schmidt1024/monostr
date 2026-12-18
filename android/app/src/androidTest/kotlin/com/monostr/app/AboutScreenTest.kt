@@ -45,6 +45,16 @@ class AboutScreenTest {
     }
 
     @Test
+    fun thePrivacyPolicyRowCallsBack() {
+        var opened = 0
+        rule.setContent {
+            MaterialTheme { AboutContent("0.7.0", 412, beta = true, feedbackPubkey = null, issuesUrl = "", license = "", onFeedback = {}, onIssues = {}, onPrivacy = { opened++ }) }
+        }
+        rule.onNodeWithTag("about-privacy").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun emptyValuesHideTheirLinesAndNoBetaAfterOnePointZero() {
         rule.setContent {
             MaterialTheme { AboutContent("1.0.0", 500, beta = false, feedbackPubkey = null, issuesUrl = "", license = "", onFeedback = {}, onIssues = {}) }

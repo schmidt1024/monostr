@@ -65,6 +65,8 @@ fun HelpPage(vm: SettingsViewModel, focus: String?, onBack: () -> Unit, onOpenPr
                 SettingsCardDivider()
                 SettingsLinkRow(stringResource(R.string.about_issues), null, "about-issues") { runCatching { uriHandler.openUri(issues) } }
             }
+            SettingsCardDivider()
+            SettingsLinkRow(stringResource(R.string.about_privacy), null, "about-privacy") { runCatching { uriHandler.openUri(SupportLinks.PRIVACY_URL) } }
             if (BuildConfig.LICENSE.isNotBlank()) {
                 SettingsCardDivider()
                 SettingsLinkRow(stringResource(R.string.about_license_row), BuildConfig.LICENSE, "about-license", onClick = null)

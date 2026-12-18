@@ -1,0 +1,5 @@
+- Resim ve alıntı içeren bir not önce resmi, sonra alıntılanan notu gösterir
+- Bahşiş kurulumu telefon cüzdanlarını adlandırır: Monerujo, Monfluo ve Monero.com
+- Gizlilik politikası Ayarlar › Yardım ve hakkında bölümünde bağlantılı
+- Yeni hesaplar, takip edilecek güncel bir Monero hesapları listesi alır
+- Düzeltmeler

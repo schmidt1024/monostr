@@ -133,6 +133,30 @@ class NoteMediaTest {
         assertEquals("https://v.example/c.mp4", url)
     }
 
+    private val quoted = "e".repeat(64)
+    private fun quoting() = note(sensitive = false, onlyMedia = false).copy(quotedId = quoted)
+    private fun assertMediaAboveQuote() {
+        val media = rule.onNodeWithTag("note-media-$id8-0").getBoundsInRoot()
+        val quote = rule.onNodeWithTag("quote-${quoted.take(8)}").getBoundsInRoot()
+        assertTrue("media ends at ${media.bottom}, quote starts at ${quote.top}", media.bottom <= quote.top)
+    }
+
+    @Test
+    fun list_card_shows_attached_media_above_the_quoted_note() {
+        set(quoting())
+        assertMediaAboveQuote()
+    }
+
+    @Test
+    fun detail_card_shows_attached_media_above_the_quoted_note() {
+        rule.setContent {
+            CompositionLocalProvider(LocalMediaSettings provides MediaSettings(mediaOnTap = false)) {
+                MaterialTheme { NoteCard(ui(quoting()), onOpen = {}, onOpenProfile = {}, onReply = {}, onLike = {}, onRepost = {}, detail = true) }
+            }
+        }
+        assertMediaAboveQuote()
+    }
+
     private fun single(media: NoteMedia) = Note(
         id, "a".repeat(64), media.url, 1000, 1, null, null, null, emptyList(), media = listOf(media), displayContent = "",
     )

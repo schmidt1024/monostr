@@ -4,7 +4,11 @@ name: watcher
 
 services:
   monero-lws:
-    image: vtnerd/monero-lws@sha256:637bfc6225422eed94950b85b05a0d771490632ad121f0c38b272ee92c73c53d # v1.0.1; 1.0.2 (latest) dies with SIGILL on the node host (EPYC-Milan VM)
+    # our build of monero-lws v1.0.6 with delete_accounts (lws/, tag in lws/UPSTREAM); built with lws/build.sh
+    # and copied to the host by `./deploy.sh lws`, never pulled. Rollback: vtnerd/monero-lws@sha256:637bfc6225422eed94950b85b05a0d771490632ad121f0c38b272ee92c73c53d
+    # (v1.0.1; the upstream 1.0.2 image dies with SIGILL on the node host, EPYC-Milan VM) plus the copy of lws-data.
+    image: monostr-lws:1.0.6-p1
+    pull_policy: never
     restart: unless-stopped
     networks: [monero]
     mem_limit: 512m

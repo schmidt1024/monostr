@@ -37,5 +37,5 @@ Neuen Commit in `deploy.sh` (`SEARCHNOS_COMMIT`) eintragen, `./deploy.sh up`. Ca
 - Retention: vorerst AUS (Cron-Zeile auskommentiert). Partitionen sind nach `created_at` geschnitten; Löschen alter
   Partitionen würde auch lange unveränderte Profile (kind 0) entfernen. `ops/retention.sh N` liegt bereit; einschalten
   (oder vorher Kinds trennen), wenn das Volume Richtung 20 GB geht. `SEARCH_DAYS` aus demselben Grund nicht gesetzt.
-- Negentropy: `docker compose kill -s SIGUSR2 searchnos` gleicht die letzten `NEGENTROPY_DAYS` Tage ab.
+- Negentropy: `kill -USR2 "$(docker inspect -f '{{.State.Pid}}' search-searchnos-1)"` (nicht `docker compose kill -s`: Docker merkt sich das als Stopp von Hand, der Container bleibt nach dem nächsten Reboot aus) gleicht die letzten `NEGENTROPY_DAYS` Tage ab.
 - Kein NIP-11-Icon (searchnos kennt nur Name/Beschreibung).
